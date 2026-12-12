@@ -8,13 +8,17 @@ const ACSLog = {
   add(rec) {
     const log = this.all(); log.push(Object.assign({ synced: false }, rec)); if (log.length > 500) log.shift(); this.write(this.KEY, log);
     const q = this.read(this.QKEY); q.push(rec); this.write(this.QKEY, q);
-    // training portal record (who trained, exercise, with whom, result)
+    // training portal record (who trained, exercise, with whom) and, at the end, the automatic assessment
     try {
-      fetch("/api/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
-        module: "ACS", exercise: (rec.ex || "") + " · " + (rec.title || ""),
-        partner: rec.pltName ? rec.pltName + (rec.pltId ? " (" + rec.pltId + ")" : "") : "",
-        mode: rec.type === "result" ? "result " + rec.score + " " + (rec.result || "") : (rec.as || "start"),
-        notes: rec.type === "result" ? `C1-${rec.c1} C2-${rec.c2} C3-${rec.c3} C4-${rec.c4} C5-${rec.c5} · errors ${rec.errors} · ${rec.simTime}` : (rec.instructor ? "Instructor: " + rec.instructor : "") }) }).catch(() => {});
+      const ex = (rec.ex || "") + " · " + (rec.title || "");
+      const body = rec.type === "result"
+        ? { module: "ACS", exercise: ex, attach: true, partner: rec.pltName ? rec.pltName + (rec.pltId ? " (" + rec.pltId + ")" : "") : "Auto pilot", mode: "result",
+            result: { score: rec.score, pass: rec.result === "PASS", errors: rec.errors, simTime: rec.simTime, detail: rec.detail || "",
+              metrics: { deductions: { C1: rec.c1, C2: rec.c2, C3: rec.c3, C4: rec.c4, C5: rec.c5 }, result: rec.result } } }
+        : { module: "ACS", exercise: ex,
+            partner: rec.as === "Pseudo-pilot" ? "Controller: " + (rec.ctlName || "") + (rec.ctlId ? " (" + rec.ctlId + ")" : "") : (rec.pltName ? rec.pltName + (rec.pltId ? " (" + rec.pltId + ")" : "") : ""),
+            mode: rec.pltName === "Auto pilot" ? "solo (auto pilot)" : rec.as === "Pseudo-pilot" ? "pseudo-pilot" : "controller (pair)", notes: rec.instructor ? "Instructor: " + rec.instructor : "" };
+      fetch("/api/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
     } catch (e) {}
     this.flush();
   },

@@ -130,6 +130,7 @@
       let rb;
       if (cmd.trim()) rb = pilotReadback(cmd, cs);
       else if (/TRAFFIC/.test(text)) rb = { text: 'LOOKING OUT, ' + tel(cs), exe: '' };
+      else if (/HOW (DO|D) YOU READ|HOW DO YOU|RADIO CHECK/.test(text)) rb = { text: 'READ YOU FIVE, ' + tel(cs), exe: '' };
       else if (/SAY AGAIN|SAY ALTITUDE|SAY HEADING|REPORT/.test(text)) rb = { text: sayInfo(acNow(cs)), exe: '' };
       else if (text.replace(tel(cs), '').trim().length < 4 || /GOOD DAY|ROGER/.test(text)) rb = { text: 'ROGER, ' + tel(cs), exe: '' };
       else rb = { text: 'SAY AGAIN, ' + tel(cs), exe: '' };
@@ -214,22 +215,31 @@
   }
   function landline(t) { const el = $('soloLand'); if (!el) return; const d = document.createElement('div'); d.textContent = `T+${fmtT(view.t)}  ${t}`; el.prepend(d); el.parentElement.hidden = false; }
 
+  // automatic results for the portal record: alerts during the run, transmissions, voice recognition
+  let exV = { n: 0, ok: 0 };
+  function apsResult(done) {
+    const al = Object.assign({}, typeof alertCount === 'object' ? alertCount : {});
+    const total = Object.values(al).reduce((a, b) => a + (+b || 0), 0);
+    const tx = (typeof FREQ !== 'undefined' ? FREQ : []).filter((m) => m.f === CFG.from).length;
+    return { errors: total, simTime: fmtT(view.t), detail: done ? '' : 'Stopped before the end of the exercise',
+      metrics: { alerts: al, transmissions: tx, voice: exV.n ? { commands: exV.n, understood: exV.ok } : null, completed: !!done } };
+  }
   function trainingRecord() {
     if (!window.SACA) return;
     if (view.run && logEx !== view.ex) {
-      if (logId) SACA.end(logId).catch(() => {});
-      logEx = view.ex; logId = null;
+      if (logId) SACA.end(logId, apsResult(false)).catch(() => {});
+      logEx = view.ex; logId = null; exV = { n: 0, ok: 0 };
       const partners = (typeof grp !== 'undefined' && grp ? grp.peers() : []).filter((p) => !p.sameTab)
         .map((p) => (p.presence && (p.presence.nm || '') + (p.presence.role ? ' (' + (ROLE_NAME[p.presence.role] || p.presence.role) + ')' : ''))).filter(Boolean);
       SACA.start({ module: CFG.module, exercise: `EX ${view.ex} · ${exTitle(view.ex)}`.slice(0, 120), partner: SOLO ? 'Solo (computer pilots)' : partners.join('، '), mode: SOLO ? 'solo' : 'group' + (typeof room !== 'undefined' && $('room') ? ' ' + $('room').value : '') })
         .then((id) => { logId = id; }).catch(() => {});
     }
-    if (logId && view.t >= 2100) { SACA.end(logId).catch(() => {}); logId = null; }
+    if (logId && view.t >= 2100) { SACA.end(logId, apsResult(true)).catch(() => {}); logId = null; }
   }
 
   /* ---------- controller speech → command ---------- */
-  const ALIAS = { SVA: ['SAUDIA', 'SAUDI', 'SOUDIA', 'SAUDIAS'], NAS: ['NAS EXPRESS', 'NASS EXPRESS', 'NAS', 'NASS', 'NAZ'], FAD: ['FLYADEAL', 'FLY A DEAL', 'FLY ADEAL', 'FLY DEAL', 'FLY A DEEL', 'FLY IDEAL'],
-    UAE: ['EMIRATES', 'EMIRATE'], QTR: ['QATARI', 'QATAR', 'KATARI'], ETD: ['ETIHAD', 'ITIHAD'], KAC: ['KUWAITI', 'KUWAIT'], GFA: ['GULF AIR', 'GULF'],
+  const ALIAS = { SVA: ['SAUDIA', 'SAUDI A', 'SAUDI', 'SOUDIA', 'SAUDIAS', 'SORRY A', 'SODIA', 'SO DEAR'], NAS: ['NAS EXPRESS', 'NASS EXPRESS', 'NAS', 'NASS', 'NAZ'], FAD: ['FLYADEAL', 'FLY A DEAL', 'FLY ADEAL', 'FLY DEAL', 'FLY A DEEL', 'FLY IDEAL'],
+    UAE: ['EMIRATES', 'EMIRATE', 'AMIRATES', 'EMIGRATES', 'IMMIGRATES', 'COMMITTED', 'EMIRATE S'], QTR: ['QATARI', 'QATAR', 'KATARI'], ETD: ['ETIHAD', 'ITIHAD'], KAC: ['KUWAITI', 'KUWAIT'], GFA: ['GULF AIR', 'GULF'],
     MSR: ['EGYPTAIR', 'EGYPT AIR', 'EGYPT'], RJA: ['JORDANIAN', 'JORDAN'], PIA: ['PAKISTAN'], THY: ['TURKISH'] };
   const WD = { ZERO: '0', OH: '0', ONE: '1', WON: '1', TWO: '2', TOO: '2', THREE: '3', TREE: '3', FOUR: '4', FOWER: '4', FIVE: '5', FIFE: '5', SIX: '6', SEVEN: '7', EIGHT: '8', NINE: '9', NINER: '9' };
   const NATO_L = Object.fromEntries(Object.entries(NATO).map(([k, v]) => [v.toUpperCase().replace('-', ''), k]));
@@ -394,7 +404,7 @@
       const mid = transmit(CFG.from, cs || '', txt, cmd);
       if (!cs) { radio(async () => { await sleep(900); await pilotSay('UNKNOWN', 'STATION CALLING SACA CONTROL, SAY AGAIN'); }); return; }
       if (cmd) { autoPilotReply(mid, cs, cmd, txt); annotate(cs, cmd); }
-      else radio(async () => { await sleep(1500); await pilotSay(cs, (/TRAFFIC/.test(txt) ? 'LOOKING OUT, ' : 'SAY AGAIN, ') + tel(cs)); });
+      else radio(async () => { await sleep(1500); await pilotSay(cs, (/TRAFFIC/.test(txt) ? 'LOOKING OUT, ' : /HOW (DO|D) YOU READ|HOW DO YOU|RADIO CHECK/.test(txt) ? 'READ YOU FIVE, ' : 'SAY AGAIN, ') + tel(cs)); });
       return;
     }
     transmit(CFG.from, cs || '', txt, cmd); if (cs && cmd) annotate(cs, cmd);
@@ -443,7 +453,7 @@
       rec.start();
     } catch (e) { ptt = false; setPttUi(false); show('parsed', 'Could not start the microphone.'); }
   }
-  function pttStop() { if (!ptt) return; ptt = false; setPttUi(false); try { rec && rec.stop(); } catch (e) { finish(); } try { if (window.speechSynthesis && !IOS_DEV) speechSynthesis.resume(); } catch (e) {} }
+  function pttStop() { if (!ptt) return; ptt = false; unlockSpeech(); setPttUi(false); try { rec && rec.stop(); } catch (e) { finish(); } try { if (window.speechSynthesis && !IOS_DEV) speechSynthesis.resume(); } catch (e) {} }
   let finishing = false;
   function finish() { if (finishing) return; finishing = true; setTimeout(() => {
       try { rec && rec.abort(); } catch (e) {} audioMode('playback');
@@ -501,6 +511,7 @@
     const scored = cands.map((c) => ({ t: c, p: parseSpeech(c, PRACTICE ? [{ cs: PRACTICE.cs }, { cs: 'ZZZ' + PRACTICE.cs.slice(3) }] : undefined) })).sort((a, b) => quality(b.p) - quality(a.p));
     t = scored[0].t; const p0 = scored[0].p;
     if (PRACTICE) return practiceCheck(t);
+    exV.n++; if (p0.cs && p0.cmd) exV.ok++;
     if (VMODE === 'off') return voiceCommand(t);
     const disagree = scored.length > 1 && scored[1].p.cs && quality(scored[1].p) >= quality(p0) - 1 && (scored[1].p.cs !== p0.cs || scored[1].p.cmd !== p0.cmd);
     const unsure = !p0.cs || !p0.cmd || p0.byNumber || p0.fuzzy || (conf > 0 && conf < 0.55) || disagree;
@@ -641,17 +652,17 @@
   // iPhone/iPad only allow speech after it has been started once from a tap: unlock on the first touch or key
   let unlocked = false;
   function unlockSpeech() {
-    if (unlocked || !window.speechSynthesis) return; unlocked = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+    if (unlocked || !window.speechSynthesis) return;
+    try { audioMode('playback'); const u = new SpeechSynthesisUtterance('.'); u.volume = 0.01; u.onstart = () => { unlocked = true; }; speechSynthesis.speak(u); setTimeout(() => { if (speechSynthesis.speaking) unlocked = true; }, 300); } catch (e) {}
     loadVoices(); diag();
   }
   function diag() {
     const el = $('soloDiag'); if (!el) return;
     const out = window.speechSynthesis ? (voices.length ? `pilot voice ✓ (${voices.length})` : 'pilot voice: default') : 'pilot voice ✗ not supported';
     const mic = SR ? 'voice commands ✓' : 'voice commands ✗ (use Chrome/Edge, or Safari on iPhone)';
-    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212e`;
+    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212g`;
   }
-  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockSpeech, { capture: true, passive: true }));
+  ['click', 'touchend', 'pointerup', 'keyup'].forEach((ev) => document.addEventListener(ev, unlockSpeech, { capture: true, passive: true }));
   setInterval(diag, 2000);
 
   function setupUi() {

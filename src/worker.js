@@ -254,17 +254,33 @@ async function api(req, env, url) {
     const b = await body(req);
     const type = String(b.module || '').toUpperCase();
     if (!TYPES[type]) return err('module غير معروف');
+    const ex = String(b.exercise || '').slice(0, 120);
+    // a result for an exercise already started: attach it to that run instead of a new row
+    if (b.result && b.attach) {
+      const st = await DB.prepare(`SELECT id FROM training_log WHERE user_id=? AND module=? AND exercise=? AND started_at > datetime('now','-6 hours')
+        ORDER BY id DESC LIMIT 1`).bind(u.id, type, ex).first();
+      if (st) { await saveResult(DB, st.id, b.result, b); return json({ ok: true, id: st.id }); }
+    }
     const c = await DB.prepare(`SELECT c.id FROM enrollments e JOIN courses c ON c.id=e.course_id
       WHERE e.user_id=? AND e.status='approved' AND c.type=? AND c.archived=0 ORDER BY c.id DESC`).bind(u.id, type).first();
     const r = await DB.prepare('INSERT INTO training_log(course_id,user_id,module,exercise,partner,mode,notes) VALUES(?,?,?,?,?,?,?)')
-      .bind(c ? c.id : null, u.id, type, String(b.exercise || '').slice(0, 120), String(b.partner || '').slice(0, 120),
+      .bind(c ? c.id : null, u.id, type, ex, String(b.partner || '').slice(0, 120),
         String(b.mode || '').slice(0, 40), String(b.notes || '').slice(0, 500)).run();
+    if (b.result) await saveResult(DB, r.meta.last_row_id, b.result, b);
     return json({ ok: true, id: r.meta.last_row_id });
   }
   if (m === 'POST' && p === '/log/end') {
     const b = await body(req);
-    await DB.prepare("UPDATE training_log SET ended_at=datetime('now') WHERE id=? AND user_id=?").bind(Number(b.id), u.id).run();
+    const own = await DB.prepare('SELECT id FROM training_log WHERE id=? AND user_id=?').bind(Number(b.id), u.id).first();
+    if (!own) return err('غير موجود', 404);
+    await DB.prepare("UPDATE training_log SET ended_at=datetime('now') WHERE id=?").bind(own.id).run();
+    if (b.result) await saveResult(DB, own.id, b.result, b);
     return json({ ok: true });
+  }
+  // the trainee's own record: exercises, automatic results and instructor assessments
+  if (m === 'GET' && p === '/my-record') {
+    const { results } = await DB.prepare(`${LOG_SELECT} WHERE l.user_id=? ORDER BY l.id DESC LIMIT 500`).bind(u.id).all();
+    return json({ log: results.map(logRow) });
   }
 
   // ----- OJTI classroom radar (4 tables x 4 roles) -----
@@ -277,6 +293,27 @@ async function api(req, env, url) {
   if (!p.startsWith('/admin/')) return err('غير موجود', 404);
   if (!isStaff(u)) return err('للمدربين فقط', 403);
   return admin(req, env, url, p.slice(6), u);
+}
+
+// ---------- exercise results (automatic) and instructor assessments ----------
+const LOG_SELECT = `SELECT l.*, u.name, u.emp_id, c.title course_title,
+    r.score r_score, r.pass r_pass, r.errors r_errors, r.metrics r_metrics, r.detail r_detail, r.sim_time r_time,
+    s.overall a_overall, s.comps a_comps, s.strengths a_strengths, s.improve a_improve, s.plan a_plan, s.at a_at, b.name a_by
+  FROM training_log l JOIN users u ON u.id=l.user_id LEFT JOIN courses c ON c.id=l.course_id
+  LEFT JOIN log_results r ON r.log_id=l.id LEFT JOIN assessments s ON s.log_id=l.id LEFT JOIN users b ON b.id=s.by_user`;
+function logRow(x) {
+  const pj = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
+  return { ...x, r_metrics: pj(x.r_metrics), a_comps: pj(x.a_comps) };
+}
+async function saveResult(DB, id, r, b) {
+  const num = (v) => (v === null || v === undefined || v === '' || isNaN(+v) ? null : Math.round(+v));
+  const metrics = r.metrics && typeof r.metrics === 'object' ? JSON.stringify(r.metrics).slice(0, 4000) : null;
+  await DB.batch([
+    DB.prepare(`INSERT INTO log_results(log_id,score,pass,errors,metrics,detail,sim_time) VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(log_id) DO UPDATE SET score=excluded.score, pass=excluded.pass, errors=excluded.errors, metrics=excluded.metrics, detail=excluded.detail, sim_time=excluded.sim_time`)
+      .bind(id, num(r.score), r.pass === undefined || r.pass === null ? null : (r.pass ? 1 : 0), num(r.errors), metrics, String(r.detail || '').slice(0, 4000), String(r.simTime || '').slice(0, 20)),
+    DB.prepare("UPDATE training_log SET ended_at=COALESCE(ended_at, datetime('now')) WHERE id=?").bind(id),
+  ]);
 }
 
 // ---------- staff roles, course scope and permissions ----------
@@ -548,19 +585,32 @@ async function admin(req, env, url, a, u) {
       DB.prepare('SELECT c.id,c.type,c.title,c.start_date,c.end_date,c.archived,e.status,e.created_at FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=? ORDER BY e.created_at').bind(uid),
       DB.prepare(`SELECT ev.*, c.title course_title, f.title from_title, b.name by_name FROM enrollment_events ev LEFT JOIN courses c ON c.id=ev.course_id
         LEFT JOIN courses f ON f.id=ev.from_course LEFT JOIN users b ON b.id=ev.by_user WHERE ev.user_id=? ORDER BY ev.id`).bind(uid),
-      DB.prepare('SELECT l.*, c.title course_title FROM training_log l LEFT JOIN courses c ON c.id=l.course_id WHERE l.user_id=? ORDER BY l.id DESC').bind(uid),
+      DB.prepare(`${LOG_SELECT} WHERE l.user_id=? ORDER BY l.id DESC`).bind(uid),
       DB.prepare(`SELECT a.course_id, c.title course_title, a.ex, COUNT(*) items, SUM(a.first_correct) first_correct, SUM(a.correct) correct
         FROM ojtir_answers a LEFT JOIN courses c ON c.id=a.course_id WHERE a.user_id=? GROUP BY a.course_id, a.ex ORDER BY a.course_id, a.ex`).bind(uid),
       DB.prepare('SELECT data FROM voice_profiles WHERE user_id=?').bind(uid),
     ]);
     let voice = null; try { const d = vp.results[0] ? JSON.parse(vp.results[0].data) : null; if (d && d.stats) voice = { n: d.stats.n, ok: d.stats.ok, learned: Object.keys(d.alias || {}).length }; } catch {}
-    return json({ trainee: t, enrollments: enr.results, events: ev.results, log: log.results, ojtir: oj.results, voice });
+    return json({ trainee: t, enrollments: enr.results, events: ev.results, log: log.results.map(logRow), ojtir: oj.results, voice });
   }
   if (m === 'GET' && a === '/log') {
-    const { results } = await DB.prepare(`SELECT l.*, u.name, u.emp_id, c.title course_title FROM training_log l
-      JOIN users u ON u.id=l.user_id LEFT JOIN courses c ON c.id=l.course_id
+    const { results } = await DB.prepare(`${LOG_SELECT}
       WHERE ${isChief(u) ? '1=1' : sqlScope(scope, 'l.course_id')} ORDER BY l.id DESC LIMIT 1000`).all();
-    return json({ log: results });
+    return json({ log: results.map(logRow) });
+  }
+  if ((mm = a.match(/^\/assessment\/(\d+)$/)) && m === 'PUT') {
+    const id = Number(mm[1]);
+    const l = await DB.prepare('SELECT course_id FROM training_log WHERE id=?').bind(id).first();
+    if (!l) return err('غير موجود', 404);
+    if (!isChief(u) && !inScope(scope, l.course_id)) return err('ليست من دوراتك', 403);
+    const b = await body_();
+    const comps = {}; for (const [k, v] of Object.entries(b.comps || {})) if (/^C\d{1,2}$/.test(k) && ['S', 'NS'].includes(v)) comps[k] = v;
+    const overall = ['S', 'NS'].includes(b.overall) ? b.overall : '';
+    const t = (x) => String(x || '').slice(0, 2000);
+    await DB.prepare(`INSERT INTO assessments(log_id,by_user,overall,comps,strengths,improve,plan,at) VALUES(?,?,?,?,?,?,?,datetime('now'))
+      ON CONFLICT(log_id) DO UPDATE SET by_user=excluded.by_user, overall=excluded.overall, comps=excluded.comps, strengths=excluded.strengths, improve=excluded.improve, plan=excluded.plan, at=excluded.at`)
+      .bind(id, u.id, overall, JSON.stringify(comps), t(b.strengths), t(b.improve), t(b.plan)).run();
+    return json({ ok: true });
   }
   return err('غير موجود', 404);
 }

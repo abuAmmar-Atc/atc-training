@@ -143,6 +143,7 @@ function viewHome() {
   const instr = isStaff() ? `<div class="card"><h2>صفحات التدريب</h2><div class="grid">${Object.values(TYPES).map((t) =>
     `<div class="course"><b>${esc(t.label)}</b><a class="btn" href="/${t.path}/">فتح</a></div>`).join('')}</div></div>` : '';
   $app.innerHTML = `${instr}<div class="card"><h2>دوراتي</h2>${cards ? `<div class="grid">${cards}</div>` : '<p class="muted">لا توجد دورات بعد.</p>'}</div>
+  <div class="card"><h3>تقاريري</h3><p class="small muted">تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.</p><button class="btn" onclick="myRecord()">عرض تقاريري</button></div>
   <div class="card"><h3>الانضمام إلى دورة أخرى</h3><form id="j" class="row"><input name="code" dir="ltr" placeholder="رمز الدورة" required><button class="btn" style="flex:0">إرسال الطلب</button></form><div id="m"></div></div>`;
   document.getElementById('j').onsubmit = async (e) => {
     e.preventDefault();
@@ -262,8 +263,8 @@ window.record = async (uid) => {
   ${d.enrollments.map((e) => `<tr><td>${esc(e.title)}${e.archived ? ' <span class="badge">مؤرشفة</span>' : ''}</td><td>${e.type}</td><td>${esc(({ approved: 'مسجّل', pending: 'بانتظار', transferred: 'نُقل', removed: 'أُزيل', rejected: 'مرفوض' })[e.status] || e.status)}</td><td class="small">${esc((e.created_at || '').slice(0, 10))}</td></tr>`).join('') || '<tr><td colspan=4>—</td></tr>'}</table></div>
   <h3 style="margin-top:12px">السجل الإداري</h3><div class="scroll"><table class="tbl"><tr><th>التاريخ</th><th>الإجراء</th><th>الدورة</th><th>بواسطة</th><th>ملاحظة</th></tr>
   ${d.events.map((e) => `<tr><td class="small">${esc(e.at.slice(0, 16))}</td><td>${esc(EVT[e.action] || e.action)}</td><td>${esc(e.course_title || '')}${e.from_title ? ' ← من ' + esc(e.from_title) : ''}</td><td>${esc(e.by_name || '')}</td><td class="small">${esc(e.note || '')}</td></tr>`).join('') || '<tr><td colspan=5>—</td></tr>'}</table></div>
-  <h3 style="margin-top:12px">التمارين (${d.log.length})</h3><div class="scroll"><table class="tbl"><tr><th>التاريخ</th><th>الدورة</th><th>الصفحة</th><th>التمرين</th><th>مع</th><th>النتيجة</th></tr>
-  ${d.log.map((l) => `<tr><td class="small">${esc(l.started_at.slice(0, 16))}</td><td>${esc(l.course_title || '')}</td><td>${esc(l.module)}</td><td>${esc(l.exercise)}</td><td>${esc(l.partner)}</td><td class="small">${esc(l.mode)} ${esc(l.notes || '')}</td></tr>`).join('') || '<tr><td colspan=6>—</td></tr>'}</table></div>
+  <h3 style="margin-top:12px">التمارين والتقييم (${d.log.length})</h3>${perfSummary(d.log)}${logTable(d.log, false)}
+
   ${d.ojtir.length ? `<h3 style="margin-top:12px">تمارين OJTI Refresher</h3><table class="tbl"><tr><th>الدورة</th><th>التمرين</th><th>صحيح من أول محاولة</th></tr>${d.ojtir.map((o) => `<tr><td>${esc(o.course_title || '')}</td><td>${esc(o.ex)}</td><td>${o.first_correct}/${o.items}</td></tr>`).join('')}</table>` : ''}`);
 };
 window.exportRecord = () => {
@@ -272,7 +273,7 @@ window.exportRecord = () => {
   add('المتدرب', [{ 'الاسم': t.name, 'الرقم': t.emp_id, 'الحالة': t.status, 'تاريخ التسجيل': t.created_at, 'آخر دخول': t.last_login || '', 'دقة الصوت': d.voice && d.voice.n ? Math.round(100 * d.voice.ok / d.voice.n) + '%' : '' }]);
   add('الدورات', d.enrollments.map((e) => ({ 'الدورة': e.title, 'النوع': e.type, 'الحالة': e.status, 'من': e.start_date || '', 'إلى': e.end_date || '', 'التاريخ': e.created_at })));
   add('السجل الإداري', d.events.map((e) => ({ 'التاريخ': e.at, 'الإجراء': EVT[e.action] || e.action, 'الدورة': e.course_title || '', 'من دورة': e.from_title || '', 'بواسطة': e.by_name || '', 'ملاحظة': e.note || '' })));
-  add('التمارين', d.log.map((l) => ({ 'التاريخ': l.started_at, 'الدورة': l.course_title || '', 'الصفحة': l.module, 'التمرين': l.exercise, 'مع': l.partner, 'النمط/النتيجة': l.mode, 'ملاحظات': l.notes || '' })));
+  add('التمارين والتقييم', d.log.map(exportRow));
   if (d.ojtir.length) add('OJTI Refresher', d.ojtir.map((o) => ({ 'الدورة': o.course_title || '', 'التمرين': o.ex, 'البنود': o.items, 'صحيح من أول محاولة': o.first_correct, 'صحيح نهائياً': o.correct })));
   XLSX.writeFile(wb, `record-${t.emp_id}.xlsx`);
 };
@@ -281,7 +282,7 @@ window.exportCourse = async (cid) => {
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(members.map((u) => ({ 'الاسم': u.name, 'الرقم': u.emp_id, 'في الدورة': u.enroll_status, 'الحساب': u.status, 'آخر دخول': u.last_login || '' }))), 'المتدربون');
   const L = log.filter((l) => l.course_id === cid);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(L.length ? L.map((l) => ({ 'التاريخ': l.started_at, 'المتدرب': l.name, 'الرقم': l.emp_id, 'الصفحة': l.module, 'التمرين': l.exercise, 'مع': l.partner, 'النمط/النتيجة': l.mode, 'ملاحظات': l.notes || '' })) : [{ '—': '' }]), 'التمارين');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(L.length ? L.map(exportRow) : [{ '—': '' }]), 'التمارين والتقييم');
   XLSX.writeFile(wb, `course-${c.join_code}.xlsx`);
 };
 window.removeMember = async (cid, uid) => { if (!confirm('إزالة المتدرب من الدورة؟ سجله يبقى محفوظاً.')) return; await api(`/admin/courses/${cid}/members/${uid}`, { method: 'DELETE' }); members(cid); };
@@ -457,12 +458,102 @@ async function tabStaff() {
 window.setPerm = async (id, k, v) => { try { await api('/admin/instructors/' + id, { method: 'PATCH', body: { [k]: v } }); } catch (x) { alert(x.message); tabStaff(); } };
 window.setRole = async (id, role) => { if (!confirm(role === 'chief' ? 'منحه صلاحيات رئيس المدربين كاملة؟' : 'إعادته مدرباً؟')) return; try { await api('/admin/instructors/' + id, { method: 'PATCH', body: { role } }); tabStaff(); } catch (x) { alert(x.message); } };
 async function tabLog() {
-  const { log } = await api('/admin/log');
-  pane().innerHTML = `<div class="card"><h2>سجل التدريب</h2><p class="muted small">تسجّله صفحات المحاكيات تلقائياً: من تدرّب، والتمرين، ومع من. ${OV.perms.chief ? 'كل الدورات.' : 'دوراتك فقط.'}</p>
-  ${log.length ? `<div class="scroll"><table class="tbl"><tr><th>التاريخ</th><th>المتدرب</th><th>الصفحة</th><th>التمرين</th><th>مع</th><th>النمط / النتيجة</th><th>ملاحظات</th></tr>
-  ${log.map((l) => `<tr><td class="small">${esc(l.started_at.slice(0, 16))}</td><td>${esc(l.name)} <span class="small muted">${esc(l.emp_id)}</span></td><td>${esc(l.module)}</td>
-  <td>${esc(l.exercise)}</td><td>${esc(l.partner)}</td><td>${esc(l.mode)}</td><td class="small">${esc(l.notes || '')}</td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد سجلات بعد.</p>'}</div>`;
+  const { log } = await api('/admin/log'); window.LAST_LOG = log;
+  const shown = window.ONLY_NA ? log.filter((l) => !l.a_overall && l.ended_at) : log;
+  pane().innerHTML = `<div class="card"><h2>سجل التدريب والتقييم</h2><p class="muted small">كل تمرين: من تدرّب ومع من، والنتيجة الآلية من المحاكي، وتقييم المدرب حسب الكفاءات (ICAO Doc 10056). ${OV.perms.chief ? 'كل الدورات.' : 'دوراتك فقط.'}</p>
+  <div class="actions" style="margin-bottom:8px;align-items:center"><button class="btn small ghost" onclick="exportLog()">تنزيل السجل (Excel)</button>
+  <label class="small" style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="checkbox" style="width:auto" id="onlyNA" ${window.ONLY_NA ? 'checked' : ''}> المنتهية التي لم تُقيَّم فقط</label></div>
+  ${logTable(shown, true)}</div>`;
+  document.getElementById('onlyNA').onchange = (e) => { window.ONLY_NA = e.target.checked; tabLog(); };
 }
+
+// ---------- exercise results and competency assessment ----------
+const COMPS = { C1: 'Situation awareness', C2: 'Traffic & capacity management', C3: 'Separation & conflict resolution', C4: 'Communication', C5: 'Coordination',
+  C6: 'Non-routine situations', C7: 'Problem solving & decision making', C8: 'Self-management & development', C9: 'Workload management', C10: 'Teamwork' };
+const LOGS = {};
+function autoText(l) {
+  const m = l.r_metrics || {};
+  if (l.r_score !== null && l.r_score !== undefined) return `${l.r_score}/100 · ${l.r_pass ? 'PASS' : 'NOT YET'}${l.r_errors ? ` · ${l.r_errors} errors` : ''}`;
+  if (m.alerts) { const n = Object.values(m.alerts).reduce((a, b) => a + (+b || 0), 0); return `${n ? n + ' alerts' : 'no alerts'}${m.voice ? ` · voice ${Math.round(100 * m.voice.understood / Math.max(1, m.voice.commands))}%` : ''}${m.completed === false ? ' · stopped early' : ''}`; }
+  return l.ended_at ? '—' : 'in progress';
+}
+function autoBadge(l) {
+  const t = autoText(l); const k = l.r_pass === 1 ? 'ok' : l.r_pass === 0 ? 'bad' : (l.r_metrics && l.r_metrics.alerts && Object.keys(l.r_metrics.alerts).length ? 'warn' : '');
+  return `<span class="badge ${k}">${esc(t)}</span>`;
+}
+function assessBadge(l) {
+  if (!l.a_overall && !(l.a_comps && Object.keys(l.a_comps).length)) return '';
+  const ns = Object.entries(l.a_comps || {}).filter(([, v]) => v === 'NS').map(([k]) => k);
+  return `<span class="badge ${l.a_overall === 'S' ? 'ok' : l.a_overall === 'NS' ? 'bad' : ''}">${l.a_overall === 'S' ? 'Satisfactory' : l.a_overall === 'NS' ? 'Not yet satisfactory' : 'Assessed'}</span>${ns.length ? ` <span class="small muted">NS: ${ns.join(' ')}</span>` : ''}`;
+}
+function logTable(log, withTrainee) {
+  log.forEach((l) => { LOGS[l.id] = l; });
+  if (!log.length) return '<p class="muted">لا توجد تمارين بعد.</p>';
+  const staff = isStaff();
+  return `<div class="scroll"><table class="tbl"><tr><th>التاريخ</th>${withTrainee ? '<th>المتدرب</th>' : ''}<th>الدورة</th><th>التمرين</th><th>مع</th><th>النتيجة الآلية</th><th>تقييم المدرب</th><th></th></tr>
+  ${log.map((l) => `<tr data-ok="${l.a_overall ? 1 : 0}"><td class="small">${esc(l.started_at.slice(0, 16))}</td>${withTrainee ? `<td>${esc(l.name)} <span class="small muted">${esc(l.emp_id)}</span></td>` : ''}
+  <td class="small">${esc(l.course_title || '')}<br><span class="muted">${esc(l.module)}</span></td><td>${esc(l.exercise)}</td><td class="small">${esc(l.partner)}<br><span class="muted">${esc(l.mode)}</span></td>
+  <td>${autoBadge(l)}</td><td>${assessBadge(l) || (staff ? '<span class="muted small">لم يُقيَّم</span>' : '—')}</td>
+  <td><button class="btn small ${l.a_overall || !staff ? 'ghost' : ''}" onclick="assess(${l.id})">${staff ? (l.a_overall ? 'عرض / تعديل' : 'تقييم') : 'عرض'}</button></td></tr>`).join('')}</table></div>`;
+}
+function perfSummary(log) {
+  const done = log.filter((l) => l.ended_at || l.r_score !== null);
+  if (!done.length) return '';
+  const sc = log.filter((l) => l.r_score !== null && l.r_score !== undefined);
+  const as = log.filter((l) => l.a_overall);
+  const tally = {}; for (const l of log) for (const [k, v] of Object.entries(l.a_comps || {})) { tally[k] = tally[k] || { S: 0, NS: 0 }; tally[k][v]++; }
+  const avg = sc.length ? Math.round(sc.reduce((a, l) => a + l.r_score, 0) / sc.length) : null;
+  return `<div class="grid" style="margin:8px 0">
+    <div class="course"><span class="type">تمارين منجزة</span><b style="font-size:22px">${done.length}</b></div>
+    ${avg !== null ? `<div class="course"><span class="type">متوسط النتيجة الآلية (ACS)</span><b style="font-size:22px">${avg}/100</b><span class="small muted">PASS ${sc.filter((l) => l.r_pass).length} من ${sc.length}</span></div>` : ''}
+    <div class="course"><span class="type">تقييمات المدرب</span><b style="font-size:22px">${as.length}</b><span class="small muted">Satisfactory ${as.filter((l) => l.a_overall === 'S').length} · Not yet ${as.filter((l) => l.a_overall === 'NS').length}</span></div>
+  </div>${Object.keys(tally).length ? `<div class="scroll"><table class="tbl"><tr><th>الكفاءة</th><th>S</th><th>NS</th></tr>${Object.keys(COMPS).filter((k) => tally[k]).map((k) => `<tr><td>${k} · ${COMPS[k]}</td><td>${tally[k].S}</td><td>${tally[k].NS ? `<b style="color:var(--bad)">${tally[k].NS}</b>` : 0}</td></tr>`).join('')}</table></div>` : ''}`;
+}
+window.assess = (id) => {
+  const l = LOGS[id]; if (!l) return; const m = l.r_metrics || {}; const staff = isStaff(); const c = l.a_comps || {};
+  const ded = m.deductions ? Object.entries(m.deductions).filter(([, v]) => +v > 0).map(([k, v]) => `${k} ${COMPS[k] || ''}: −${v}`).join(' · ') : '';
+  const alerts = m.alerts ? Object.entries(m.alerts).map(([k, v]) => `${k}: ${v}`).join(' · ') : '';
+  const sel = (k) => `<select data-c="${k}" ${staff ? '' : 'disabled'} style="width:auto"><option value="">—</option><option value="S" ${c[k] === 'S' ? 'selected' : ''}>S</option><option value="NS" ${c[k] === 'NS' ? 'selected' : ''}>NS</option></select>`;
+  const ta = (n, v, ph) => `<textarea id="${n}" rows="2" ${staff ? '' : 'readonly'} placeholder="${ph}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit">${esc(v || '')}</textarea>`;
+  openModal(`<h2>${esc(l.exercise)}</h2><p class="small muted">${esc(l.name || '')} ${esc(l.emp_id || '')} · ${esc(l.started_at.slice(0, 16))} · ${esc(l.course_title || '')} · مع: ${esc(l.partner || '—')}</p>
+  <h3>النتيجة الآلية من المحاكي</h3><p>${autoBadge(l)}</p>
+  ${ded ? `<p class="small">خصومات حسب الكفاءة: ${esc(ded)}</p>` : ''}${alerts ? `<p class="small">التنبيهات أثناء التمرين: ${esc(alerts)}</p>` : ''}
+  ${m.transmissions ? `<p class="small">عدد إرسالات المراقب: ${m.transmissions}${m.voice ? ` · أوامر صوتية مفهومة ${m.voice.understood}/${m.voice.commands}` : ''}</p>` : ''}
+  ${l.r_detail ? `<details><summary class="small">تفاصيل الأخطاء</summary><div class="small" style="white-space:pre-wrap">${esc(l.r_detail.split(' | ').join('\n'))}</div></details>` : ''}
+  <h3 style="margin-top:12px">تقييم المدرب (الكفاءات)</h3>
+  <div class="scroll"><table class="tbl"><tr><th>الكفاءة</th><th>S / NS</th></tr>${Object.entries(COMPS).map(([k, n]) => `<tr><td>${k} · ${n}</td><td>${sel(k)}</td></tr>`).join('')}</table></div>
+  <label>النتيجة العامة للتمرين</label><select id="aOverall" ${staff ? '' : 'disabled'}><option value="">—</option><option value="S" ${l.a_overall === 'S' ? 'selected' : ''}>Satisfactory</option><option value="NS" ${l.a_overall === 'NS' ? 'selected' : ''}>Not yet satisfactory</option></select>
+  <label>نقاط القوة</label>${ta('aStr', l.a_strengths, 'Strengths, by competency')}
+  <label>مجالات التحسين (مع أمثلة: الوقت والنداء)</label>${ta('aImp', l.a_improve, 'Areas for improvement with specific examples')}
+  <label>خطة المعالجة والمتابعة</label>${ta('aPlan', l.a_plan, 'Remedial plan and follow-up')}
+  ${l.a_at ? `<p class="small muted">آخر تقييم: ${esc(l.a_by || '')} · ${esc(l.a_at.slice(0, 16))}</p>` : ''}
+  ${staff ? '<div id="am"></div><button class="btn full" id="aSave">حفظ التقييم</button>' : ''}`);
+  if (!staff) return;
+  document.getElementById('aSave').onclick = async () => {
+    const comps = {}; document.querySelectorAll('[data-c]').forEach((x) => { if (x.value) comps[x.dataset.c] = x.value; });
+    try {
+      await api('/admin/assessment/' + id, { method: 'PUT', body: { comps, overall: document.getElementById('aOverall').value, strengths: document.getElementById('aStr').value, improve: document.getElementById('aImp').value, plan: document.getElementById('aPlan').value } });
+      closeModal();
+      if (document.getElementById('onlyNA')) tabLog(); else if (window.LAST_RECORD && document.querySelector('#modal')) record(window.LAST_RECORD.trainee.id);
+    } catch (x) { msg(document.getElementById('am'), x.message); }
+  };
+};
+function exportRow(l) {
+  const m = l.r_metrics || {};
+  return { 'التاريخ': l.started_at, 'المتدرب': l.name || '', 'الرقم': l.emp_id || '', 'الدورة': l.course_title || '', 'الصفحة': l.module, 'التمرين': l.exercise, 'مع': l.partner, 'النمط': l.mode,
+    'النتيجة الآلية': autoText(l), 'الخصومات/التنبيهات': m.deductions ? Object.entries(m.deductions).map(([k, v]) => `${k}:${v}`).join(' ') : m.alerts ? Object.entries(m.alerts).map(([k, v]) => `${k}:${v}`).join(' ') : '',
+    ...Object.fromEntries(Object.keys(COMPS).map((k) => [k, (l.a_comps || {})[k] || ''])),
+    'النتيجة العامة': l.a_overall === 'S' ? 'Satisfactory' : l.a_overall === 'NS' ? 'Not yet satisfactory' : '', 'نقاط القوة': l.a_strengths || '', 'التحسين': l.a_improve || '', 'خطة المعالجة': l.a_plan || '', 'المقيّم': l.a_by || '' };
+}
+window.exportLog = () => {
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((window.LAST_LOG || []).map(exportRow)), 'التمارين والتقييم');
+  XLSX.writeFile(wb, `training-log-${new Date().toISOString().slice(0, 10)}.xlsx`);
+};
+window.myRecord = async () => {
+  const { log } = await api('/my-record');
+  openModal(`<h2>تقاريري</h2>${perfSummary(log)}${logTable(log, false)}`);
+};
 
 window.addEventListener('hashchange', route);
 route().catch((e) => { $app.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; });
