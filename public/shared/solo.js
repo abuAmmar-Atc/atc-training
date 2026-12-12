@@ -26,8 +26,8 @@
   function loadVoices() {
     try {
       const all = speechSynthesis.getVoices().filter((v) => /^en[-_](US|GB|AU|IE|IN|ZA|NZ)/i.test(v.lang) && !NOVELTY.test(v.name));
-      const good = all.filter((v) => /enhanced|premium|natural|neural|google|microsoft/i.test(v.name));
-      voices = (good.length >= 3 ? good : all).slice(0, 8);
+      const good = all.filter((v) => /enhanced|premium|natural|neural|siri|google|microsoft/i.test(v.name + ' ' + (v.voiceURI || '')));
+      voices = (good.length ? good : all).slice(0, 8);
     } catch (e) {}
   }
   let vspeed = 1.15; try { vspeed = +(localStorage.getItem('voice-speed') || 1.15); } catch (e) {}
@@ -53,6 +53,7 @@
     if (n % 100 !== 0 || n < 1000) return [...String(n)].map((c) => DW[c]).join(' ');
     return (th >= 10 ? [...String(th)].map((c) => DW[c]).join(' ') : DW[th].replace('niner', 'nine')) + ' thousand' + (h ? ' ' + DW[h].replace('niner', 'nine') + ' hundred' : '');
   }
+  const SPK = { ok: 0, err: '' };
   function speak(text, who) {
     return new Promise((res) => {
       const done = () => res();
@@ -60,8 +61,8 @@
       const u = new SpeechSynthesisUtterance(spoken(text));
       const v = voices.length ? voices[hash(who) % voices.length] : null;
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-      u.rate = Math.min(2, vspeed * (IOS_DEV ? 1.08 : 1)); u.pitch = 0.92 + (hash(who) % 4) * 0.05; u.volume = 1;
-      u.onend = done; u.onerror = done;
+      u.rate = Math.min(2, vspeed * (IOS_DEV ? 1.08 : 1)); u.pitch = 0.96 + (hash(who) % 3) * 0.04; u.volume = 1;
+      u.onstart = () => { SPK.ok++; SPK.err = ''; }; u.onend = done; u.onerror = (e) => { SPK.err = (e && e.error) || 'error'; done(); };
       speechSynthesis.speak(u);
       setTimeout(done, 3000 + text.length * 120 / vspeed);
     });
@@ -423,11 +424,14 @@
 
   /* ---------- push-to-talk ---------- */
   let rec = null, finalTxt = '', liveTxt = '', ALTS = [];
+  function audioMode(m) { try { if (navigator.audioSession) navigator.audioSession.type = m; } catch (e) {} }
+  audioMode('playback');
   function pttStart() {
     if (!SOLO || ptt) return;
     if (!SR) { show('parsed', 'Voice is not available in this browser. Use Chrome or Edge on a computer or Android, or Safari on iPhone/iPad. You can type the instruction in the command line.'); return; }
     ptt = true; finalTxt = ''; liveTxt = ''; setPttUi(true);
-    try { if (window.speechSynthesis) { if (IOS_DEV) speechSynthesis.cancel(); else speechSynthesis.pause(); } } catch (e) {}
+    audioMode('play-and-record');
+    try { if (window.speechSynthesis) { if (!IOS_DEV) speechSynthesis.pause(); } } catch (e) {}
     try {
       // iPhone/iPad (Safari): continuous mode is unreliable, so recognise in short segments and join them
       const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -441,11 +445,13 @@
   }
   function pttStop() { if (!ptt) return; ptt = false; setPttUi(false); try { rec && rec.stop(); } catch (e) { finish(); } try { if (window.speechSynthesis && !IOS_DEV) speechSynthesis.resume(); } catch (e) {} }
   let finishing = false;
-  function finish() { if (finishing) return; finishing = true; setTimeout(() => { finishing = false; const t = (finalTxt || liveTxt).trim();
+  function finish() { if (finishing) return; finishing = true; setTimeout(() => {
+      try { rec && rec.abort(); } catch (e) {} audioMode('playback');
+      if (IOS_DEV && window.speechSynthesis) { try { speechSynthesis.resume(); } catch (e) {} } finishing = false; const t = (finalTxt || liveTxt).trim();
       // candidate sentences: alternative k of every recognised segment
       const cands = []; let conf = 0;
       if (ALTS.length) { for (let k = 0; k < 3; k++) cands.push(ALTS.map((a) => (a[k] || a[0]).t).join(' ').trim()); conf = Math.min(...ALTS.map((a) => a[0].c || 1)); }
-      if (t) heardText(t, [...new Set([t, ...cands].filter(Boolean))], conf); else show('heard', '(nothing heard)'); }, 50); }
+      if (t) heardText(t, [...new Set([t, ...cands].filter(Boolean))], conf); else show('heard', '(nothing heard)'); }, IOS_DEV ? 400 : 50); }
   function setPttUi(on) { const b = $('soloPtt'); if (b) { b.dataset.on = on ? '1' : '0'; b.textContent = on ? '● TRANSMITTING' : '🎙 PTT'; } }
   function show(k, t) { const el = $(k === 'heard' ? 'soloHeard' : 'soloParsed'); if (el) el.textContent = t; }
 
@@ -643,7 +649,7 @@
     const el = $('soloDiag'); if (!el) return;
     const out = window.speechSynthesis ? (voices.length ? `pilot voice ✓ (${voices.length})` : 'pilot voice: default') : 'pilot voice ✗ not supported';
     const mic = SR ? 'voice commands ✓' : 'voice commands ✗ (use Chrome/Edge, or Safari on iPhone)';
-    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212c`;
+    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212e`;
   }
   ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockSpeech, { capture: true, passive: true }));
   setInterval(diag, 2000);
@@ -652,6 +658,9 @@
     const st = document.createElement('style');
     st.textContent = `#soloPtt{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;font-family:var(--mono);font-size:15px;padding:14px 18px;border-radius:999px;background:#173a52;border:1px solid #3d86b8;color:#e3f3ff;user-select:none;-webkit-user-select:none;touch-action:none}
       #soloPtt[data-on="1"]{background:#5a1c16;border-color:var(--alarm);color:#fff}
+      #soloTest{position:absolute;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5;font-size:20px;padding:8px 12px;border-radius:999px;background:#173a52;border:1px solid #3d86b8;color:#e3f3ff}
+      #soloChip{position:absolute;right:12px;bottom:calc(124px + env(safe-area-inset-bottom,0px));z-index:5;font-family:var(--mono);font-size:12px;color:#e3f3ff;background:rgba(10,25,35,.85);border-radius:6px;padding:3px 8px;max-width:70%}
+      #soloChip:empty{display:none}
       #btnSolo[data-on="1"]{background:#173a52;border-color:#3d86b8;color:#e3f3ff;font-weight:600}
       #soloCard code{font-family:var(--mono);color:var(--dim)}`;
     document.head.appendChild(st);
@@ -662,6 +671,31 @@
     }
     const p = document.createElement('button'); p.id = 'soloPtt'; p.hidden = true; p.type = 'button';
     $('scopeWrap').appendChild(p);
+    // voice test: a tap that speaks also unlocks speech on iPhone/iPad
+    const tb = document.createElement('button'); tb.id = 'soloTest'; tb.type = 'button'; tb.textContent = '🔊'; tb.title = 'Test pilot voice';
+    $('scopeWrap').appendChild(tb);
+    const chip = document.createElement('div'); chip.id = 'soloChip'; $('scopeWrap').appendChild(chip);
+    tb.addEventListener('click', () => {
+      unlocked = true; muted = false; try { localStorage.setItem(KEY + '-mute', '0'); } catch (e) {}
+      if (!window.speechSynthesis) { chip.textContent = 'This browser cannot speak'; return; }
+      audioMode('playback');
+      try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
+      loadVoices();
+      const u = new SpeechSynthesisUtterance('saca control, saudia one two three, radio check'); u.lang = 'en-US'; u.rate = vspeed; u.volume = 1;
+      const v = voices[0]; if (v) { u.voice = v; u.lang = v.lang; }
+      u.onstart = () => { SPK.ok++; SPK.err = ''; chip.textContent = '🔊 speaking…'; };
+      u.onend = () => { chip.textContent = '🔊 pilot voice OK'; };
+      u.onerror = (e) => { SPK.err = e.error || 'error'; chip.textContent = '🔇 ' + SPK.err; };
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!SPK.ok) chip.textContent = '🔇 no sound: check silent switch / volume'; }, 3000);
+    });
+    setInterval(() => {
+      tb.hidden = chip.hidden = !SOLO;
+      if (!SOLO || chip.textContent.startsWith('🔊 speaking')) return;
+      if (SPK.err) chip.textContent = '🔇 voice error: ' + SPK.err + ' · tap 🔊';
+      else if (!SPK.ok) chip.textContent = 'Tap 🔊 once to enable pilot voice';
+      else if (!/OK/.test(chip.textContent)) chip.textContent = '';
+    }, 1500);
     p.addEventListener('pointerdown', (e) => { e.preventDefault(); pttStart(); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => p.addEventListener(ev, pttStop));
     document.addEventListener('keydown', (e) => {
