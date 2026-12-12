@@ -89,7 +89,7 @@
 
   /* ---------- pilot readbacks ---------- */
   let faults = []; // {cs|null, kind:'hdg'|'qnh'}
-  function takeFault(cs, kind) { const i = faults.findIndex((f) => f.kind === kind && (!f.cs || f.cs === cs)); if (i < 0) return false; faults.splice(i, 1); return true; }
+  function takeFault(cs, kind) { const i = faults.findIndex((f) => f.kind === kind && (!f.cs || f.cs === cs)); if (i < 0) return false; faults.splice(i, 1); (window.__rbFaults = window.__rbFaults || []).push({ cs, kind, t: view.t + 2 }); return true; }
   function pilotReadback(cmd, cs) {
     const ac = acNow(cs); const tk = cmd.split(/\s+/).filter(Boolean); const out = []; const exe = [];
     for (let i = 0; i < tk.length; i++) {
@@ -221,14 +221,22 @@
     const al = Object.assign({}, typeof alertCount === 'object' ? alertCount : {});
     const total = Object.values(al).reduce((a, b) => a + (+b || 0), 0);
     const tx = (typeof FREQ !== 'undefined' ? FREQ : []).filter((m) => m.f === CFG.from).length;
-    return { errors: total, simTime: fmtT(view.t), detail: done ? '' : 'Stopped before the end of the exercise',
-      metrics: { alerts: al, transmissions: tx, voice: exV.n ? { commands: exV.n, understood: exV.ok } : null, completed: !!done } };
+    const as = typeof window.__apsAssess === 'function' ? window.__apsAssess() : null;
+    return { score: as ? as.score : null, pass: as ? as.pass : null, errors: as ? as.errors : total, simTime: fmtT(view.t),
+      detail: (as ? as.detail : '') + (done ? '' : (as && as.detail ? ' | ' : '') + 'Stopped before the end of the exercise'),
+      metrics: { alerts: al, transmissions: tx, voice: exV.n ? { commands: exV.n, understood: exV.ok } : null, completed: !!done,
+        deductions: as ? as.deductions : null, errors: as ? as.list : null } };
   }
+  let lastRes = null;
+  // leaving the page or switching exercise also closes the record, with the assessment so far
+  window.addEventListener('pagehide', () => { if (logId && lastRes) { try { SACA.end(logId, lastRes); } catch (e) {} } });
   function trainingRecord() {
     if (!window.SACA) return;
+    if (logId && logEx !== view.ex) { SACA.end(logId, lastRes || apsResult(false)).catch(() => {}); logId = null; }
+    if (logId && view.t > 0) lastRes = apsResult(view.t >= 2100);
     if (view.run && logEx !== view.ex) {
       if (logId) SACA.end(logId, apsResult(false)).catch(() => {});
-      logEx = view.ex; logId = null; exV = { n: 0, ok: 0 };
+      logEx = view.ex; logId = null; exV = { n: 0, ok: 0 }; lastRes = null;
       const partners = (typeof grp !== 'undefined' && grp ? grp.peers() : []).filter((p) => !p.sameTab)
         .map((p) => (p.presence && (p.presence.nm || '') + (p.presence.role ? ' (' + (ROLE_NAME[p.presence.role] || p.presence.role) + ')' : ''))).filter(Boolean);
       SACA.start({ module: CFG.module, exercise: `EX ${view.ex} · ${exTitle(view.ex)}`.slice(0, 120), partner: SOLO ? 'Solo (computer pilots)' : partners.join('، '), mode: SOLO ? 'solo' : 'group' + (typeof room !== 'undefined' && $('room') ? ' ' + $('room').value : '') })
@@ -660,7 +668,7 @@
     const el = $('soloDiag'); if (!el) return;
     const out = window.speechSynthesis ? (voices.length ? `pilot voice ✓ (${voices.length})` : 'pilot voice: default') : 'pilot voice ✗ not supported';
     const mic = SR ? 'voice commands ✓' : 'voice commands ✗ (use Chrome/Edge, or Safari on iPhone)';
-    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212g`;
+    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212j`;
   }
   ['click', 'touchend', 'pointerup', 'keyup'].forEach((ev) => document.addEventListener(ev, unlockSpeech, { capture: true, passive: true }));
   setInterval(diag, 2000);
@@ -730,4 +738,216 @@
 
   // exposed for testing
   window.__solo = { trusted, setMode: (m) => { VMODE = m; }, heardText, confirmSend, learn, practiceItem, profile: () => PROFILE, parseSpeech, phraseFor, pilotReadback, keyboardCommand, voiceCommand, spoken, norm };
+})();
+
+/* ---------- route of the selected target (tap a target to see where it is going) ---------- */
+(function () {
+  if (typeof window.draw !== 'function' || typeof toScr !== 'function') return;
+  const IS_ACS = (window.SOLO_CFG || {}).module === 'ACS';
+  const rowOfCs = (cs) => {
+    try {
+      const e = IS_ACS ? EXN(view.ex) : EX[view.ex - 1];
+      return e && e.traffic.find((r) => (IS_ACS ? r.cs : r[1]) === cs);
+    } catch (e) { return null; }
+  };
+  // remaining route: live data on the host, otherwise the planned route from the exercise
+  // flight-plan route still ahead of the aircraft (from the exercise traffic list)
+  function planOf(a, src) {
+    let rt = [];
+    if (IS_ACS && src && src.route) rt = src.route.slice();
+    else {
+      const r = rowOfCs(a.cs);
+      if (r) rt = IS_ACS ? r.rt.slice() : (r[3] === 'A' ? ['SAX'] : [r[5]]);
+      while (rt.length > 1) { const f0 = fixPos(rt[0]), f1 = fixPos(rt[1]); if (f0 && f1 && dist(a, f1) < dist(f0, f1)) rt.shift(); else break; }
+    }
+    return rt.filter((f) => f && fixPos(f));
+  }
+  function routeOf(a) {
+    const live = typeof S !== 'undefined' && S && S.ac ? S.ac.find((x) => x.cs === a.cs) : null;
+    const src = live && live.route ? live : null;
+    let fixes = [], ils = null, plan = [];
+    const mode = (src && src.mode) || a.mode || '';
+    if (mode === 'ILS' && (src || a).ils) ils = (src || a).ils.rwy;
+    else if (mode === 'HOLD' && (src || a).hold) fixes = [(src || a).hold.fix];
+    else if (mode === 'DCT') {
+      const f = (src || a).fix; const rr = src ? src.route : [];
+      // cleared direct to a point: show the direct track, then the rest of the route after that point
+      fixes = [f].concat(IS_ACS ? (rr.indexOf(f) >= 0 ? rr.slice(rr.indexOf(f) + 1) : []) : rr);
+      if (!IS_ACS && src && src.pre && src.ent && fixes[0] !== src.ent) fixes.unshift(src.ent);
+    }
+    else if (mode === 'RTE') fixes = (src ? src.route : planOf(a, src)).slice();
+    else if (mode === 'HDG' || mode === 'H') plan = planOf(a, src); // on a heading: show the flight-plan route as well
+    else fixes = planOf(a, src);
+    fixes = fixes.filter((f) => f && fixPos(f));
+    const dest = IS_ACS ? (src ? src.ad : (rowOfCs(a.cs) || {}).ad) : '';
+    return { fixes, ils, plan, hdg: mode === 'HDG' || mode === 'H', mode, dest, exit: IS_ACS ? (a.xu || '') : (src && src.exit) || a.exit || '' };
+  }
+  function drawRoute() {
+    if (!sel || !view || !ctx) return;
+    const a = view.ac.find((x) => x.cs === sel); if (!a) return;
+    const R = routeOf(a); const pts = [];
+    for (const f of R.fixes) pts.push({ p: fixPos(f), n: f });
+    if (R.ils && typeof RWY !== 'undefined' && RWY[R.ils]) pts.push({ p: RWY[R.ils].thr, n: 'RWY ' + R.ils });
+    ctx.save();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.fillStyle = 'rgba(120,220,255,.95)';
+    ctx.font = '11px ui-monospace, monospace';
+    if (pts.length) {
+      ctx.setLineDash([7, 5]); ctx.beginPath();
+      let s0 = toScr(a); ctx.moveTo(s0.x, s0.y);
+      for (const q of pts) { const s = toScr(q.p); ctx.lineTo(s.x, s.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      pts.forEach((q, i) => { const s = toScr(q.p); ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.fillText((i + 1) + ' ' + q.n, s.x + 6, s.y - 6); });
+    }
+    if (R.plan.length) {
+      // flight-plan route (the aircraft is on a heading): amber, dotted
+      ctx.strokeStyle = 'rgba(236,190,90,.85)'; ctx.fillStyle = 'rgba(236,190,90,.95)';
+      const fp = R.plan.map((f) => ({ p: fixPos(f), n: f }));
+      // faint link from the aircraft to the flight plan (not a clearance), then the plan itself
+      const sa = toScr(a), sf = toScr(fp[0].p);
+      ctx.globalAlpha = 0.35; ctx.setLineDash([1, 6]); ctx.beginPath(); ctx.moveTo(sa.x, sa.y); ctx.lineTo(sf.x, sf.y); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(sf.x, sf.y);
+      for (const q of fp.slice(1)) { const s = toScr(q.p); ctx.lineTo(s.x, s.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      fp.forEach((q) => { const s = toScr(q.p); ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillText('FPL ' + q.n, s.x + 6, s.y + 12); });
+      ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.fillStyle = 'rgba(120,220,255,.95)';
+    }
+    if (!pts.length) {
+      // on a heading: show where it goes in the next 3 minutes
+      const v = P(a.tHdg != null ? a.tHdg : a.hdg, ((a.gs || a.tas || 250) / 60) * 3); const e = { x: a.x + v.x, y: a.y + v.y };
+      const s0 = toScr(a), s1 = toScr(e);
+      ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillText('HDG ' + String(Math.round(a.tHdg != null ? a.tHdg : a.hdg) % 360 || 360).padStart(3, '0') + ' · 3 min', s1.x + 6, s1.y - 6);
+    }
+    ctx.restore();
+  }
+  const _draw = window.draw;
+  window.draw = function () { const r = _draw.apply(this, arguments); try { drawRoute(); } catch (e) {} return r; };
+  // route line in the selected-target card
+  if (typeof window.buildSelCard === 'function') {
+    const _b = window.buildSelCard;
+    window.buildSelCard = function () {
+      const r = _b.apply(this, arguments);
+      try {
+        const c = document.getElementById('selCard'); const a = sel && view.ac.find((x) => x.cs === sel);
+        if (c && a) {
+          const R = routeOf(a);
+          const txt = (R.fixes.length ? R.fixes.join(' › ') : (R.ils ? 'ILS RWY ' + R.ils : 'Radar heading ' + String(Math.round(a.tHdg != null ? a.tHdg : a.hdg) % 360 || 360).padStart(3, '0'))) +
+            (R.plan.length ? ' · flight plan: ' + R.plan.join(' › ') : '') +
+            (R.ils && R.fixes.length ? ' › ILS ' + R.ils : '') + (R.dest ? ' · dest ' + R.dest : '') + (R.exit ? ' · exit ' + R.exit : '');
+          const d = document.createElement('div'); d.className = 'note'; d.id = 'routeLine'; d.style.cssText = 'color:#78dcff;margin:2px 0 6px';
+          d.textContent = 'Route: ' + txt;
+          const h = c.querySelector('.cardh'); if (h) h.after(d); else c.prepend(d);
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+})();
+
+/* ---------- APS automatic assessment (ACS has its own) ----------
+   Deductions per error, by ICAO Doc 10056 competency; every error keeps a snapshot of the traffic
+   at that moment and where it happened, so the instructor can check it later in the portal. */
+(function () {
+  const CFG = window.SOLO_CFG || {};
+  if (CFG.module !== 'APS' || typeof computeAlerts !== 'function') return;
+  const PASS = 80;
+  const ERR = {
+    LOS:    { c: 'C3', pts: 15, t: 'Loss of separation (less than 3 NM and 1000 ft)' },
+    FIN5:   { c: 'C3', pts: 8,  t: 'Less than 5 NM between aircraft on the same final' },
+    MSAW:   { c: 'C1', pts: 10, t: 'Aircraft below the minimum vectoring altitude' },
+    APW:    { c: 'C1', pts: 8,  t: 'Aircraft entered an active restricted / danger area' },
+    NORESP: { c: 'C4', pts: 3,  t: 'Pilot call not answered within 60 s' },
+    NOTID:  { c: 'C1', pts: 3,  t: 'Not identified (RADAR CONTACT) within 2 min of the first call' },
+    NOXFR:  { c: 'C5', pts: 4,  t: 'Not transferred to Tower before 4 NM final' },
+    RBERR:  { c: 'C4', pts: 5,  t: 'Incorrect readback not corrected within 30 s' }
+  };
+  let A = null;
+  const reset = () => { A = { ex: view ? view.ex : 0, err: [], open: {}, firstCall: {}, done: new Set(), seen: new Set(), lastT: 0 }; };
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  function where(p) {
+    let best = null, bd = 1e9;
+    for (const k in FIX) { const d = dist(p, FIX[k]); if (d < bd) { bd = d; best = k; } }
+    if (!best) return '';
+    if (bd < 1) return 'over ' + best;
+    return `${Math.round(bd)} NM ${COMPASS[Math.round(brg(FIX[best], p) / 45) % 8]} of ${best}`;
+  }
+  function snap(inv) {
+    const f0 = view.ac.find((a) => a.cs === inv[0]) || { x: 0, y: 0 };
+    const fx = Object.keys(FIX).filter((k) => dist(FIX[k], f0) < 30).map((k) => ({ n: k, x: Math.round(FIX[k].x * 10) / 10, y: Math.round(FIX[k].y * 10) / 10 }));
+    return { t: view.t, inv, fx, ac: view.ac.map((a) => ({ cs: a.cs, x: Math.round(a.x * 10) / 10, y: Math.round(a.y * 10) / 10, alt: Math.round(a.alt), hdg: Math.round(a.hdg), st: a.st })) };
+  }
+  function add(code, inv, extra) {
+    const e = ERR[code]; const a = view.ac.find((x) => x.cs === inv[0]);
+    A.err.push({ t: view.t, code, cs: inv.join('/'), c: e.c, pts: e.pts, text: e.t + (extra ? ' · ' + extra : ''), where: a ? where(a) : '', snap: snap(inv) });
+    if (A.err.length > 40) A.err.shift();
+  }
+  // an error counts once per episode; a new episode needs 15 s without the condition
+  function episode(key, active, fire) {
+    const o = A.open[key];
+    if (active) { if (!o || view.t - o.last > 15) fire(); A.open[key] = { last: view.t }; }
+  }
+  function tick() {
+    if (!view || role !== 'ctl') return;
+    if (!A || A.ex !== view.ex || view.t < A.lastT) reset();
+    if (!view.run || view.t === A.lastT) return; A.lastT = view.t;
+    const air = view.ac.filter((a) => a.alt > 700 && a.kind !== 'V');
+    for (let i = 0; i < air.length; i++) for (let j = i + 1; j < air.length; j++) {
+      const a = air[i], b = air[j], d = dist(a, b), dv = Math.abs(a.alt - b.alt);
+      const fa = a.ils && a.ils.loc, fb = b.ils && b.ils.loc;
+      const key = [a.cs, b.cs].sort().join('/');
+      if (fa && fb && a.ils.rwy === b.ils.rwy) { episode('F' + key, d < 5, () => add('FIN5', [a.cs, b.cs], d.toFixed(1) + ' NM')); continue; }
+      if (fa && fb) continue;
+      episode('L' + key, d < SEPMIN && dv < 950, () => add('LOS', [a.cs, b.cs], `${d.toFixed(1)} NM / ${Math.round(dv / 100) * 100} ft`));
+    }
+    for (const a of view.ac) {
+      const al = (alerts && alerts[a.cs]) || new Set();
+      episode('M' + a.cs, al.has('MSAW'), () => add('MSAW', [a.cs], 'FL' + String(Math.round(a.alt / 100)).padStart(3, '0')));
+      episode('A' + a.cs, al.has('APW'), () => add('APW', [a.cs]));
+      if (a.ils && a.ils.loc && a.st !== 2 && typeof RWY !== 'undefined' && RWY[a.ils.rwy] && dist(a, RWY[a.ils.rwy].thr) < 4 && !A.done.has('X' + a.cs)) { A.done.add('X' + a.cs); add('NOXFR', [a.cs]); }
+      const fc = A.firstCall[a.cs];
+      if (fc != null && a.st === 0 && view.t - fc > 120 && !A.done.has('I' + a.cs)) { A.done.add('I' + a.cs); add('NOTID', [a.cs]); }
+    }
+    // radio: pilot calls answered? readback errors corrected?
+    const F = typeof FREQ !== 'undefined' ? FREQ : [];
+    for (const m of F) {
+      if (A.seen.has(m.i)) continue; A.seen.add(m.i);
+      if (m.f !== 'APP' && view.ac.find((a) => a.cs === m.f)) {
+        const prev = F.filter((x) => x.f === 'APP' && x.to === m.f && x.t <= m.t && m.t - x.t < 20);
+        if (!prev.length) { (A.pend = A.pend || []).push({ cs: m.f, t: m.t }); if (A.firstCall[m.f] == null) A.firstCall[m.f] = m.t; }
+      }
+    }
+    A.pend = (A.pend || []).filter((p) => {
+      if (F.some((x) => x.f === 'APP' && x.to === p.cs && x.t >= p.t)) return false;
+      if (!view.ac.find((a) => a.cs === p.cs)) return false;
+      if (view.t - p.t > 60) { add('NORESP', [p.cs]); return false; }
+      return true;
+    });
+    window.__rbFaults = (window.__rbFaults || []).filter((f) => {
+      const fixd = F.some((x) => x.f === 'APP' && x.to === f.cs && x.t >= f.t && (f.kind === 'qnh' ? /QNH/.test(x.x) : /HEADING|\b[LRH]\d{3}\b/.test(x.x + ' ' + x.c)));
+      if (fixd) return false;
+      if (view.t - f.t > 30) { add('RBERR', [f.cs], f.kind === 'qnh' ? 'QNH omitted' : 'wrong heading'); return false; }
+      return true;
+    });
+    draw_();
+  }
+  const ded = () => A.err.reduce((s, e) => s + e.pts, 0);
+  window.__apsAssess = function () {
+    if (!A || role !== 'ctl') return null;
+    const byC = {}; for (const e of A.err) byC[e.c] = (byC[e.c] || 0) + e.pts;
+    const sc = Math.max(0, 100 - ded());
+    return { score: sc, pass: sc >= PASS, errors: A.err.length, deductions: byC, list: A.err,
+      detail: A.err.map((e) => `${fmtT(e.t)} ${e.cs} ${e.text} (${e.c} -${e.pts}) ${e.where}`).join(' | ') };
+  };
+  function draw_() {
+    const side = document.getElementById('side'); if (!side || role !== 'ctl') return;
+    let c = document.getElementById('apsAssess');
+    if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'apsAssess'; const solo = document.getElementById('soloCard'); (solo ? solo.after(c) : side.prepend(c)); }
+    const sc = Math.max(0, 100 - ded());
+    c.innerHTML = `<div class="cardh"><h3 style="margin:0">Automatic assessment</h3><b style="color:${sc >= PASS ? 'var(--ok,#58d19a)' : 'var(--alarm,#ff5d4f)'}">${sc} / 100</b></div>
+      <div class="note">Pass mark ${PASS}. Each error is saved with the traffic picture so your instructor can check it.</div>
+      <div class="log" style="max-height:140px;overflow:auto">${A.err.slice().reverse().map((e) => `<div>${fmtT(e.t)} <b>${e.cs}</b> ${e.text} <span style="color:var(--alarm,#ff5d4f)">${e.c} −${e.pts}</span> <span class="fb">${e.where}</span></div>`).join('') || '<div class="fb">No errors so far</div>'}</div>`;
+  }
+  setInterval(() => { try { tick(); } catch (e) { console.warn(e); } }, 1000);
+  const _bs = window.buildSide;
+  window.buildSide = function () { const r = _bs.apply(this, arguments); try { if (A) draw_(); } catch (e) {} return r; };
 })();

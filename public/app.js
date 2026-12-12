@@ -509,6 +509,46 @@ function perfSummary(log) {
     <div class="course"><span class="type">تقييمات المدرب</span><b style="font-size:22px">${as.length}</b><span class="small muted">Satisfactory ${as.filter((l) => l.a_overall === 'S').length} · Not yet ${as.filter((l) => l.a_overall === 'NS').length}</span></div>
   </div>${Object.keys(tally).length ? `<div class="scroll"><table class="tbl"><tr><th>الكفاءة</th><th>S</th><th>NS</th></tr>${Object.keys(COMPS).filter((k) => tally[k]).map((k) => `<tr><td>${k} · ${COMPS[k]}</td><td>${tally[k].S}</td><td>${tally[k].NS ? `<b style="color:var(--bad)">${tally[k].NS}</b>` : 0}</td></tr>`).join('')}</table></div>` : ''}`;
 }
+// errors recorded by the simulator, each with the traffic picture at that moment
+const fmtTm = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+function errBlock(l) {
+  const m = l.r_metrics || {}; const list = Array.isArray(m.errors) ? m.errors : [];
+  if (!list.length) return l.r_detail ? `<details><summary class="small">تفاصيل الأخطاء</summary><div class="small" style="white-space:pre-wrap">${esc(l.r_detail.split(' | ').join('\n'))}</div></details>` : '';
+  window.ERRS = list;
+  return `<h3 style="margin-top:10px">مواضع الأخطاء (${list.length})</h3><p class="small muted">اضغط «الموضع» لترى صورة الحركة الجوية لحظة الخطأ وتتحقق منه.</p>
+  <div class="scroll"><table class="tbl"><tr><th>الوقت</th><th>الطائرة</th><th>الخطأ</th><th>الكفاءة</th><th>المكان</th><th></th></tr>
+  ${list.map((e, i) => `<tr><td class="small">T+${fmtTm(e.t)}</td><td dir="ltr">${esc(e.cs)}</td><td class="small" dir="ltr" style="text-align:left">${esc(e.text)}</td><td><span class="badge bad">${esc(e.c)} −${e.pts}</span></td><td class="small" dir="ltr">${esc(e.where || '')}</td>
+  <td>${e.snap ? `<button class="btn small ghost" onclick="showSnap(${i})">الموضع</button>` : ''}</td></tr><tr id="snapRow${i}" hidden><td colspan="6" id="snap${i}"></td></tr>`).join('')}</table></div>`;
+}
+window.showSnap = (i) => {
+  const row = document.getElementById('snapRow' + i); if (!row) return;
+  row.hidden = !row.hidden; if (row.hidden) return;
+  const e = window.ERRS[i]; document.getElementById('snap' + i).innerHTML = snapSvg(e) + (e.why ? `<p class="small" dir="ltr" style="text-align:left">${esc(e.why)}${e.fix ? '<br><b>How to avoid:</b> ' + esc(e.fix) : ''}</p>` : '');
+};
+function snapSvg(e) {
+  const sn = e.snap; const inv = sn.ac.filter((a) => sn.inv.includes(a.cs)); const focus = inv.length ? inv : sn.ac.slice(0, 1);
+  const cx = focus.reduce((s, a) => s + a.x, 0) / focus.length, cy = focus.reduce((s, a) => s + a.y, 0) / focus.length;
+  let span = 0; for (const a of focus) for (const b of focus) span = Math.max(span, Math.hypot(a.x - b.x, a.y - b.y));
+  const R = Math.max(12, Math.ceil(span * 1.8 / 5) * 5); const W = 340, k = (W / 2 - 20) / R;
+  const X = (x) => W / 2 + (x - cx) * k, Y = (y) => W / 2 - (y - cy) * k;
+  let g = `<rect width="${W}" height="${W}" fill="#0b1a24"/>`;
+  for (let r = 5; r <= R; r += 5) g += `<circle cx="${W / 2}" cy="${W / 2}" r="${r * k}" fill="none" stroke="#1e3a4a" stroke-dasharray="3 4"/><text x="${W / 2 + 3}" y="${W / 2 - r * k + 11}" fill="#4d7286" font-size="9">${r} NM</text>`;
+  g += `<text x="${W - 16}" y="16" fill="#4d7286" font-size="11">N↑</text>`;
+  for (const f of sn.fx || []) { const x = X(f.x), y = Y(f.y); if (x < 0 || x > W || y < 0 || y > W) continue; g += `<path d="M${x} ${y - 5} L${x + 4.5} ${y + 3} L${x - 4.5} ${y + 3} Z" fill="none" stroke="#6f8f8a"/><text x="${x + 6}" y="${y + 4}" fill="#8fb0aa" font-size="9">${esc(f.n)}</text>`; }
+  if (inv.length === 2) {
+    const [a, b] = inv; const d = Math.hypot(a.x - b.x, a.y - b.y), dv = Math.abs(a.alt - b.alt);
+    g += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="#ff5d4f" stroke-dasharray="4 3"/><text x="${(X(a.x) + X(b.x)) / 2 + 4}" y="${(Y(a.y) + Y(b.y)) / 2 - 4}" fill="#ffb3aa" font-size="11">${d.toFixed(1)} NM · ${Math.round(dv / 100) * 100} ft</text>`;
+  }
+  for (const a of sn.ac) {
+    const x = X(a.x), y = Y(a.y); if (x < -40 || x > W + 40 || y < -40 || y > W + 40) continue;
+    const hot = sn.inv.includes(a.cs); const col = hot ? '#ff5d4f' : '#7cc6ff';
+    const v = { x: Math.sin(a.hdg * Math.PI / 180) * 4, y: Math.cos(a.hdg * Math.PI / 180) * 4 };
+    g += `<line x1="${x}" y1="${y}" x2="${X(a.x + v.x)}" y2="${Y(a.y + v.y)}" stroke="${col}"/><rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" fill="none" stroke="${col}" stroke-width="1.5"/>
+      <text x="${x + 7}" y="${y - 4}" fill="${col}" font-size="11" font-weight="${hot ? 700 : 400}">${esc(a.cs)}</text><text x="${x + 7}" y="${y + 9}" fill="${col}" font-size="10">${a.alt >= 14500 ? 'FL' + String(Math.round(a.alt / 100)).padStart(3, '0') : Math.round(a.alt / 100) * 100 + ' ft'} · ${String(a.hdg % 360 || 360).padStart(3, '0')}°</text>`;
+  }
+  return `<div style="direction:ltr"><svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:${W}px;border-radius:8px;font-family:ui-monospace,monospace">${g}</svg>
+    <div class="small muted">T+${fmtTm(sn.t)} · ${esc(e.where || '')} · lines show heading (4 NM) · red = aircraft in the error</div></div>`;
+}
 window.assess = (id) => {
   const l = LOGS[id]; if (!l) return; const m = l.r_metrics || {}; const staff = isStaff(); const c = l.a_comps || {};
   const ded = m.deductions ? Object.entries(m.deductions).filter(([, v]) => +v > 0).map(([k, v]) => `${k} ${COMPS[k] || ''}: −${v}`).join(' · ') : '';
@@ -519,7 +559,7 @@ window.assess = (id) => {
   <h3>النتيجة الآلية من المحاكي</h3><p>${autoBadge(l)}</p>
   ${ded ? `<p class="small">خصومات حسب الكفاءة: ${esc(ded)}</p>` : ''}${alerts ? `<p class="small">التنبيهات أثناء التمرين: ${esc(alerts)}</p>` : ''}
   ${m.transmissions ? `<p class="small">عدد إرسالات المراقب: ${m.transmissions}${m.voice ? ` · أوامر صوتية مفهومة ${m.voice.understood}/${m.voice.commands}` : ''}</p>` : ''}
-  ${l.r_detail ? `<details><summary class="small">تفاصيل الأخطاء</summary><div class="small" style="white-space:pre-wrap">${esc(l.r_detail.split(' | ').join('\n'))}</div></details>` : ''}
+  ${errBlock(l)}
   <h3 style="margin-top:12px">تقييم المدرب (الكفاءات)</h3>
   <div class="scroll"><table class="tbl"><tr><th>الكفاءة</th><th>S / NS</th></tr>${Object.entries(COMPS).map(([k, n]) => `<tr><td>${k} · ${n}</td><td>${sel(k)}</td></tr>`).join('')}</table></div>
   <label>النتيجة العامة للتمرين</label><select id="aOverall" ${staff ? '' : 'disabled'}><option value="">—</option><option value="S" ${l.a_overall === 'S' ? 'selected' : ''}>Satisfactory</option><option value="NS" ${l.a_overall === 'NS' ? 'selected' : ''}>Not yet satisfactory</option></select>
@@ -541,7 +581,7 @@ window.assess = (id) => {
 function exportRow(l) {
   const m = l.r_metrics || {};
   return { 'التاريخ': l.started_at, 'المتدرب': l.name || '', 'الرقم': l.emp_id || '', 'الدورة': l.course_title || '', 'الصفحة': l.module, 'التمرين': l.exercise, 'مع': l.partner, 'النمط': l.mode,
-    'النتيجة الآلية': autoText(l), 'الخصومات/التنبيهات': m.deductions ? Object.entries(m.deductions).map(([k, v]) => `${k}:${v}`).join(' ') : m.alerts ? Object.entries(m.alerts).map(([k, v]) => `${k}:${v}`).join(' ') : '',
+    'النتيجة الآلية': autoText(l), 'الأخطاء ومواضعها': Array.isArray(m.errors) ? m.errors.map((e) => `T+${fmtTm(e.t)} ${e.cs} ${e.text} (${e.c} -${e.pts}) ${e.where || ''}`).join(' | ') : (l.r_detail || ''), 'الخصومات/التنبيهات': m.deductions ? Object.entries(m.deductions).map(([k, v]) => `${k}:${v}`).join(' ') : m.alerts ? Object.entries(m.alerts).map(([k, v]) => `${k}:${v}`).join(' ') : '',
     ...Object.fromEntries(Object.keys(COMPS).map((k) => [k, (l.a_comps || {})[k] || ''])),
     'النتيجة العامة': l.a_overall === 'S' ? 'Satisfactory' : l.a_overall === 'NS' ? 'Not yet satisfactory' : '', 'نقاط القوة': l.a_strengths || '', 'التحسين': l.a_improve || '', 'خطة المعالجة': l.a_plan || '', 'المقيّم': l.a_by || '' };
 }

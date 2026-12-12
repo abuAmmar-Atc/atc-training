@@ -230,6 +230,14 @@ function freshState(n) {
 }
 function nextSq() { S.sq = (S.sq + 1) % 60; return String(4101 + S.sq * 7 + (S.ex % 5)).replace(/[89]/g, "1"); }
 
+/* Inbound and overflying traffic appears 12 NM before its entry point, so the pilot's first call
+   is made about 10 NM before entering the TMA. The spawn is brought forward by the same flying time. */
+const LEAD_NM = 12;
+function leadSec(r) {
+  if (r[3] === "D") return 0;
+  const pf = perf(r[2]), sp = r[3] === "V" ? pf.cr : Math.min(pf.cr, 250);
+  return Math.round(LEAD_NM / sp * 3600);
+}
 function spawn(i) {
   const e = EX[S.ex - 1], r = e.traffic[i];
   if (!r || S.sp.includes(i)) return;
@@ -243,10 +251,11 @@ function spawn(i) {
     const p = add(rw.thr, dir, 1.3);
     Object.assign(ac, { x: p.x, y: p.y, alt: 600, hdg: rw.crs, tHdg: rw.crs, ias: 165, tSpd: 250, tAlt: 4000, mode: "HDG", exit: to });
   } else {
-    const p = fixPos(from) || FIX.KUVUL;
+    const e0 = fixPos(from) || FIX.KUVUL;
     const dest = kind === "A" ? FIX.SAX : fixPos(to);
     const alt = parseLvl(lvl);
-    Object.assign(ac, { x: p.x, y: p.y, alt, tAlt: alt, hdg: brg(p, dest), ias: Math.min(pf.cr, kind === "V" ? pf.cr : 250), mode: "DCT" });
+    const p = add(e0, P(brg(dest, e0), 1), LEAD_NM); // 12 NM before the entry point, on the inbound track
+    Object.assign(ac, { x: p.x, y: p.y, alt, tAlt: alt, hdg: brg(p, dest), ias: Math.min(pf.cr, kind === "V" ? pf.cr : 250), mode: "DCT", pre: 1, ent: from });
     ac.tHdg = ac.hdg; ac.tSpd = ac.ias;
     ac.fix = kind === "A" ? "SAX" : to;
     if (kind === "O") ac.exit = to;
@@ -329,7 +338,8 @@ function stepAc(ac) {
   ac.gs = gs;
   const v = P(ac.hdg, gs / 3600);
   ac.x += v.x; ac.y += v.y;
-  if ((ac.kind === "D" || ac.kind === "O") && Math.hypot(ac.x, ac.y) > 63) ac.done = "left TMA";
+  if (ac.pre && (Math.hypot(ac.x, ac.y) < 60 || dist(ac, fixPos(ac.ent) || ac) < 1)) ac.pre = 0;
+  if ((ac.kind === "D" || ac.kind === "O") && !ac.pre && Math.hypot(ac.x, ac.y) > 63) ac.done = "left TMA";
   if (Math.hypot(ac.x, ac.y) > 75) ac.done = "out of range";
 }
 
@@ -350,7 +360,7 @@ const findAc = cs => S.ac.find(a => a.cs === cs);
 function simStep() {
   S.t += 1;
   const e = EX[S.ex - 1];
-  e.traffic.forEach((r, i) => { if (!S.sp.includes(i) && r[0] * 60 <= S.t) spawn(i); });
+  e.traffic.forEach((r, i) => { if (!S.sp.includes(i) && r[0] * 60 - leadSec(r) <= S.t) spawn(i); });
   e.events.forEach((ev, j) => {
     if (!S.fd.includes(j) && ev[0] * 60 <= S.t) { S.fd.push(j); applySys(ev[2]); host.log(`T+${fmtT(S.t)} EVENT ${j + 1}`); }
   });

@@ -307,7 +307,8 @@ function logRow(x) {
 }
 async function saveResult(DB, id, r, b) {
   const num = (v) => (v === null || v === undefined || v === '' || isNaN(+v) ? null : Math.round(+v));
-  const metrics = r.metrics && typeof r.metrics === 'object' ? JSON.stringify(r.metrics).slice(0, 4000) : null;
+  let metrics = r.metrics && typeof r.metrics === 'object' ? JSON.stringify(r.metrics) : null;
+  if (metrics && metrics.length > 200000) { const m2 = { ...r.metrics, errors: (r.metrics.errors || []).slice(-15) }; metrics = JSON.stringify(m2).slice(0, 200000); }
   await DB.batch([
     DB.prepare(`INSERT INTO log_results(log_id,score,pass,errors,metrics,detail,sim_time) VALUES(?,?,?,?,?,?,?)
       ON CONFLICT(log_id) DO UPDATE SET score=excluded.score, pass=excluded.pass, errors=excluded.errors, metrics=excluded.metrics, detail=excluded.detail, sim_time=excluded.sim_time`)

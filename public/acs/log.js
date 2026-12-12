@@ -6,19 +6,20 @@ const ACSLog = {
   all() { return this.read(this.KEY); },
   configured() { const u = (window.ACS_CONFIG || {}).sheetUrl || ""; return /^https:\/\/script\.google(usercontent)?\.com\//.test(u) ? u : ""; },
   add(rec) {
-    const log = this.all(); log.push(Object.assign({ synced: false }, rec)); if (log.length > 500) log.shift(); this.write(this.KEY, log);
-    const q = this.read(this.QKEY); q.push(rec); this.write(this.QKEY, q);
+    const slim = Object.assign({}, rec); delete slim.errList; // traffic snapshots go to the portal only, not to local storage
+    const log = this.all(); log.push(Object.assign({ synced: false }, slim)); if (log.length > 500) log.shift(); this.write(this.KEY, log);
+    const q = this.read(this.QKEY); q.push(slim); this.write(this.QKEY, q);
     // training portal record (who trained, exercise, with whom) and, at the end, the automatic assessment
     try {
       const ex = (rec.ex || "") + " · " + (rec.title || "");
       const body = rec.type === "result"
         ? { module: "ACS", exercise: ex, attach: true, partner: rec.pltName ? rec.pltName + (rec.pltId ? " (" + rec.pltId + ")" : "") : "Auto pilot", mode: "result",
             result: { score: rec.score, pass: rec.result === "PASS", errors: rec.errors, simTime: rec.simTime, detail: rec.detail || "",
-              metrics: { deductions: { C1: rec.c1, C2: rec.c2, C3: rec.c3, C4: rec.c4, C5: rec.c5 }, result: rec.result } } }
+              metrics: { deductions: { C1: rec.c1, C2: rec.c2, C3: rec.c3, C4: rec.c4, C5: rec.c5 }, result: rec.result, errors: rec.errList || null } } }
         : { module: "ACS", exercise: ex,
             partner: rec.as === "Pseudo-pilot" ? "Controller: " + (rec.ctlName || "") + (rec.ctlId ? " (" + rec.ctlId + ")" : "") : (rec.pltName ? rec.pltName + (rec.pltId ? " (" + rec.pltId + ")" : "") : ""),
             mode: rec.pltName === "Auto pilot" ? "solo (auto pilot)" : rec.as === "Pseudo-pilot" ? "pseudo-pilot" : "controller (pair)", notes: rec.instructor ? "Instructor: " + rec.instructor : "" };
-      fetch("/api/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+      const js = JSON.stringify(body); fetch("/api/log", { method: "POST", headers: { "content-type": "application/json" }, body: js, keepalive: js.length < 60000 }).catch(() => {});
     } catch (e) {}
     this.flush();
   },

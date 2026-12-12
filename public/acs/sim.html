@@ -296,6 +296,25 @@ function freshState(n) {
 const DUR = () => EXN(view ? view.ex : S.ex).dur * 60;
 function nextSq() { S.sq = (S.sq + 1) % 60; return String(2101 + S.sq * 11 + (S.ex % 7)).replace(/[89]/g, "4"); }
 
+/* Traffic offered from another unit appears at least 12 NM outside the sector, so the pilot's first call
+   is made 10 NM before the boundary. The spawn is brought forward by the same flying time. */
+const ENTRY_NM = 12;
+function segDist(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1; const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L, 0, 1); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }
+function bDist(p) { let m = 1e9; for (let i = 0; i < BOUND.length; i++) m = Math.min(m, segDist(p, BOUND[i], BOUND[(i + 1) % BOUND.length])); return inSector(p) ? -m : m; }
+function entryShift(r) {
+  if (r._sh) return r._sh;
+  let sh = { d: 0, sec: 0 };
+  if (r.k !== "D" && r.st === 0) {
+    const p0 = r.pos ? { x: r.pos[0], y: r.pos[1] } : fixPos(r.rt[0]);
+    const nxt = r.pos ? fixPos(r.rt[0]) : fixPos(r.rt[1]) || fixPos(r.rt[r.rt.length - 1]);
+    if (p0 && nxt && bDist(p0) > -5) { // only traffic entering across the boundary (not traffic offered deep inside)
+      const back = P((brg(p0, nxt) + 180) % 360, 1); let d = 0;
+      while (bDist(add(p0, back, d)) < ENTRY_NM && d < 30) d += 1;
+      sh = { d, sec: Math.round(d / Math.max(250, tasAt(r.ty, r.lvl)) * 3600), back };
+    }
+  }
+  return (r._sh = sh);
+}
 function spawn(i) {
   const e = EXN(S.ex), r = e.traffic[i];
   if (!r || S.sp.includes(i)) return;
@@ -317,6 +336,8 @@ function spawn(i) {
     if (r.cfl) { ac.tAlt = r.lvl; ac.alt = r.lvl - 2000; }
     if (ac.st === 1) ac.cfl = Math.round(ac.tAlt / 100);
   }
+  const sh = entryShift(r);
+  if (sh.d && ac.mode !== "GND") { const q = add(ac, sh.back, sh.d); ac.x = q.x; ac.y = q.y; if (r.pos) ac.route = r.rt.slice(); }
   ac.tHdg = ac.hdg; ac.ins = inSector(ac) ? 1 : 0;
   ac.eb = dirOf(r);
   S.ac.push(ac);
@@ -392,7 +413,7 @@ const findAc = cs => S.ac.find(a => a.cs === cs);
 function simStep() {
   S.t += 1;
   const e = EXN(S.ex);
-  e.traffic.forEach((r, i) => { if (!S.sp.includes(i) && r.t * 60 <= S.t) spawn(i); });
+  e.traffic.forEach((r, i) => { if (!S.sp.includes(i) && r.t * 60 - entryShift(r).sec <= S.t) spawn(i); });
   e.events.forEach((ev, j) => {
     if (!S.fd.includes(j) && ev[0] * 60 <= S.t) {
       const a = ev[2];
@@ -534,9 +555,25 @@ const ERR = {
 };
 const F = { LACC: 1, UNACC: 2, CLAM: 4, AFTER: 8, APW: 16, WDL: 32, NR: 64, VNOID: 128, HI: 256 };
 let losPairs = new Set(), clamStart = {}, rbPend = {}, lvlT = {};
+const COMPASS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+function whereOf(p) {
+  let best = null, bd = 1e9;
+  for (const k in FIX) { const d = dist(p, FIX[k]); if (d < bd) { bd = d; best = k; } }
+  if (!best) return "";
+  return bd < 1.5 ? "over " + best : `${Math.round(bd)} NM ${COMPASS8[Math.round(brg(FIX[best], p) / 45) % 8]} of ${best}`;
+}
 function addErr(code, cs, x) {
   const e = ERR[code]; if (!e) return;
   S.err.push([code, cs, S.t, x == null ? null : Math.round(x * 10) / 10]);
+  // keep the traffic picture at the moment of the error, for the instructor to check later
+  try {
+    const inv = String(cs || '').split(/[\/ ,]+/).filter(Boolean);
+    const a0 = S.ac.find(a => a.cs === inv[0]);
+    const fx = a0 ? Object.keys(FIX).filter(k => dist(FIX[k], a0) < 40).map(k => ({ n: k, x: Math.round(FIX[k].x * 10) / 10, y: Math.round(FIX[k].y * 10) / 10 })) : [];
+    (S.errSnap = S.errSnap || []).push({ t: S.t, code, cs, inv, fx, where: a0 ? whereOf(a0) : "",
+      ac: S.ac.filter(a => a.mode !== "GND").map(a => ({ cs: a.cs, x: Math.round(a.x * 10) / 10, y: Math.round(a.y * 10) / 10, alt: Math.round(a.alt), hdg: Math.round(a.hdg), st: a.st })) });
+    if (S.errSnap.length > 40) S.errSnap.shift();
+  } catch (e) {}
   S.ded += e.pts;
   host.log(`T+${fmtT(S.t)} ASSESS −${e.pts} ${e.t} · ${cs}`);
 }
@@ -1531,12 +1568,19 @@ async function saveReport(auto) {
   }
 }
 /* ----- automatic pilot (solo practice) ----- */
-let apAuto = false, apPrevSt = {};
+let apAuto = false, apPrevSt = {}, apCalled = {};
 function apTick() {
   if (!apAuto || !view) return;
+  if (view.t < 2) apCalled = {};
   for (const a of view.ac) {
     const p = apPrevSt[a.cs];
-    if (p === 0 && a.st === 1 && a.mode !== "GND") {
+    const lv0 = a.alt >= 15000 ? "FLIGHT LEVEL " + Math.round(a.alt / 100) : Math.round(a.alt / 100) * 100 + " FEET";
+    if (!apCalled[a.cs] && a.st === 0 && a.mode !== "GND" && bDist(a) <= 10) {
+      apCalled[a.cs] = 1;
+      setTimeout(() => autoSay(a.cs, `SACA CONTROL, ${a.cs}, ${lv0}`), 800);
+    }
+    if (p === 0 && a.st === 1 && a.mode !== "GND" && !apCalled[a.cs]) {
+      apCalled[a.cs] = 1;
       const lv = a.alt >= 15000 ? "FLIGHT LEVEL " + Math.round(a.alt / 100) : Math.round(a.alt / 100) * 100 + " FEET";
       setTimeout(() => autoSay(a.cs, `SACA CONTROL, ${a.cs}, ${lv}`), 1500);
     }
@@ -1714,7 +1758,9 @@ function postResult() {
   const rec = baseRecord("result", SES.sid + "-" + SES.attempt);
   Object.assign(rec, { score: sc, result: sc >= PASS_MARK ? "PASS" : "NOT YET COMPETENT", errors: view.ne || view.err.length, simTime: fmtT(view.t),
     c1: ct.C1.p, c2: ct.C2.p, c3: ct.C3.p, c4: ct.C4.p, c5: ct.C5.p,
-    detail: view.err.slice(-20).map(x => { const d = errInfo(x); return `${fmtT(d.tm)} ${d.cs} ${d.t} (${d.c} -${d.pts})`; }).join(" | ") });
+    detail: view.err.slice(-20).map(x => { const d = errInfo(x); return `${fmtT(d.tm)} ${d.cs} ${d.t} (${d.c} -${d.pts})`; }).join(" | "),
+    errList: view.err.slice(-40).map(x => { const d = errInfo(x); const sn = (S.errSnap || []).find(s => s.t === d.tm && s.code === d.code && s.cs === d.cs);
+      return { t: d.tm, code: d.code, cs: d.cs, c: d.c, pts: d.pts, text: d.t + (d.val ? " · " + d.val : ""), why: d.why || "", fix: d.fix || "", where: sn ? sn.where : "", snap: sn ? { t: sn.t, inv: sn.inv, fx: sn.fx, ac: sn.ac } : null }; }) });
   ACSLog.add(rec);
 }
 function baseRecord(type, rid) {
