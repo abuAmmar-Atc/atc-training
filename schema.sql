@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS users ( id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'trainee', pw TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', source TEXT NOT NULL DEFAULT 'self', fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0, last_login TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')) );
+CREATE TABLE IF NOT EXISTS courses ( id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, title TEXT NOT NULL, join_code TEXT UNIQUE NOT NULL, start_date TEXT, end_date TEXT, reg_open INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')) );
+CREATE TABLE IF NOT EXISTS enrollments ( user_id INTEGER NOT NULL, course_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (user_id, course_id) );
+CREATE TABLE IF NOT EXISTS sessions ( token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL );
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS training_log ( id INTEGER PRIMARY KEY AUTOINCREMENT, course_id INTEGER, user_id INTEGER NOT NULL, module TEXT NOT NULL, exercise TEXT, partner TEXT, mode TEXT, notes TEXT, started_at TEXT NOT NULL DEFAULT (datetime('now')), ended_at TEXT );
+CREATE TABLE IF NOT EXISTS ojtir_answers ( user_id INTEGER NOT NULL, course_id INTEGER NOT NULL, ex TEXT NOT NULL, item INTEGER NOT NULL, first_answer TEXT, first_correct INTEGER, answer TEXT, correct INTEGER, attempts INTEGER NOT NULL DEFAULT 1, first_at TEXT, updated_at TEXT, PRIMARY KEY (user_id, course_id, ex, item) );
+CREATE TABLE IF NOT EXISTS ojti_seats ( user_id INTEGER PRIMARY KEY, tbl INTEGER NOT NULL, role TEXT NOT NULL );
+CREATE TABLE IF NOT EXISTS voice_profiles ( user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT );
+CREATE TABLE IF NOT EXISTS course_instructors ( course_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (course_id, user_id) );
+CREATE TABLE IF NOT EXISTS instructor_perms ( user_id INTEGER PRIMARY KEY, can_transfer INTEGER NOT NULL DEFAULT 0, can_roster INTEGER NOT NULL DEFAULT 1, can_courses INTEGER NOT NULL DEFAULT 0 );
+CREATE TABLE IF NOT EXISTS enrollment_events ( id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, course_id INTEGER, action TEXT NOT NULL, from_course INTEGER, by_user INTEGER, note TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) );
+CREATE INDEX IF NOT EXISTS idx_events_user ON enrollment_events(user_id);
