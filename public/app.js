@@ -384,7 +384,7 @@ async function readPdf(f) {
 }
 const digits = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const isId = (s) => /^[A-Z]{0,3}\d{4,15}$/i.test(digits(s).replace(/\s/g, ''));
-const isCode = (s) => /^(APS|ACS|OJTI|OJTIR)-[A-Z0-9]{4}$/i.test(String(s).trim());
+const isCode = (s) => /^(APS|ACS|TWR|OJTI|OJTIR)-[A-Z0-9]{4}$/i.test(String(s).trim());
 const isName = (s) => /[A-Za-z؀-ۿ]{2,}/.test(s) && String(s).trim().length >= 5 && !isCode(s);
 function toRecords(rows) {
   // 1) header row?
@@ -525,7 +525,29 @@ window.showSnap = (i) => {
   row.hidden = !row.hidden; if (row.hidden) return;
   const e = window.ERRS[i]; document.getElementById('snap' + i).innerHTML = snapSvg(e) + (e.why ? `<p class="small" dir="ltr" style="text-align:left">${esc(e.why)}${e.fix ? '<br><b>How to avoid:</b> ' + esc(e.fix) : ''}</p>` : '');
 };
+function snapSvgM(e) {
+  // tower exercises: positions in metres on the aerodrome (x along the runways), altitude above the aerodrome
+  const sn = e.snap; const inv = sn.ac.filter((a) => sn.inv.includes(a.cs)); let focus = inv.length ? inv : sn.ac.slice(0, 1);
+  const air = focus.some((a) => a.alt > 300); if (air) focus = focus.concat([{ x: 0, y: 200 }]); // keep the runways in the picture
+  const cx = focus.reduce((s, a) => s + a.x, 0) / focus.length, cy = focus.reduce((s, a) => s + a.y, 0) / focus.length;
+  let span = 0; for (const a of focus) for (const b of focus) span = Math.max(span, Math.hypot(a.x - b.x, a.y - b.y));
+  const R = air ? Math.max(2600, span * 0.78) : Math.max(700, span * 0.9); const W = 340, k = (W / 2 - 20) / R;
+  const X = (x) => W / 2 + (x - cx) * k, Y = (y) => W / 2 - (y - cy) * k;
+  let g = `<rect width="${W}" height="${W}" fill="#0b1a24"/>`;
+  for (const [x1, y1, x2, y2, w] of sn.geo || []) g += `<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="${w > 30 ? '#4b5a60' : '#2b3c44'}" stroke-width="${Math.max(1.5, w * k)}" stroke-linecap="round"/>`;
+  for (const f of sn.fx || []) { const x = X(f.x), y = Y(f.y); if (x < 0 || x > W || y < 0 || y > W) continue; g += `<text x="${x + 4}" y="${y - 4}" fill="#8fb0aa" font-size="9">${esc(f.n)}</text>`; }
+  if (inv.length === 2) { const [a, b] = inv; const d = Math.hypot(a.x - b.x, a.y - b.y); g += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="#ff5d4f" stroke-dasharray="4 3"/><text x="${(X(a.x) + X(b.x)) / 2 + 4}" y="${(Y(a.y) + Y(b.y)) / 2 - 4}" fill="#ffb3aa" font-size="11">${d >= 1852 ? (d / 1852).toFixed(1) + ' NM' : Math.round(d) + ' m'}</text>`; }
+  for (const a of sn.ac) {
+    const x = X(a.x), y = Y(a.y); if (x < -40 || x > W + 40 || y < -40 || y > W + 40) continue;
+    const hot = sn.inv.includes(a.cs); const col = hot ? '#ff5d4f' : '#7cc6ff'; const L = (air ? 900 : 120) * k;
+    g += `<line x1="${x}" y1="${y}" x2="${x + Math.sin(a.hdg * Math.PI / 180) * L}" y2="${y - Math.cos(a.hdg * Math.PI / 180) * L}" stroke="${col}"/><circle cx="${x}" cy="${y}" r="4" fill="none" stroke="${col}" stroke-width="1.5"/>
+      <text x="${x + 7}" y="${y - 4}" fill="${col}" font-size="11" font-weight="${hot ? 700 : 400}">${esc(a.cs)}</text><text x="${x + 7}" y="${y + 9}" fill="${col}" font-size="10">${a.alt > 50 ? a.alt + ' ft AGL' : 'GND'} · ${esc(a.st || '')}</text>`;
+  }
+  return `<div style="direction:ltr"><svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:${W}px;border-radius:8px;font-family:ui-monospace,monospace">${g}</svg>
+    <div class="small muted">T+${fmtTm(sn.t)} · ${esc(e.where || '')} · aerodrome view (runways 28R/28L) · red = aircraft in the error</div></div>`;
+}
 function snapSvg(e) {
+  if (e.snap && e.snap.u === 'm') return snapSvgM(e);
   const sn = e.snap; const inv = sn.ac.filter((a) => sn.inv.includes(a.cs)); const focus = inv.length ? inv : sn.ac.slice(0, 1);
   const cx = focus.reduce((s, a) => s + a.x, 0) / focus.length, cy = focus.reduce((s, a) => s + a.y, 0) / focus.length;
   let span = 0; for (const a of focus) for (const b of focus) span = Math.max(span, Math.hypot(a.x - b.x, a.y - b.y));

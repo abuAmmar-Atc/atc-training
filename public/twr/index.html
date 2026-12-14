@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SACA TWR Simulator</title>
+<style>
+:root{
+  --ground:#0a1211; --scope:#0b1716; --panel:#0e1b1b; --panel2:#132424; --line:#22393a; --ink:#d6e6e2; --dim:#85a19c; --faint:#557370;
+  --amber:#e6b34a; --gnd:#5be37d; --twr:#4fc3ff; --app:#93a3b6; --alarm:#ff5d4f; --ok:#58d19a;
+  --ui:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif; --mono:ui-monospace,Menlo,Consolas,"Courier New",monospace; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ground);color:var(--ink);font-family:var(--ui);font-size:14px}
+.app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;line-height:1.1;text-decoration:none}
+.brand b{font-family:var(--mono);letter-spacing:.08em;font-size:15px;color:var(--amber)}
+.brand span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+select,input,button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 9px}
+button{cursor:pointer}
+button:hover{border-color:#3f6a68}
+button.pri{background:#1f3d2f;border-color:#2f6a4c;color:#c8f3dc;font-weight:600}
+button.pri[data-on="1"]{background:#3a2c12;border-color:#6d5320;color:#ffe2a6}
+.clock{font-family:var(--mono);font-size:19px;font-variant-numeric:tabular-nums}
+.clock small{font-size:12px;color:var(--dim)}
+.chip{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.chip.me{color:var(--amber);border-color:#6d5320}
+main{display:grid;grid-template-columns:1fr 430px;min-height:0}
+.left{display:grid;grid-template-rows:auto 1fr;min-height:0;min-width:0}
+.wx{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 12px;font-family:var(--mono);font-size:12px;color:var(--dim);border-bottom:1px solid var(--line);background:#0c1717}
+.wx b{color:var(--ink);font-weight:600}
+.views{position:relative;min-height:0}
+#v3d{position:absolute;inset:0;background:#9cc3dd;touch-action:none;overflow:hidden}
+#v3d canvas{display:block}
+.v3dui{position:absolute;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+.v3dui button{padding:4px 9px;font-family:var(--mono);font-size:12px;background:#0e1b1bcc}
+#ad{position:absolute;inset:0;width:100%;height:100%;display:block;background:var(--scope);touch-action:none}
+.tsd{position:absolute;right:10px;bottom:10px;width:min(30%,250px);aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:#071010;overflow:hidden}
+.tsd canvas{width:100%;height:100%;display:block}
+.tsd .t{position:absolute;left:8px;top:5px;font-size:10px;color:var(--dim);letter-spacing:.05em;pointer-events:none}
+.mapbtn{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
+.mapbtn button{padding:4px 10px;font-family:var(--mono);font-size:12px}
+.ptt{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;border-radius:999px;padding:12px 22px;font-weight:600;background:#13324a;border-color:#2c6a95}
+.ptt[data-on="1"]{background:#5a1d18;border-color:#b54a3f}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;min-height:0;padding:10px;display:flex;flex-direction:column;gap:10px}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.box h3{margin:0 0 6px;font-size:11px;letter-spacing:.08em;color:var(--dim);font-weight:600;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.box h3 span{font-weight:400;letter-spacing:0;text-transform:none}
+#cmd{width:100%;font-family:var(--mono)}
+.mono{font-family:var(--mono)}
+.small{font-size:12px}
+.dim{color:var(--dim)}
+#heard,#parsed{font-family:var(--mono);font-size:12px;min-height:16px;margin-top:5px;white-space:pre-wrap}
+#parsed{color:var(--ok)}
+.freq{max-height:190px;overflow:auto;font-family:var(--mono);font-size:12px;display:flex;flex-direction:column-reverse}
+.freq div{padding:3px 0;border-bottom:1px dashed #1c3030}
+.freq .f{display:inline-block;min-width:34px;font-size:10px;color:var(--dim)}
+.freq .ctl{color:#ffe2a6}
+.freq .GND .f{color:var(--gnd)} .freq .TWR .f{color:var(--twr)} .freq .TEL .f{color:#e6b34a} .freq .TEL{background:#1a1a0e}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bay{border:1px solid var(--line);border-radius:6px;padding:4px;min-height:40px;background:#0b1515}
+.bay .lbl{font-size:10px;color:var(--dim);letter-spacing:.06em;margin:1px 2px 4px}
+.sep{height:14px;margin:4px 0;background:repeating-linear-gradient(90deg,#c9a640 0 10px,#2b2410 10px 20px);border-radius:2px;font-size:9px;color:#111;font-weight:700;text-align:center;line-height:14px}
+.strip{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:0 6px;font-family:var(--mono);font-size:11px;background:#e9e4cf;color:#1b1b1b;border-left:7px solid #333;border-radius:3px;padding:3px 5px;margin:3px 0;cursor:pointer;line-height:1.25}
+.strip.dep{border-left-color:#2563eb}.strip.arr{border-left-color:#dc2626}.strip.loc{border-left-color:#111}
+.strip b{font-size:12px}
+.strip .r{text-align:right}
+.strip.xfr::after{content:"";position:absolute;left:0;top:0;width:34%;height:100%;background:linear-gradient(to top right,transparent calc(50% - 1px),#c00 calc(50% - 1px),#c00 calc(50% + 1px),transparent calc(50% + 1px))}
+.strip.sel{outline:2px solid #ffd24a}
+.strip.cock{transform:translateX(-8px)}
+.card .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.card .row button{font-size:12px;padding:5px 8px}
+.assess .err{font-size:12px;padding:3px 0;border-bottom:1px dashed #1c3030}
+.assess .sc{font-size:22px;font-family:var(--mono)}
+.ovl{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:20;padding:16px}
+.ovl .in{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:720px;width:100%;max-height:86vh;overflow:auto;padding:16px 18px}
+.ovl h2{margin:0 0 8px;font-size:17px;color:var(--amber)}
+.ovl table{border-collapse:collapse;width:100%;font-size:12.5px}
+.ovl td{border-bottom:1px solid var(--line);padding:4px 6px;vertical-align:top}
+.ovl td:first-child{font-family:var(--mono);white-space:nowrap;color:#ffe2a6}
+@media (max-width:980px){
+  main{grid-template-columns:1fr;grid-template-rows:58vh auto}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .app{height:auto;min-height:100%}
+  .left{min-height:58vh}
+  .tsd{width:36%}
+  .ptt{transform:none;left:auto;right:calc(36% + 22px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="brand" href="/"><b>SACA TWR</b><span>Aerodrome control · Falcon Intl OEGP</span></a>
+    <div class="grp">
+      <select id="ex" aria-label="Exercise"></select>
+      <button id="brief">Brief</button>
+      <button id="help">Phraseology</button>
+      <button id="run" class="pri">Start</button>
+      <button id="reset">Reset</button>
+      <select id="spd" aria-label="Speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </div>
+    <div class="clock" id="clk">T+00:00 <small>/ 25:00</small></div>
+    <div class="grp">
+      <select id="pos" aria-label="Position">
+        <option value="BOTH">GND + LCL (both positions)</option>
+        <option value="GND">GND only (LCL automatic)</option>
+        <option value="TWR">LCL only (GND automatic)</option>
+        <option value="DEMO">Demo (computer controls both)</option>
+      </select>
+      <span class="chip me" id="who">…</span>
+      <button id="out">Log out</button>
+    </div>
+  </header>
+  <main>
+    <div class="left">
+      <div class="wx" id="wx"></div>
+      <div class="views">
+        <canvas id="ad"></canvas>
+        <div id="v3d" hidden></div>
+        <div class="tsd"><canvas id="tsd"></canvas><div class="t">TOWER SITUATION DISPLAY · CTR 10 NM</div></div>
+        <div class="mapbtn"><button id="zin">+</button><button id="zout">−</button><button id="home">HOME</button><button id="lbl">LABELS</button><button id="b3d" style="color:#ffe2a6;border-color:#6d5320">3D TOWER</button></div>
+        <button class="ptt" id="ptt">🎙 PTT</button>
+      </div>
+    </div>
+    <aside>
+      <div class="box">
+        <h3>Controller · voice or keyboard <span id="vstat" class="dim"></span></h3>
+        <input id="cmd" autocomplete="off" spellcheck="false" placeholder="e.g. SVA1021 SU CLR  ·  SVA455 CLL  ·  FAD121 TX C 28R VIA A">
+        <div id="heard" class="dim"></div><div id="parsed"></div>
+        <div class="small dim" style="margin-top:6px">Hold <b>SPACE</b> or the PTT button and speak standard phraseology (callsign first). Typed and spoken instructions are sent at once.</div>
+        <div class="row small" style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+          <label>Pilot voice <select id="vspeed"><option value="1">×1.0</option><option value="1.15" selected>×1.15</option><option value="1.3">×1.3</option></select></label>
+          <button id="mute">Voice ON</button><button id="vtest">🔊 Test</button>
+        </div>
+      </div>
+      <div class="box card" id="card" hidden></div>
+      <div class="box"><h3>Frequencies <span><span style="color:var(--gnd)">GND 121.9</span> · <span style="color:var(--twr)">TWR 118.0</span></span></h3><div class="freq" id="freq"></div></div>
+      <div class="box">
+        <h3>Flight progress boards <span>tap a strip to select</span></h3>
+        <div class="boards">
+          <div><div class="lbl small dim">GND</div><div class="bay" id="bGnd"></div></div>
+          <div><div class="lbl small dim">LCL</div><div class="bay" id="bLcl"></div></div>
+        </div>
+      </div>
+      <div class="box assess" id="assess"><h3>Automatic assessment <span>pass mark 80</span></h3><div id="asBody" class="small dim">Starts with the exercise.</div></div>
+    </aside>
+  </main>
+</div>
+<div class="ovl" id="ovl" hidden><div class="in" id="ovlIn"></div></div>
+<script src="/shared/portal.js"></script>
+<script src="/twr/exercises.js"></script>
+<script src="/twr/twr.js"></script>
+</body>
+</html>
