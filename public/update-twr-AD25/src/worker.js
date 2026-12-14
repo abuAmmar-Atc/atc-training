@@ -1,0 +1,814 @@
+// SACA ATC Training Portal — Cloudflare Worker (API + protected course pages)
+// Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
+
+const TYPES = {
+  APS:   { path: 'aps',            label: 'APS — مراقبة الاقتراب رادار' },
+  ACS:   { path: 'acs',            label: 'ACS — مراقبة المنطقة رادار' },
+  TWR:   { path: 'twr',            label: 'TWR — مراقبة المطار (البرج)' },
+  OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
+  OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
+};
+const SESSION_HOURS = 12;
+const PW_ITER = 60000;       // permanent passwords
+const TEMP_ITER = 10000;     // temporary passwords (must be changed at first login)
+const MAX_FAILS = 8, LOCK_MIN = 15;
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const TEMP_ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+export default {
+  async fetch(req, env) {
+    try { return await handle(req, env); }
+    catch (e) { return json({ error: 'خطأ في الخادم', detail: String(e && e.message || e) }, 500); }
+  },
+};
+
+// ---------- helpers ----------
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
+  });
+}
+const err = (msg, status = 400) => json({ error: msg }, status);
+function rand(n, alpha = ALPHA) {
+  const b = crypto.getRandomValues(new Uint8Array(n)); let s = '';
+  for (const x of b) s += alpha[x % alpha.length]; return s;
+}
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const fromHex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+async function hashPw(pw, iter = PW_ITER, saltHex) {
+  const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256);
+  return `${iter}:${toHex(salt)}:${toHex(bits)}`;
+}
+async function checkPw(pw, stored) {
+  const [iter, salt, hash] = String(stored).split(':');
+  const again = (await hashPw(pw, Number(iter), salt)).split(':')[2];
+  if (again.length !== hash.length) return false;
+  let d = 0; for (let i = 0; i < hash.length; i++) d |= again.charCodeAt(i) ^ hash.charCodeAt(i);
+  return d === 0;
+}
+function normDigits(s) {
+  return String(s ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+}
+const cleanId = (s) => normDigits(s).replace(/\s+/g, '').toUpperCase();
+const cleanName = (s) => String(s ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+const cleanCode = (s) => cleanId(s);
+function getCookie(req, name) {
+  for (const part of (req.headers.get('cookie') || '').split(';')) {
+    const [k, ...v] = part.trim().split('='); if (k === name) return v.join('=');
+  }
+  return null;
+}
+async function body(req) { try { return await req.json(); } catch { return {}; } }
+function validId(id) { return /^[A-Z0-9-]{3,20}$/.test(id); }
+function validateNew(b) {
+  if (cleanName(b.name).length < 3) return 'اكتب الاسم كاملاً';
+  if (!validId(cleanId(b.emp_id))) return 'الرقم غير صحيح (أرقام أو حروف إنجليزية، من 3 إلى 20 خانة)';
+  if (String(b.password || '').length < 8) return 'كلمة المرور 8 خانات على الأقل';
+  return null;
+}
+const pub = (u) => ({ id: u.id, name: u.name, emp_id: u.emp_id, role: u.role, status: u.status, must_change: !!u.must_change });
+
+async function currentUser(req, env) {
+  const t = getCookie(req, 'sid'); if (!t) return null;
+  const u = await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?')
+    .bind(t, Date.now()).first();
+  if (!u || u.status === 'rejected' || u.status === 'disabled') return null;
+  return u;
+}
+async function newSession(env, userId, url) {
+  const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE expires<?').bind(Date.now()),
+    env.DB.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').bind(token, userId, Date.now() + SESSION_HOURS * 3600e3),
+  ]);
+  const secure = url.protocol === 'https:' ? '; Secure' : '';
+  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_HOURS * 3600}${secure}`;
+}
+async function userCourses(env, uid) {
+  const { results } = await env.DB.prepare(
+    `SELECT c.id,c.type,c.title,c.start_date,c.end_date,e.status FROM enrollments e JOIN courses c ON c.id=e.course_id
+     WHERE e.user_id=? AND c.archived=0 AND e.status IN ('pending','approved') ORDER BY c.id DESC`).bind(uid).all();
+  return results.map((c) => ({ ...c, path: '/' + TYPES[c.type].path + '/', label: TYPES[c.type].label }));
+}
+async function canAccess(env, u, type) {
+  if (isStaff(u)) return true;
+  if (u.status !== 'active' || u.must_change) return false;
+  return !!(await env.DB.prepare(
+    `SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
+     WHERE e.user_id=? AND e.status='approved' AND c.type=? AND c.archived=0`).bind(u.id, type).first());
+}
+async function uniqueCode(env, type) {
+  for (let i = 0; i < 10; i++) {
+    const code = `${type}-${rand(4)}`;
+    if (!(await env.DB.prepare('SELECT 1 FROM courses WHERE join_code=?').bind(code).first())) return code;
+  }
+  throw new Error('code generation failed');
+}
+
+// ---------- routing ----------
+async function handle(req, env) {
+  const url = new URL(req.url);
+  const p = url.pathname;
+  if (p.startsWith('/api/')) return api(req, env, url);
+
+  if (p === '/ws') {
+    // live sessions for the radar simulators (APS, ACS): one Durable Object per session code
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket upgrade', { status: 426 });
+    const u = await currentUser(req, env);
+    if (!u || !((await canAccess(env, u, 'APS')) || (await canAccess(env, u, 'ACS')))) return new Response('Sign in first', { status: 401 });
+    const code = (url.searchParams.get('room') || 'lab1').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 60) || 'lab1';
+    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
+  }
+  const seg = p.split('/')[1];
+  const type = Object.keys(TYPES).find((t) => TYPES[t].path === seg);
+  if (type) {
+    const u = await currentUser(req, env);
+    if (!u) return Response.redirect(`${url.origin}/#/login?next=${encodeURIComponent(p)}`, 302);
+    if (!(await canAccess(env, u, type))) return Response.redirect(`${url.origin}/#/home`, 302);
+    if (/\/admin(\.html)?$/.test(p) && !isStaff(u)) return Response.redirect(`${url.origin}/${TYPES[type].path}/`, 302);
+    const res = await env.ASSETS.fetch(req);
+    const h = new Headers(res.headers); h.set('cache-control', 'private, no-store');
+    return new Response(res.body, { status: res.status, headers: h });
+  }
+  return env.ASSETS.fetch(req);
+}
+
+async function api(req, env, url) {
+  const p = url.pathname.slice(4);
+  const m = req.method;
+  const DB = env.DB;
+
+  // ----- public -----
+  if (m === 'GET' && p === '/status') {
+    const r = await DB.prepare("SELECT COUNT(*) n FROM users WHERE role IN ('instructor','chief')").first();
+    if (r.n > 0 && !(await DB.prepare("SELECT 1 FROM users WHERE role='chief'").first())) // older data: the first instructor becomes chief
+      await DB.prepare("UPDATE users SET role='chief' WHERE id=(SELECT id FROM users WHERE role='instructor' ORDER BY CASE source WHEN 'setup' THEN 0 ELSE 1 END, id LIMIT 1)").run();
+    return json({ needsSetup: r.n === 0, types: TYPES });
+  }
+  if (m === 'POST' && p === '/setup') {
+    const r = await DB.prepare("SELECT COUNT(*) n FROM users WHERE role IN ('instructor','chief')").first();
+    if (r.n > 0) return err('تم إعداد البوابة مسبقاً', 403);
+    const b = await body(req);
+    if (!env.SETUP_KEY) return err('أضف المفتاح السري SETUP_KEY في إعدادات الـ Worker أولاً (Settings ← Variables and Secrets).', 403);
+    if (String(b.setup_key || '') !== env.SETUP_KEY) return err('مفتاح الإعداد غير صحيح', 403);
+    if (String(b.password || '').length < 12) return err('كلمة مرور رئيس المدربين 12 خانة على الأقل');
+    const v = validateNew(b); if (v) return err(v);
+    const res = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source) VALUES(?,?,'chief',?,'active','setup')")
+      .bind(cleanId(b.emp_id), cleanName(b.name), await hashPw(b.password)).run();
+    return json({ ok: true }, 200, { 'set-cookie': await newSession(env, res.meta.last_row_id, url) });
+  }
+  // chief instructor password recovery, protected by the SETUP_KEY secret
+  if (m === 'POST' && p === '/recover') {
+    const b = await body(req);
+    if (!env.SETUP_KEY || String(b.setup_key || '') !== env.SETUP_KEY) return err('مفتاح الإعداد غير صحيح', 403);
+    if (String(b.password || '').length < 12) return err('كلمة المرور 12 خانة على الأقل');
+    const t = await DB.prepare("SELECT id FROM users WHERE emp_id=? AND role='chief'").bind(cleanId(b.emp_id)).first();
+    if (!t) return err('لا يوجد رئيس مدربين بهذا الرقم', 404);
+    await DB.batch([DB.prepare("UPDATE users SET pw=?, must_change=0, fails=0, locked_until=0, status='active' WHERE id=?").bind(await hashPw(b.password), t.id),
+      DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(t.id)]);
+    return json({ ok: true });
+  }
+  if (m === 'POST' && p === '/register') {
+    const b = await body(req); const v = validateNew(b); if (v) return err(v);
+    const id = cleanId(b.emp_id);
+    if (await DB.prepare('SELECT 1 FROM users WHERE emp_id=?').bind(id).first())
+      return err('هذا الرقم مسجّل مسبقاً. إذا سجّلك المدرب فادخل بكلمة المرور المؤقتة التي أعطاك إياها.', 409);
+    const res = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source) VALUES(?,?,'trainee',?,'pending','self')")
+      .bind(id, cleanName(b.name), await hashPw(b.password)).run();
+    const uid = res.meta.last_row_id;
+    let course = null;
+    if (b.code) {
+      course = await DB.prepare('SELECT id,title FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
+      if (course) await DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'pending')").bind(uid, course.id).run();
+    }
+    return json({ ok: true, matched: !!course, course: course && course.title }, 200, { 'set-cookie': await newSession(env, uid, url) });
+  }
+  if (m === 'POST' && p === '/login') {
+    const b = await body(req);
+    const u = await DB.prepare('SELECT * FROM users WHERE emp_id=?').bind(cleanId(b.emp_id)).first();
+    const bad = 'الرقم أو كلمة المرور غير صحيحة';
+    if (!u) return err(bad, 401);
+    if (u.locked_until > Date.now()) return err(`محاولات كثيرة. حاول بعد ${LOCK_MIN} دقيقة أو اطلب من المدرب إعادة تعيين كلمة المرور.`, 429);
+    if (!(await checkPw(String(b.password || ''), u.pw))) {
+      const fails = (u.fails || 0) + 1;
+      await DB.prepare('UPDATE users SET fails=?, locked_until=? WHERE id=?')
+        .bind(fails >= MAX_FAILS ? 0 : fails, fails >= MAX_FAILS ? Date.now() + LOCK_MIN * 60e3 : 0, u.id).run();
+      return err(bad, 401);
+    }
+    if (u.status === 'rejected') return err('لم يُعتمد هذا التسجيل. راجع المدرب.', 403);
+    if (u.status === 'disabled') return err('الحساب موقوف. راجع المدرب.', 403);
+    await DB.prepare('UPDATE users SET fails=0, locked_until=0, last_login=datetime(\'now\') WHERE id=?').bind(u.id).run();
+    return json({ ok: true, user: pub(u), courses: await userCourses(env, u.id) }, 200,
+      { 'set-cookie': await newSession(env, u.id, url) });
+  }
+  if (m === 'POST' && p === '/logout') {
+    const t = getCookie(req, 'sid');
+    if (t) await DB.prepare('DELETE FROM sessions WHERE token=?').bind(t).run();
+    return json({ ok: true }, 200, { 'set-cookie': 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' });
+  }
+
+  // ----- signed in -----
+  const u = await currentUser(req, env);
+  if (!u) return err('يلزم تسجيل الدخول', 401);
+
+  if (m === 'GET' && p === '/me') return json({ user: pub(u), courses: await userCourses(env, u.id) });
+
+  if (m === 'POST' && p === '/password') {
+    const b = await body(req);
+    if (!(await checkPw(String(b.current || ''), u.pw))) return err('كلمة المرور الحالية غير صحيحة');
+    const nw = String(b.new || '');
+    if (nw.length < 8) return err('كلمة المرور الجديدة 8 خانات على الأقل');
+    if (nw === b.current) return err('اختر كلمة مرور مختلفة عن الحالية');
+    const t = getCookie(req, 'sid');
+    await DB.batch([
+      DB.prepare('UPDATE users SET pw=?, must_change=0 WHERE id=?').bind(await hashPw(nw), u.id),
+      DB.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').bind(u.id, t),
+    ]);
+    return json({ ok: true });
+  }
+
+  if (m === 'POST' && p === '/join') {
+    const b = await body(req);
+    const c = await DB.prepare('SELECT id,title FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
+    if (!c) return err('رمز الدورة غير صحيح أو التسجيل فيها مغلق');
+    await DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'pending') ON CONFLICT(user_id,course_id) DO UPDATE SET status='pending' WHERE status IN ('rejected','removed')")
+      .bind(u.id, c.id).run();
+    return json({ ok: true, course: c.title });
+  }
+
+  // Personal voice profile for the simulators (learned pronunciations, recognition accuracy)
+  if (p === '/voice-profile' && m === 'GET') {
+    const r = await DB.prepare('SELECT data FROM voice_profiles WHERE user_id=?').bind(u.id).first();
+    return json({ data: r ? JSON.parse(r.data) : null });
+  }
+  if (p === '/voice-profile' && m === 'PUT') {
+    const b = await body(req); const data = JSON.stringify(b.data || {});
+    if (data.length > 20000) return err('Profile too large');
+    await DB.prepare("INSERT INTO voice_profiles(user_id,data,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at").bind(u.id, data).run();
+    return json({ ok: true });
+  }
+
+  // Training record, for simulator pages (who trained, exercise, with whom)
+  if (m === 'POST' && p === '/log') {
+    const b = await body(req);
+    const type = String(b.module || '').toUpperCase();
+    if (!TYPES[type]) return err('module غير معروف');
+    const ex = String(b.exercise || '').slice(0, 120);
+    // a result for an exercise already started: attach it to that run instead of a new row
+    if (b.result && b.attach) {
+      const st = await DB.prepare(`SELECT id FROM training_log WHERE user_id=? AND module=? AND exercise=? AND started_at > datetime('now','-6 hours')
+        ORDER BY id DESC LIMIT 1`).bind(u.id, type, ex).first();
+      if (st) { await saveResult(DB, st.id, b.result, b); return json({ ok: true, id: st.id }); }
+    }
+    const c = await DB.prepare(`SELECT c.id FROM enrollments e JOIN courses c ON c.id=e.course_id
+      WHERE e.user_id=? AND e.status='approved' AND c.type=? AND c.archived=0 ORDER BY c.id DESC`).bind(u.id, type).first();
+    const r = await DB.prepare('INSERT INTO training_log(course_id,user_id,module,exercise,partner,mode,notes) VALUES(?,?,?,?,?,?,?)')
+      .bind(c ? c.id : null, u.id, type, ex, String(b.partner || '').slice(0, 120),
+        String(b.mode || '').slice(0, 40), String(b.notes || '').slice(0, 500)).run();
+    if (b.result) await saveResult(DB, r.meta.last_row_id, b.result, b);
+    return json({ ok: true, id: r.meta.last_row_id });
+  }
+  if (m === 'POST' && p === '/log/end') {
+    const b = await body(req);
+    const own = await DB.prepare('SELECT id FROM training_log WHERE id=? AND user_id=?').bind(Number(b.id), u.id).first();
+    if (!own) return err('غير موجود', 404);
+    await DB.prepare("UPDATE training_log SET ended_at=datetime('now') WHERE id=?").bind(own.id).run();
+    if (b.result) await saveResult(DB, own.id, b.result, b);
+    return json({ ok: true });
+  }
+  // the trainee's own record: exercises, automatic results and instructor assessments
+  if (m === 'GET' && p === '/my-record') {
+    const { results } = await DB.prepare(`${LOG_SELECT} WHERE l.user_id=? ORDER BY l.id DESC LIMIT 500`).bind(u.id).all();
+    return json({ log: results.map(logRow) });
+  }
+
+  // ----- OJTI classroom radar (4 tables x 4 roles) -----
+  if (p.startsWith('/ojti/')) return ojtiRadar(req, env, url, p.slice(5), u);
+
+  // ----- OJTI Refresher exercises (answers per trainee and course) -----
+  if (p.startsWith('/ojtir/')) return ojtir(req, env, url, p.slice(6), u);
+
+  // ----- staff (chief instructor + instructors) -----
+  if (!p.startsWith('/admin/')) return err('غير موجود', 404);
+  if (!isStaff(u)) return err('للمدربين فقط', 403);
+  return admin(req, env, url, p.slice(6), u);
+}
+
+// ---------- exercise results (automatic) and instructor assessments ----------
+const LOG_SELECT = `SELECT l.*, u.name, u.emp_id, c.title course_title,
+    r.score r_score, r.pass r_pass, r.errors r_errors, r.metrics r_metrics, r.detail r_detail, r.sim_time r_time,
+    s.overall a_overall, s.comps a_comps, s.strengths a_strengths, s.improve a_improve, s.plan a_plan, s.at a_at, b.name a_by
+  FROM training_log l JOIN users u ON u.id=l.user_id LEFT JOIN courses c ON c.id=l.course_id
+  LEFT JOIN log_results r ON r.log_id=l.id LEFT JOIN assessments s ON s.log_id=l.id LEFT JOIN users b ON b.id=s.by_user`;
+function logRow(x) {
+  const pj = (v) => { try { return v ? JSON.parse(v) : null; } catch { return null; } };
+  return { ...x, r_metrics: pj(x.r_metrics), a_comps: pj(x.a_comps) };
+}
+async function saveResult(DB, id, r, b) {
+  const num = (v) => (v === null || v === undefined || v === '' || isNaN(+v) ? null : Math.round(+v));
+  let metrics = r.metrics && typeof r.metrics === 'object' ? JSON.stringify(r.metrics) : null;
+  if (metrics && metrics.length > 200000) { const m2 = { ...r.metrics, errors: (r.metrics.errors || []).slice(-15) }; metrics = JSON.stringify(m2).slice(0, 200000); }
+  await DB.batch([
+    DB.prepare(`INSERT INTO log_results(log_id,score,pass,errors,metrics,detail,sim_time) VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(log_id) DO UPDATE SET score=excluded.score, pass=excluded.pass, errors=excluded.errors, metrics=excluded.metrics, detail=excluded.detail, sim_time=excluded.sim_time`)
+      .bind(id, num(r.score), r.pass === undefined || r.pass === null ? null : (r.pass ? 1 : 0), num(r.errors), metrics, String(r.detail || '').slice(0, 4000), String(r.simTime || '').slice(0, 20)),
+    DB.prepare("UPDATE training_log SET ended_at=COALESCE(ended_at, datetime('now')) WHERE id=?").bind(id),
+  ]);
+}
+
+// ---------- staff roles, course scope and permissions ----------
+// chief: everything. instructor: only the courses the chief assigned to him, with the permissions the chief granted.
+const isStaff = (u) => u && (u.role === 'instructor' || u.role === 'chief');
+const isChief = (u) => u && u.role === 'chief';
+async function scopeOf(env, u) {
+  if (isChief(u)) return null; // all courses
+  const { results } = await env.DB.prepare('SELECT course_id FROM course_instructors WHERE user_id=?').bind(u.id).all();
+  return results.map((r) => r.course_id);
+}
+async function permsOf(env, u) {
+  if (isChief(u)) return { transfer: 1, roster: 1, courses: 1, chief: 1 };
+  const r = await env.DB.prepare('SELECT * FROM instructor_perms WHERE user_id=?').bind(u.id).first();
+  return { transfer: r ? r.can_transfer : 0, roster: r ? r.can_roster : 1, courses: r ? r.can_courses : 0, chief: 0 };
+}
+const inScope = (scope, cid) => scope === null || scope.includes(Number(cid));
+const sqlScope = (scope, col) => (scope === null ? '1=1' : scope.length ? `${col} IN (${scope.map(Number).join(',')})` : '0=1');
+function event(DB, uid, cid, action, by, from = null, note = '') {
+  return DB.prepare('INSERT INTO enrollment_events(user_id,course_id,action,from_course,by_user,note) VALUES(?,?,?,?,?,?)').bind(uid, cid, action, from, by, String(note).slice(0, 300));
+}
+async function traineeInScope(env, scope, uid) {
+  if (scope === null) return true;
+  if (!scope.length) return false;
+  return !!(await env.DB.prepare(`SELECT 1 FROM enrollments WHERE user_id=? AND ${sqlScope(scope, 'course_id')}`).bind(uid).first());
+}
+
+async function admin(req, env, url, a, u) {
+  const DB = env.DB; const m = req.method;
+  const scope = await scopeOf(env, u); const perms = await permsOf(env, u);
+  const body_ = () => body(req);
+  let mm;
+
+  if (m === 'GET' && a === '/overview') {
+    const courses = (await DB.prepare(`SELECT c.*,
+        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status='approved') members,
+        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status='pending') pending,
+        (SELECT GROUP_CONCAT(x.name, '، ') FROM course_instructors ci JOIN users x ON x.id=ci.user_id WHERE ci.course_id=c.id) instructors,
+        (SELECT GROUP_CONCAT(ci.user_id) FROM course_instructors ci WHERE ci.course_id=c.id) instructor_ids
+      FROM courses c WHERE ${sqlScope(scope, 'c.id')} ORDER BY c.archived, c.id DESC`).all()).results;
+    const requests = (await DB.prepare(`SELECT u.id user_id,u.name,u.emp_id,u.status,u.created_at,
+        c.id course_id,c.title course_title,c.type course_type
+      FROM users u LEFT JOIN enrollments e ON e.user_id=u.id AND e.status='pending'
+      LEFT JOIN courses c ON c.id=e.course_id
+      WHERE u.role='trainee' AND (u.status='pending' OR e.course_id IS NOT NULL)
+      ORDER BY u.created_at`).all()).results
+      .filter((r) => (r.course_id ? inScope(scope, r.course_id) : isChief(u)));
+    return json({ courses, requests, types: TYPES, perms, me: pub(u) });
+  }
+  if (m === 'POST' && a === '/courses') {
+    if (!perms.courses) return err('إنشاء الدورات من صلاحية رئيس المدربين', 403);
+    const b = await body_();
+    if (!TYPES[b.type]) return err('اختر نوع الدورة');
+    if (cleanName(b.title).length < 3) return err('اكتب اسم الدورة');
+    const code = await uniqueCode(env, b.type);
+    const r = await DB.prepare('INSERT INTO courses(type,title,join_code,start_date,end_date,created_by) VALUES(?,?,?,?,?,?)')
+      .bind(b.type, cleanName(b.title), code, b.start_date || null, b.end_date || null, u.id).run();
+    if (!isChief(u)) await DB.prepare('INSERT OR IGNORE INTO course_instructors(course_id,user_id) VALUES(?,?)').bind(r.meta.last_row_id, u.id).run();
+    return json({ ok: true, code });
+  }
+  if ((mm = a.match(/^\/courses\/(\d+)$/)) && m === 'PATCH') {
+    const id = Number(mm[1]); if (!inScope(scope, id)) return err('ليست من دوراتك', 403);
+    const b = await body_();
+    if ('reg_open' in b) await DB.prepare('UPDATE courses SET reg_open=? WHERE id=?').bind(b.reg_open ? 1 : 0, id).run();
+    if ('archived' in b) await DB.prepare('UPDATE courses SET archived=? WHERE id=?').bind(b.archived ? 1 : 0, id).run();
+    if (b.title) await DB.prepare('UPDATE courses SET title=? WHERE id=?').bind(cleanName(b.title), id).run();
+    if (b.new_code) {
+      const c = await DB.prepare('SELECT type FROM courses WHERE id=?').bind(id).first();
+      await DB.prepare('UPDATE courses SET join_code=? WHERE id=?').bind(await uniqueCode(env, c.type), id).run();
+    }
+    return json({ ok: true });
+  }
+  if ((mm = a.match(/^\/courses\/(\d+)\/instructors$/)) && m === 'PUT') {
+    if (!isChief(u)) return err('تعيين المدربين من صلاحية رئيس المدربين', 403);
+    const id = Number(mm[1]); const b = await body_();
+    const ids = (Array.isArray(b.user_ids) ? b.user_ids : []).map(Number).filter(Boolean);
+    await DB.batch([DB.prepare('DELETE FROM course_instructors WHERE course_id=?').bind(id),
+      ...ids.map((x) => DB.prepare("INSERT OR IGNORE INTO course_instructors(course_id,user_id) SELECT ?, id FROM users WHERE id=? AND role IN ('instructor','chief')").bind(id, x))]);
+    return json({ ok: true });
+  }
+  if ((mm = a.match(/^\/courses\/(\d+)\/members$/)) && m === 'GET') {
+    const id = Number(mm[1]); if (!inScope(scope, id)) return err('ليست من دوراتك', 403);
+    const { results } = await DB.prepare(`SELECT u.id,u.name,u.emp_id,u.status,u.must_change,u.last_login,e.status enroll_status,e.created_at enrolled_at
+      FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.course_id=?
+      ORDER BY CASE e.status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, u.name`).bind(id).all();
+    return json({ members: results });
+  }
+  if ((mm = a.match(/^\/courses\/(\d+)\/members\/(\d+)$/)) && m === 'DELETE') {
+    const cid = Number(mm[1]), uid = Number(mm[2]); if (!inScope(scope, cid)) return err('ليست من دوراتك', 403);
+    // the record is kept: the enrollment is marked as removed, not deleted
+    await DB.batch([DB.prepare("UPDATE enrollments SET status='removed' WHERE course_id=? AND user_id=?").bind(cid, uid), event(DB, uid, cid, 'removed', u.id)]);
+    return json({ ok: true });
+  }
+  if (m === 'POST' && a === '/approve') {
+    const b = await body_(); const uid = Number(b.user_id); const cid = Number(b.course_id);
+    if (!cid) return err('اختر الدورة');
+    if (!inScope(scope, cid)) return err('ليست من دوراتك', 403);
+    await DB.batch([
+      DB.prepare("UPDATE users SET status='active' WHERE id=? AND status IN ('pending','rejected')").bind(uid),
+      DB.prepare(`INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'approved')
+        ON CONFLICT(user_id,course_id) DO UPDATE SET status='approved'`).bind(uid, cid),
+      event(DB, uid, cid, 'approved', u.id),
+    ]);
+    return json({ ok: true });
+  }
+  if (m === 'POST' && a === '/reject') {
+    const b = await body_(); const uid = Number(b.user_id);
+    const target = await DB.prepare('SELECT status FROM users WHERE id=?').bind(uid).first();
+    if (!target) return err('غير موجود', 404);
+    if (b.course_id) {
+      if (!inScope(scope, b.course_id)) return err('ليست من دوراتك', 403);
+      const stm = [DB.prepare("UPDATE enrollments SET status='rejected' WHERE user_id=? AND course_id=? AND status='pending'").bind(uid, Number(b.course_id)), event(DB, uid, Number(b.course_id), 'rejected', u.id)];
+      if (target.status === 'pending') stm.push(DB.prepare("UPDATE users SET status='rejected' WHERE id=?").bind(uid), DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(uid));
+      await DB.batch(stm);
+    } else {
+      if (!isChief(u)) return err('من صلاحية رئيس المدربين', 403);
+      await DB.batch([DB.prepare("UPDATE users SET status='rejected' WHERE id=?").bind(uid), DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(uid)]);
+    }
+    return json({ ok: true });
+  }
+  if (m === 'POST' && a === '/transfer') {
+    if (!perms.transfer) return err('نقل المتدربين يحتاج صلاحية من رئيس المدربين', 403);
+    const b = await body_(); const uid = Number(b.user_id), from = Number(b.from_course_id), to = Number(b.to_course_id);
+    if (!from || !to || from === to) return err('اختر الدورة المنقول إليها');
+    if (!inScope(scope, from) || !inScope(scope, to)) return err('النقل بين دوراتك فقط', 403);
+    const cur = await DB.prepare("SELECT 1 FROM enrollments WHERE user_id=? AND course_id=? AND status='approved'").bind(uid, from).first();
+    if (!cur) return err('المتدرب غير مسجّل في الدورة الحالية');
+    const dest = await DB.prepare('SELECT archived FROM courses WHERE id=?').bind(to).first();
+    if (!dest || dest.archived) return err('الدورة المنقول إليها غير متاحة');
+    await DB.batch([
+      DB.prepare("UPDATE enrollments SET status='transferred' WHERE user_id=? AND course_id=?").bind(uid, from),
+      DB.prepare(`INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'approved') ON CONFLICT(user_id,course_id) DO UPDATE SET status='approved'`).bind(uid, to),
+      event(DB, uid, from, 'transferred_out', u.id, null, String(b.note || '')),
+      event(DB, uid, to, 'transferred_in', u.id, from, String(b.note || '')),
+    ]);
+    return json({ ok: true });
+  }
+  if (m === 'POST' && a === '/roster') {
+    if (!perms.roster) return err('رفع القوائم يحتاج صلاحية من رئيس المدربين', 403);
+    // rows: [{name, emp_id, code?}] — send in chunks of up to 25 rows
+    const b = await body_();
+    const rows = Array.isArray(b.rows) ? b.rows.slice(0, 25) : [];
+    const defCourse = b.course_id ? await DB.prepare('SELECT id,title,join_code FROM courses WHERE id=?').bind(Number(b.course_id)).first() : null;
+    const codes = [...new Set(rows.map((r) => cleanCode(r.code)).filter(Boolean))];
+    const byCode = {};
+    if (codes.length) {
+      const { results } = await DB.prepare(`SELECT id,title,join_code FROM courses WHERE join_code IN (${codes.map(() => '?').join(',')})`).bind(...codes).all();
+      for (const c of results) byCode[c.join_code] = c;
+    }
+    const ids = [...new Set(rows.map((r) => cleanId(r.emp_id)).filter(Boolean))];
+    const existing = {};
+    if (ids.length) {
+      const { results } = await DB.prepare(`SELECT id,emp_id,role FROM users WHERE emp_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+      for (const x of results) existing[x.emp_id] = x;
+    }
+    const out = []; const stmts = []; const seen = new Set();
+    for (const r of rows) {
+      const name = cleanName(r.name); const id = cleanId(r.emp_id); const code = cleanCode(r.code);
+      const course = code ? byCode[code] : defCourse;
+      const rec = { name, emp_id: id, course: course ? course.title : '' };
+      if (name.length < 3) { out.push({ ...rec, result: 'error', error: 'الاسم ناقص' }); continue; }
+      if (!validId(id)) { out.push({ ...rec, result: 'error', error: 'الرقم غير صحيح' }); continue; }
+      if (!course) { out.push({ ...rec, result: 'error', error: code ? `رمز الدورة ${code} غير موجود` : 'لم تُحدَّد الدورة' }); continue; }
+      if (!inScope(scope, course.id)) { out.push({ ...rec, result: 'error', error: 'الدورة ليست من دوراتك' }); continue; }
+      if (existing[id] && existing[id].role !== 'trainee') { out.push({ ...rec, result: 'error', error: 'الرقم لحساب مدرب' }); continue; }
+      if (seen.has(id + '|' + course.id)) { out.push({ ...rec, result: 'error', error: 'مكرر في الملف' }); continue; }
+      seen.add(id + '|' + course.id);
+      if (existing[id]) {
+        stmts.push(DB.prepare("UPDATE users SET status='active' WHERE emp_id=? AND status IN ('pending','rejected')").bind(id));
+        out.push({ ...rec, result: 'enrolled' });
+      } else if (!seen.has('new|' + id)) {
+        seen.add('new|' + id);
+        const temp = rand(8, TEMP_ALPHA);
+        stmts.push(DB.prepare("INSERT INTO users(emp_id,name,role,pw,must_change,status,source) VALUES(?,?,'trainee',?,1,'active','roster')")
+          .bind(id, name, await hashPw(temp, TEMP_ITER)));
+        out.push({ ...rec, result: 'created', temp_password: temp });
+      } else {
+        out.push({ ...rec, result: 'enrolled' });
+      }
+      stmts.push(DB.prepare(`INSERT INTO enrollments(user_id,course_id,status) SELECT id,?,'approved' FROM users WHERE emp_id=?
+        ON CONFLICT(user_id,course_id) DO UPDATE SET status='approved'`).bind(course.id, id));
+      stmts.push(DB.prepare(`INSERT INTO enrollment_events(user_id,course_id,action,by_user) SELECT id,?,'rostered',? FROM users WHERE emp_id=?`).bind(course.id, u.id, id));
+    }
+    if (stmts.length) await DB.batch(stmts);
+    return json({ ok: true, results: out });
+  }
+  if (m === 'POST' && a === '/reset-password') {
+    const b = await body_(); const uid = Number(b.user_id);
+    const t = await DB.prepare('SELECT role FROM users WHERE id=?').bind(uid).first();
+    if (!t) return err('غير موجود', 404);
+    if (!isChief(u) && (t.role !== 'trainee' || !(await traineeInScope(env, scope, uid)))) return err('ليس من متدربي دوراتك', 403);
+    const temp = rand(8, TEMP_ALPHA);
+    await DB.batch([
+      DB.prepare('UPDATE users SET pw=?, must_change=1, fails=0, locked_until=0 WHERE id=?').bind(await hashPw(temp, TEMP_ITER), uid),
+      DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(uid),
+    ]);
+    return json({ ok: true, temp_password: temp });
+  }
+  if (m === 'POST' && a === '/user-status') {
+    const b = await body_(); const uid = Number(b.user_id);
+    if (uid === u.id) return err('لا يمكنك إيقاف حسابك');
+    if (!['active', 'disabled'].includes(b.status)) return err('حالة غير صحيحة');
+    const t = await DB.prepare('SELECT role FROM users WHERE id=?').bind(uid).first();
+    if (!t) return err('غير موجود', 404);
+    if (!isChief(u) && (t.role !== 'trainee' || !(await traineeInScope(env, scope, uid)))) return err('ليس من متدربي دوراتك', 403);
+    await DB.prepare('UPDATE users SET status=? WHERE id=?').bind(b.status, uid).run();
+    if (b.status === 'disabled') await DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(uid).run();
+    return json({ ok: true });
+  }
+  // ----- instructors (chief only) -----
+  if (m === 'GET' && a === '/instructors') {
+    if (!isChief(u)) return err('من صلاحية رئيس المدربين', 403);
+    const { results } = await DB.prepare(`SELECT x.id,x.name,x.emp_id,x.role,x.status,x.must_change,x.last_login,
+        COALESCE(p.can_transfer,0) can_transfer, COALESCE(p.can_roster,1) can_roster, COALESCE(p.can_courses,0) can_courses,
+        (SELECT GROUP_CONCAT(c.title, '، ') FROM course_instructors ci JOIN courses c ON c.id=ci.course_id WHERE ci.user_id=x.id AND c.archived=0) courses
+      FROM users x LEFT JOIN instructor_perms p ON p.user_id=x.id WHERE x.role IN ('instructor','chief') ORDER BY x.role, x.name`).all();
+    return json({ instructors: results });
+  }
+  if (m === 'POST' && a === '/instructors') {
+    if (!isChief(u)) return err('إضافة المدربين من صلاحية رئيس المدربين', 403);
+    const b = await body_(); const id = cleanId(b.emp_id); const name = cleanName(b.name);
+    if (name.length < 3 || !validId(id)) return err('اكتب الاسم والرقم بشكل صحيح');
+    const ex = await DB.prepare('SELECT id,role FROM users WHERE emp_id=?').bind(id).first();
+    if (ex) {
+      if (ex.role === 'trainee') await DB.prepare("UPDATE users SET role='instructor', status='active' WHERE id=?").bind(ex.id).run();
+      return json({ ok: true, promoted: true });
+    }
+    const temp = rand(8, TEMP_ALPHA);
+    await DB.prepare("INSERT INTO users(emp_id,name,role,pw,must_change,status,source) VALUES(?,?,'instructor',?,1,'active','instructor')")
+      .bind(id, name, await hashPw(temp, TEMP_ITER)).run();
+    return json({ ok: true, temp_password: temp });
+  }
+  if ((mm = a.match(/^\/instructors\/(\d+)$/)) && m === 'PATCH') {
+    if (!isChief(u)) return err('من صلاحية رئيس المدربين', 403);
+    const id = Number(mm[1]); const b = await body_();
+    if ('role' in b) {
+      if (!['instructor', 'chief'].includes(b.role)) return err('دور غير صحيح');
+      if (id === u.id && b.role !== 'chief') {
+        const n = await DB.prepare("SELECT COUNT(*) n FROM users WHERE role='chief' AND status='active'").first();
+        if (n.n <= 1) return err('يجب أن يبقى رئيس مدربين واحد على الأقل');
+      }
+      await DB.prepare("UPDATE users SET role=? WHERE id=? AND role IN ('instructor','chief')").bind(b.role, id).run();
+    }
+    if ('can_transfer' in b || 'can_roster' in b || 'can_courses' in b) {
+      const cur = (await DB.prepare('SELECT * FROM instructor_perms WHERE user_id=?').bind(id).first()) || { can_transfer: 0, can_roster: 1, can_courses: 0 };
+      const v = (k) => (k in b ? (b[k] ? 1 : 0) : cur[k]);
+      await DB.prepare(`INSERT INTO instructor_perms(user_id,can_transfer,can_roster,can_courses) VALUES(?,?,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET can_transfer=excluded.can_transfer, can_roster=excluded.can_roster, can_courses=excluded.can_courses`)
+        .bind(id, v('can_transfer'), v('can_roster'), v('can_courses')).run();
+    }
+    return json({ ok: true });
+  }
+  if (m === 'GET' && a === '/users') {
+    const q = '%' + cleanName(url.searchParams.get('q') || '') + '%';
+    const where = isChief(u) ? '1=1' : `u.role='trainee' AND EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.user_id=u.id AND ${sqlScope(scope, 'e2.course_id')})`;
+    const { results } = await DB.prepare(`SELECT u.id,u.name,u.emp_id,u.role,u.status,u.must_change,u.source,u.last_login,
+        (SELECT GROUP_CONCAT(c.title || CASE e.status WHEN 'pending' THEN ' (بانتظار)' WHEN 'transferred' THEN ' (نُقل)' WHEN 'removed' THEN ' (أُزيل)' WHEN 'rejected' THEN ' (مرفوض)' ELSE '' END, '، ')
+           FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id) courses
+      FROM users u WHERE (u.name LIKE ? OR u.emp_id LIKE ?) AND ${where} ORDER BY u.role DESC, u.name LIMIT 200`).bind(q, q).all();
+    return json({ users: results });
+  }
+  // full trainee record, kept for future use (all courses, history, training, exercises)
+  if ((mm = a.match(/^\/trainee\/(\d+)$/)) && m === 'GET') {
+    const uid = Number(mm[1]);
+    const t = await DB.prepare('SELECT id,name,emp_id,role,status,source,created_at,last_login FROM users WHERE id=?').bind(uid).first();
+    if (!t) return err('غير موجود', 404);
+    if (!isChief(u) && (t.role !== 'trainee' || !(await traineeInScope(env, scope, uid)))) return err('ليس من متدربي دوراتك', 403);
+    const [enr, ev, log, oj, vp] = await DB.batch([
+      DB.prepare('SELECT c.id,c.type,c.title,c.start_date,c.end_date,c.archived,e.status,e.created_at FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=? ORDER BY e.created_at').bind(uid),
+      DB.prepare(`SELECT ev.*, c.title course_title, f.title from_title, b.name by_name FROM enrollment_events ev LEFT JOIN courses c ON c.id=ev.course_id
+        LEFT JOIN courses f ON f.id=ev.from_course LEFT JOIN users b ON b.id=ev.by_user WHERE ev.user_id=? ORDER BY ev.id`).bind(uid),
+      DB.prepare(`${LOG_SELECT} WHERE l.user_id=? ORDER BY l.id DESC`).bind(uid),
+      DB.prepare(`SELECT a.course_id, c.title course_title, a.ex, COUNT(*) items, SUM(a.first_correct) first_correct, SUM(a.correct) correct
+        FROM ojtir_answers a LEFT JOIN courses c ON c.id=a.course_id WHERE a.user_id=? GROUP BY a.course_id, a.ex ORDER BY a.course_id, a.ex`).bind(uid),
+      DB.prepare('SELECT data FROM voice_profiles WHERE user_id=?').bind(uid),
+    ]);
+    let voice = null; try { const d = vp.results[0] ? JSON.parse(vp.results[0].data) : null; if (d && d.stats) voice = { n: d.stats.n, ok: d.stats.ok, learned: Object.keys(d.alias || {}).length }; } catch {}
+    return json({ trainee: t, enrollments: enr.results, events: ev.results, log: log.results.map(logRow), ojtir: oj.results, voice });
+  }
+  if (m === 'GET' && a === '/log') {
+    const { results } = await DB.prepare(`${LOG_SELECT}
+      WHERE ${isChief(u) ? '1=1' : sqlScope(scope, 'l.course_id')} ORDER BY l.id DESC LIMIT 1000`).all();
+    return json({ log: results.map(logRow) });
+  }
+  if ((mm = a.match(/^\/assessment\/(\d+)$/)) && m === 'PUT') {
+    const id = Number(mm[1]);
+    const l = await DB.prepare('SELECT course_id FROM training_log WHERE id=?').bind(id).first();
+    if (!l) return err('غير موجود', 404);
+    if (!isChief(u) && !inScope(scope, l.course_id)) return err('ليست من دوراتك', 403);
+    const b = await body_();
+    const comps = {}; for (const [k, v] of Object.entries(b.comps || {})) if (/^C\d{1,2}$/.test(k) && ['S', 'NS'].includes(v)) comps[k] = v;
+    const overall = ['S', 'NS'].includes(b.overall) ? b.overall : '';
+    const t = (x) => String(x || '').slice(0, 2000);
+    await DB.prepare(`INSERT INTO assessments(log_id,by_user,overall,comps,strengths,improve,plan,at) VALUES(?,?,?,?,?,?,?,datetime('now'))
+      ON CONFLICT(log_id) DO UPDATE SET by_user=excluded.by_user, overall=excluded.overall, comps=excluded.comps, strengths=excluded.strengths, improve=excluded.improve, plan=excluded.plan, at=excluded.at`)
+      .bind(id, u.id, overall, JSON.stringify(comps), t(b.strengths), t(b.improve), t(b.plan)).run();
+    return json({ ok: true });
+  }
+  return err('غير موجود', 404);
+}
+
+// ---------- OJTI Refresher (ATC 333) exercises ----------
+const OJ_EXS = ['ex1', 'ex2', 'ex3', 'ex6', 'ex9', 'ex11'];
+async function ojtirCourse(env, uid) {
+  return env.DB.prepare(`SELECT c.* FROM enrollments e JOIN courses c ON c.id=e.course_id
+    WHERE e.user_id=? AND e.status='approved' AND c.type='OJTIR' AND c.archived=0 ORDER BY c.id DESC`).bind(uid).first();
+}
+async function ojtir(req, env, url, p, u) {
+  const m = req.method; const DB = env.DB; let r;
+  if (p === '/me' && m === 'GET') {
+    const c = await ojtirCourse(env, u.id);
+    if (!c && !isStaff(u)) return err('You are not registered in an open OJTI Refresher course.', 403);
+    const cid = c ? c.id : 0;
+    const { results } = await DB.prepare('SELECT ex,item,answer,correct,attempts FROM ojtir_answers WHERE user_id=? AND course_id=?').bind(u.id, cid).all();
+    return json({ me: { id: u.id, name: u.name, staff_no: u.emp_id, unit: '', course_id: cid, code: c ? c.title : 'Instructor preview', title: c ? c.title : '', start_date: c ? c.start_date : '' }, answers: results });
+  }
+  if (p === '/answer' && m === 'POST') {
+    const b = await body(req);
+    const c = await ojtirCourse(env, u.id);
+    if (!c && !isStaff(u)) return err('Please sign in again.', 401);
+    const ex = String(b.ex || '').slice(0, 8), item = +b.item, answer = String(b.answer ?? '').slice(0, 40), correct = b.correct ? 1 : 0;
+    if (!OJ_EXS.includes(ex) || !(item >= 0 && item < 20)) return err('Unknown exercise item.');
+    const now = new Date().toISOString();
+    await DB.prepare(`INSERT INTO ojtir_answers (user_id,course_id,ex,item,first_answer,first_correct,answer,correct,attempts,first_at,updated_at)
+      VALUES (?1,?2,?3,?4,?5,?6,?5,?6,1,?7,?7)
+      ON CONFLICT (user_id,course_id,ex,item) DO UPDATE SET answer=?5, correct=?6, attempts=attempts+1, updated_at=?7`)
+      .bind(u.id, c ? c.id : 0, ex, item, answer, correct, now).run();
+    return json({ ok: true });
+  }
+  if (!p.startsWith('/admin/')) return err('Not found', 404);
+  if (!isStaff(u)) return err('Instructors only', 403);
+  const oscope = await scopeOf(env, u);
+  if (p === '/admin/courses' && m === 'GET') {
+    const { results } = await DB.prepare(`SELECT c.id, c.title AS code, c.title, c.start_date, c.end_date, (1-c.archived) AS active,
+      (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status='approved') AS trainees
+      FROM courses c WHERE c.type='OJTIR' AND ${sqlScope(oscope, 'c.id')} ORDER BY c.archived, c.id DESC`).all();
+    return json(results);
+  }
+  if ((r = p.match(/^\/admin\/courses\/(\d+)$/)) && m === 'PATCH') {
+    if (!inScope(oscope, +r[1])) return err('Not your course', 403);
+    const b = await body(req);
+    await DB.prepare("UPDATE courses SET archived=? WHERE id=? AND type='OJTIR'").bind(b.active ? 0 : 1, +r[1]).run();
+    return json({ ok: true });
+  }
+  if ((r = p.match(/^\/admin\/report\/(\d+)$/)) && m === 'GET') {
+    const id = +r[1]; if (!inScope(oscope, id)) return err('Not your course', 403);
+    const course = await DB.prepare(`SELECT id, title AS code, title, start_date, end_date, (1-archived) AS active FROM courses WHERE id=? AND type='OJTIR'`).bind(id).first();
+    if (!course) return err('Course not found', 404);
+    const t = await DB.prepare(`SELECT u.id, u.name, u.emp_id AS staff_no, '' AS unit FROM enrollments e JOIN users u ON u.id=e.user_id
+      WHERE e.course_id=? AND e.status='approved' ORDER BY u.name`).bind(id).all();
+    const a = await DB.prepare(`SELECT user_id AS trainee_id, ex, item, first_answer, first_correct, answer, correct, attempts, updated_at
+      FROM ojtir_answers WHERE course_id=?`).bind(id).all();
+    return json({ course, trainees: t.results, answers: a.results });
+  }
+  if ((r = p.match(/^\/admin\/trainee\/(\d+)$/)) && m === 'GET') {
+    const id = +r[1]; const cid = +(url.searchParams.get('course') || 0);
+    if (!inScope(oscope, cid)) return err('Not your course', 403);
+    const tr = await DB.prepare(`SELECT u.id, u.name, u.emp_id AS staff_no, '' AS unit, c.title AS code, c.title, c.start_date, c.end_date
+      FROM users u LEFT JOIN courses c ON c.id=? WHERE u.id=?`).bind(cid, id).first();
+    if (!tr) return err('Trainee not found', 404);
+    const a = await DB.prepare('SELECT * FROM ojtir_answers WHERE user_id=? AND course_id=? ORDER BY ex, item').bind(id, cid).all();
+    return json({ trainee: tr, answers: a.results });
+  }
+  return err('Not found', 404);
+}
+
+// ---------- live session relay for the radar simulators ----------
+// Forwards each device's latest state to the others in the same session code; nothing is stored.
+export class Room {
+  constructor(state, env) { this.socks = new Map(); }
+  async fetch(request) {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    server.accept();
+    const id = crypto.randomUUID().slice(0, 8);
+    const rec = { ws: server, p: {} };
+    server.send(JSON.stringify({ type: 'hello', peer: id, peers: [...this.socks].map(([k, v]) => ({ peer: k, p: v.p })) }));
+    this.socks.set(id, rec);
+    server.addEventListener('message', (e) => {
+      if (typeof e.data !== 'string' || e.data.length > 16000) return;
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m && m.type === 'presence' && m.p && typeof m.p === 'object') { rec.p = m.p; this.broadcast({ type: 'presence', peer: id, p: m.p }, id); }
+    });
+    const bye = () => { if (this.socks.delete(id)) this.broadcast({ type: 'left', peer: id }); };
+    server.addEventListener('close', bye);
+    server.addEventListener('error', bye);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  broadcast(msg, except) {
+    const data = JSON.stringify(msg);
+    for (const [k, v] of this.socks) { if (k === except) continue; try { v.ws.send(data); } catch { this.socks.delete(k); } }
+  }
+}
+
+// ---------- OJTI classroom radar: seats, SSE relay per table ----------
+const OJ_ROLES = ['driver', 'trainee', 'ojti', 'observer'];
+const OJ_ALLOWED = { driver: ['hello', 'here', 'scn', 'snap', 'note'], trainee: ['hello', 'here'], ojti: ['hello', 'here', 'log', 'logundo'], observer: ['hello', 'here'] };
+async function sha(s) { return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
+async function ojtiRadar(req, env, url, p, u) {
+  const DB = env.DB; const m = req.method;
+  if (!(await canAccess(env, u, 'OJTI'))) return err('OJTI course only', 403);
+  const seat = await DB.prepare('SELECT tbl, role FROM ojti_seats WHERE user_id=?').bind(u.id).first();
+  const csrf = (await sha('ojti:' + getCookie(req, 'sid'))).slice(0, 32);
+  const table = (n) => env.OJTI.get(env.OJTI.idFromName('table-' + n));
+  if (p === '/ping') return json({ ojtiRadarServer: true });
+  if (p === '/session' && m === 'GET') {
+    if (!seat) return json({ authenticated: false, needSeat: true });
+    return json({ authenticated: true, role: seat.role, table: String(seat.tbl), csrf, name: u.name });
+  }
+  if (p === '/seat' && m === 'POST') {
+    const b = await body(req); const t = +b.table;
+    if (!(t >= 1 && t <= 4) || !OJ_ROLES.includes(b.role)) return err('Choose a table (1–4) and a role');
+    await DB.prepare('INSERT INTO ojti_seats(user_id,tbl,role) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET tbl=excluded.tbl, role=excluded.role').bind(u.id, t, b.role).run();
+    return json({ ok: true });
+  }
+  if (p === '/status' && m === 'GET') {
+    const out = [];
+    for (let n = 1; n <= 4; n++) { const r = await table(n).fetch('https://do/status'); out.push({ table: n, ...(await r.json()) }); }
+    return json({ tables: out, seat });
+  }
+  const room = url.searchParams.get('room');
+  if (!seat || String(seat.tbl) !== room) return new Response('Forbidden', { status: 403 });
+  const hdr = { 'x-uid': String(u.id), 'x-role': seat.role, 'x-name': encodeURIComponent(u.name) };
+  if (p === '/events' && m === 'GET') {
+    return table(room).fetch('https://do/events?id=' + encodeURIComponent((url.searchParams.get('id') || '').slice(0, 64)), { headers: hdr });
+  }
+  if (p === '/pub' && m === 'POST') {
+    if (req.headers.get('X-OJTI-CSRF') !== csrf) return new Response('Invalid CSRF token', { status: 403 });
+    const raw = await req.text();
+    if (raw.length > 512 * 1024) return new Response('Payload too large', { status: 413 });
+    let msg; try { msg = JSON.parse(raw); } catch { return new Response('Invalid JSON', { status: 400 }); }
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return new Response('Invalid message', { status: 400 });
+    if (!OJ_ALLOWED[seat.role].includes(msg.type)) return new Response('Role cannot publish this message', { status: 403 });
+    if (msg.type === 'scn' && typeof msg.text !== 'string') return new Response('Invalid scenario', { status: 400 });
+    if (msg.type === 'snap' && !Array.isArray(msg.acs)) return new Response('Invalid snapshot', { status: 400 });
+    if ((msg.type === 'log' || msg.type === 'logundo') && (!msg.entry || typeof msg.entry !== 'object' || String(msg.entry.words || '').length > 2000)) return new Response('Invalid log', { status: 400 });
+    msg.table = room; msg.role = seat.role; msg.from = String(msg.from || '').slice(0, 64);
+    return table(room).fetch('https://do/pub', { method: 'POST', headers: hdr, body: JSON.stringify(msg) });
+  }
+  return err('Not found', 404);
+}
+
+export class OjtiTable {
+  constructor() { this.clients = new Map(); this.scn = null; this.snap = null; this.driver = null; this.rate = new Map(); this.hb = null; this.enc = new TextEncoder(); }
+  async fetch(req) {
+    const u = new URL(req.url);
+    const uid = req.headers.get('x-uid'), role = req.headers.get('x-role');
+    let name = ''; try { name = decodeURIComponent(req.headers.get('x-name') || ''); } catch {}
+    if (u.pathname === '/status') {
+      return Response.json({ screens: [...this.clients.values()].map((c) => ({ name: c.name, role: c.role })), pilot_connected: !!this.driver });
+    }
+    if (u.pathname === '/events') {
+      if (role === 'driver' && this.driver && this.driver !== uid) {
+        if ([...this.clients.values()].some((c) => c.role === 'driver' && c.uid === this.driver)) return new Response('Pilot station already connected', { status: 409 });
+        this.driver = null;
+      }
+      if (role === 'driver') this.driver = uid;
+      const { readable, writable } = new TransformStream();
+      const w = writable.getWriter(); const key = crypto.randomUUID();
+      this.clients.set(key, { w, id: u.searchParams.get('id') || '', role, uid, name });
+      const first = ['retry: 1500\n\n', ...[this.scn, this.snap].filter(Boolean).map((l) => 'data: ' + l + '\n\n')];
+      for (const l of first) w.write(this.enc.encode(l)).catch(() => this.drop(key));
+      this.ensureHb();
+      return new Response(readable, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' } });
+    }
+    if (u.pathname === '/pub') {
+      const now = Date.now(); const st = (this.rate.get(uid) || []).filter((t) => now - t < 1000);
+      if (st.length >= 35) return new Response('Too many updates', { status: 429 });
+      st.push(now); this.rate.set(uid, st);
+      const m = await req.json();
+      if ((m.type === 'scn' || m.type === 'snap') && this.driver !== uid) return new Response('Pilot station lease not held', { status: 409 });
+      const line = JSON.stringify(m);
+      if (m.type === 'scn') this.scn = line;
+      if (m.type === 'snap') this.snap = line;
+      for (const [k, c] of this.clients) {
+        if (c.id === m.from && c.uid === uid) continue;
+        if (c.role === 'trainee' && ['log', 'logundo', 'note'].includes(m.type)) continue;
+        c.w.write(this.enc.encode('data: ' + line + '\n\n')).catch(() => this.drop(k));
+      }
+      return new Response(null, { status: 204 });
+    }
+    return new Response('Not found', { status: 404 });
+  }
+  drop(key) {
+    const c = this.clients.get(key); if (!c) return;
+    this.clients.delete(key); try { c.w.close(); } catch {}
+    if (c.role === 'driver' && this.driver === c.uid && ![...this.clients.values()].some((x) => x.role === 'driver' && x.uid === c.uid)) this.driver = null;
+  }
+  ensureHb() {
+    if (this.hb) return;
+    this.hb = setInterval(() => {
+      for (const [k, c] of this.clients) c.w.write(this.enc.encode(': heartbeat\n\n')).catch(() => this.drop(k));
+      if (!this.clients.size) { clearInterval(this.hb); this.hb = null; }
+    }, 12000);
+  }
+}
