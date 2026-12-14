@@ -4,6 +4,7 @@
 const TYPES = {
   APS:   { path: 'aps',            label: 'APS — مراقبة الاقتراب رادار' },
   ACS:   { path: 'acs',            label: 'ACS — مراقبة المنطقة رادار' },
+  TWR:   { path: 'twr',            label: 'TWR — مراقبة المطار (البرج)' },
   OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
 };
