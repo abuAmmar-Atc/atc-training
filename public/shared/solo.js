@@ -8,7 +8,7 @@
 (function () {
   const CFG = Object.assign({ module: 'APS', station: 'SACA APPROACH', from: 'APP' }, window.SOLO_CFG || {});
   const KEY = 'solo-' + CFG.module;
-  const IS_ACS = CFG.module === 'ACS';
+  const IS_ACS = CFG.module === 'ACS' || CFG.module === 'ACP';
   let SOLO = false; try { SOLO = localStorage.getItem(KEY) === '1'; } catch (e) {}
   let muted = false; try { muted = localStorage.getItem(KEY + '-mute') === '1'; } catch (e) {}
   const PHR = ['TWR', 'ACC', 'FAL', 'RC', 'IDF', 'REP', 'INF'];
@@ -763,7 +763,9 @@
 /* ---------- route of the selected target (tap a target to see where it is going) ---------- */
 (function () {
   if (typeof window.draw !== 'function' || typeof toScr !== 'function') return;
-  const IS_ACS = (window.SOLO_CFG || {}).module === 'ACS';
+  const IS_ACS = ['ACS', 'ACP'].includes((window.SOLO_CFG || {}).module);
+  // procedural control (ACP): the controller has no radar picture, so no route line or ETAs on the scope
+  const PROC_CTL = () => !!window.ACP_PROC && typeof role !== 'undefined' && role === 'ctl';
   const rowOfCs = (cs) => {
     try {
       const e = IS_ACS ? EXN(view.ex) : EX[view.ex - 1];
@@ -813,7 +815,7 @@
     return { fixes, ils, plan, hdg: mode === 'HDG' || mode === 'H', mode, dest, exit: IS_ACS ? (a.xu || '') : (src && src.exit) || a.exit || '' };
   }
   function drawRoute() {
-    if (!sel || !view || !ctx) return;
+    if (!sel || !view || !ctx || PROC_CTL()) return;
     const a = view.ac.find((x) => x.cs === sel); if (!a) return;
     const R = routeOf(a); const pts = [];
     for (const f of R.fixes) pts.push({ p: fixPos(f), n: f });
@@ -862,7 +864,7 @@
         const c = document.getElementById('selCard'); const a = sel && view.ac.find((x) => x.cs === sel);
         if (c && a) {
           const R = routeOf(a);
-          const E1 = etas(a, R.fixes), E2 = etas(a, R.plan);
+          const E1 = PROC_CTL() ? {} : etas(a, R.fixes), E2 = PROC_CTL() ? {} : etas(a, R.plan);
           const txt = (R.fixes.length ? withEta(R.fixes, E1).join(' › ') : (R.ils ? 'ILS RWY ' + R.ils : 'Radar heading ' + String(Math.round(a.tHdg != null ? a.tHdg : a.hdg) % 360 || 360).padStart(3, '0'))) +
             (R.plan.length ? ' · flight plan: ' + withEta(R.plan, E2).join(' › ') : '') +
             (R.ils && R.fixes.length ? ' › ILS ' + R.ils : '') + (R.dest ? ' · dest ' + R.dest : '') + (R.exit ? ' · exit ' + R.exit : '');

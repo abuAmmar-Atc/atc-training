@@ -4,6 +4,7 @@
 const TYPES = {
   APS:   { path: 'aps',            label: 'APS — مراقبة الاقتراب رادار' },
   ACS:   { path: 'acs',            label: 'ACS — مراقبة المنطقة رادار' },
+  ACP:   { path: 'acp',            label: 'ACP — مراقبة المنطقة الإجرائية' },
   TWR:   { path: 'twr',            label: 'TWR — مراقبة المطار (البرج)' },
   OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
@@ -114,10 +115,10 @@ async function handle(req, env) {
   if (p.startsWith('/api/')) return api(req, env, url);
 
   if (p === '/ws') {
-    // live sessions for the radar simulators (APS, ACS): one Durable Object per session code
+    // live sessions for the simulators (APS, ACS, ACP): one Durable Object per session code
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket upgrade', { status: 426 });
     const u = await currentUser(req, env);
-    if (!u || !((await canAccess(env, u, 'APS')) || (await canAccess(env, u, 'ACS')))) return new Response('Sign in first', { status: 401 });
+    if (!u || !((await canAccess(env, u, 'APS')) || (await canAccess(env, u, 'ACS')) || (await canAccess(env, u, 'ACP')))) return new Response('Sign in first', { status: 401 });
     const code = (url.searchParams.get('room') || 'lab1').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 60) || 'lab1';
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
   }
