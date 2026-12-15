@@ -4,14 +4,15 @@
 import { MODULES as M051, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
 import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
 import { MODULES as M052 } from './b052-content.js';
-import { OUTLINE_053, OUTLINE_054, OUTLINE_055 } from './lms-outlines.js';
+import { OUTLINE_054, OUTLINE_055 } from './lms-outlines.js';
+import { MODULES as M053 } from './053/index.js';
 import { MODULES as M325 } from './325/index.js';
 
 // programme → course types whose trainees may open it (path = /<programme>/)
 export const PROGRAMS = {
   '051': { title: 'Foundation lessons', ar: 'الدروس التأسيسية', types: ['BASIC'], modules: M051 },
   '052': { title: 'Aerodrome Control (theory)', ar: 'مراقبة المطار — نظري', types: ['TWR'], modules: M052 },
-  '053': { title: 'Approach Control Procedural (theory)', ar: 'مراقبة الاقتراب الإجرائية — نظري', types: ['APP'], modules: OUTLINE_053 },
+  '053': { title: 'Approach Control Procedural (theory)', ar: 'مراقبة الاقتراب الإجرائية — نظري', types: ['APP'], modules: M053 },
   '054': { title: 'Surveillance Control APS / ACS (theory)', ar: 'المراقبة بالرادار APS / ACS — نظري', types: ['APS', 'ACS'], modules: OUTLINE_054 },
   '055': { title: 'Area Control Procedural (theory)', ar: 'مراقبة المنطقة الإجرائية — نظري', types: ['ACP'], modules: OUTLINE_055 },
   '325': { title: 'OJTI — On-the-Job Training Instructor (theory)', ar: 'مدرب التدريب على رأس العمل OJTI — نظري', types: ['OJTI', 'OJTIR'], tracks: false, modules: M325 },
