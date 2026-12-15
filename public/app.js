@@ -170,7 +170,7 @@ const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
 function viewHomePages() {
   pane().innerHTML = `<div class="grid">${Object.entries(TYPES).map(([k, t]) => `<div class="course"><b>${esc(t.label)}</b><a class="btn" href="/${t.path}/">فتح</a>
-    ${k === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : ''}</div>`).join('')}</div>`;
+    ${k === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : ''}${k === 'BASIC' ? '<a class="btn ghost" href="/051/admin.html">تقارير الدروس والاختبارات</a>' : ''}</div>`).join('')}</div>`;
 }
 
 function tabRequests() {
@@ -204,7 +204,7 @@ function tabCourses() {
     <div class="small">المدربون: ${c.instructors ? esc(c.instructors) : '<span class="badge warn">لم يُعيَّن</span>'}</div>
     <div class="small">${c.members} متدرب ${c.pending ? `· <span class="badge warn">${c.pending} بانتظار</span>` : ''}
       · التسجيل ${c.reg_open ? '<span class="badge ok">مفتوح</span>' : '<span class="badge bad">مغلق</span>'} ${c.archived ? '<span class="badge">مؤرشفة</span>' : ''}</div>
-    <div class="actions"><button class="btn small" onclick="members(${c.id})">المتدربون</button>${OV.perms.chief ? `<button class="btn small ghost" onclick="assignInstr(${c.id})">تعيين المدربين</button>` : ''}${c.type === 'OJTIR' ? '<a class="btn small ghost" href="/ojti-refresher/admin">تقرير التمارين</a>' : ''}
+    <div class="actions"><button class="btn small" onclick="members(${c.id})">المتدربون</button>${OV.perms.chief ? `<button class="btn small ghost" onclick="assignInstr(${c.id})">تعيين المدربين</button>` : ''}${c.type === 'OJTIR' ? '<a class="btn small ghost" href="/ojti-refresher/admin">تقرير التمارين</a>' : ''}${c.type === 'BASIC' ? `<a class="btn small ghost" href="/051/admin.html?course=${c.id}">تقرير الدروس والاختبارات</a>` : ''}
     <button class="btn small ghost" onclick="patchCourse(${c.id},{reg_open:${c.reg_open ? 0 : 1}})">${c.reg_open ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button>
     <button class="btn small ghost" onclick="if(confirm('إنشاء رمز جديد؟ الرمز القديم يتوقف.'))patchCourse(${c.id},{new_code:1})">رمز جديد</button>
     <button class="btn small ghost" onclick="patchCourse(${c.id},{archived:${c.archived ? 0 : 1}})">${c.archived ? 'استعادة' : 'أرشفة'}</button></div></div>`).join('');
@@ -265,7 +265,8 @@ window.record = async (uid) => {
   ${d.events.map((e) => `<tr><td class="small">${esc(e.at.slice(0, 16))}</td><td>${esc(EVT[e.action] || e.action)}</td><td>${esc(e.course_title || '')}${e.from_title ? ' ← من ' + esc(e.from_title) : ''}</td><td>${esc(e.by_name || '')}</td><td class="small">${esc(e.note || '')}</td></tr>`).join('') || '<tr><td colspan=5>—</td></tr>'}</table></div>
   <h3 style="margin-top:12px">التمارين والتقييم (${d.log.length})</h3>${perfSummary(d.log)}${logTable(d.log, false)}
 
-  ${d.ojtir.length ? `<h3 style="margin-top:12px">تمارين OJTI Refresher</h3><table class="tbl"><tr><th>الدورة</th><th>التمرين</th><th>صحيح من أول محاولة</th></tr>${d.ojtir.map((o) => `<tr><td>${esc(o.course_title || '')}</td><td>${esc(o.ex)}</td><td>${o.first_correct}/${o.items}</td></tr>`).join('')}</table>` : ''}`);
+  ${d.ojtir.length ? `<h3 style="margin-top:12px">تمارين OJTI Refresher</h3><table class="tbl"><tr><th>الدورة</th><th>التمرين</th><th>صحيح من أول محاولة</th></tr>${d.ojtir.map((o) => `<tr><td>${esc(o.course_title || '')}</td><td>${esc(o.ex)}</td><td>${o.first_correct}/${o.items}</td></tr>`).join('')}</table>` : ''}
+  ${d.lms && d.lms.length ? `<h3 style="margin-top:12px">051 — الدروس والاختبارات</h3><table class="tbl"><tr><th>الدورة</th><th>الاختبار</th><th>المحاولات</th><th>أفضل نتيجة</th><th>الحالة</th></tr>${d.lms.map((o) => `<tr><td>${esc(o.course_title || '')}</td><td dir="ltr">${esc(o.quiz)}</td><td>${o.attempts}</td><td>${o.best}%</td><td>${o.passed ? '<span class="badge ok">ناجح</span>' : '<span class="badge warn">لم يجتز</span>'}</td></tr>`).join('')}</table>` : ''}`);
 };
 window.exportRecord = () => {
   const d = window.LAST_RECORD; if (!d) return; const t = d.trainee; const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
@@ -275,6 +276,7 @@ window.exportRecord = () => {
   add('السجل الإداري', d.events.map((e) => ({ 'التاريخ': e.at, 'الإجراء': EVT[e.action] || e.action, 'الدورة': e.course_title || '', 'من دورة': e.from_title || '', 'بواسطة': e.by_name || '', 'ملاحظة': e.note || '' })));
   add('التمارين والتقييم', d.log.map(exportRow));
   if (d.ojtir.length) add('OJTI Refresher', d.ojtir.map((o) => ({ 'الدورة': o.course_title || '', 'التمرين': o.ex, 'البنود': o.items, 'صحيح من أول محاولة': o.first_correct, 'صحيح نهائياً': o.correct })));
+  if (d.lms && d.lms.length) add('051 الاختبارات', d.lms.map((o) => ({ 'الدورة': o.course_title || '', 'الاختبار': o.quiz, 'المحاولات': o.attempts, 'أفضل نتيجة %': o.best, 'الحالة': o.passed ? 'ناجح' : 'لم يجتز' })));
   XLSX.writeFile(wb, `record-${t.emp_id}.xlsx`);
 };
 window.exportCourse = async (cid) => {
@@ -384,7 +386,7 @@ async function readPdf(f) {
 }
 const digits = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const isId = (s) => /^[A-Z]{0,3}\d{4,15}$/i.test(digits(s).replace(/\s/g, ''));
-const isCode = (s) => /^(APS|ACS|ACP|TWR|OJTI|OJTIR)-[A-Z0-9]{4}$/i.test(String(s).trim());
+const isCode = (s) => /^(APS|ACS|ACP|TWR|OJTI|OJTIR|BASIC)-[A-Z0-9]{4}$/i.test(String(s).trim());
 const isName = (s) => /[A-Za-z؀-ۿ]{2,}/.test(s) && String(s).trim().length >= 5 && !isCode(s);
 function toRecords(rows) {
   // 1) header row?
