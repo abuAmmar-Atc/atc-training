@@ -45,7 +45,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:6px}
 table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;display:block;overflow-x:auto}table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}table.t th{background:var(--sky);color:var(--navy)}
 .keys{border-left:4px solid var(--or);background:#fff8f2;border-radius:8px;padding:12px 16px;margin:24px 0 8px}.keys ul{margin:6px 0 0;padding-left:20px}
 .small{font-size:13px}
-.cta{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;direction:rtl}
+.cta{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:11px 18px;font-weight:600;min-height:44px}.btn.or{background:var(--or)}.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .q{direction:ltr;text-align:left;font-family:Inter;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
@@ -59,13 +59,15 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;displ
 .msg{background:var(--sky);color:var(--blue);border-radius:9px;padding:10px 14px;margin:8px 0}
 .welcome h2{color:var(--navy);margin:0 0 6px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
 .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.card b{display:block;color:var(--navy)}.card .en{font-family:Inter;font-size:13px;color:var(--mut)}
-.lang{display:inline-flex;background:rgba(255,255,255,.12);border-radius:9px;padding:3px}
-.lang button{background:none;border:0;color:#fff;padding:5px 11px;border-radius:7px;font-size:14px}.lang button.on{background:#fff;color:var(--navy);font-weight:600}
+.langbtn{background:#fff!important;color:var(--navy)!important;font-weight:700;border-radius:9px!important;padding:7px 14px!important;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.langbtn svg{width:16px;height:16px}
+html[dir=ltr] .side .it{text-align:left}html[dir=ltr] .keys{border-left:4px solid var(--or)}
 .lesson.ar{direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic',Inter,sans-serif;font-size:17px;line-height:1.85}
 .lesson.ar ul,.lesson.ar ol{padding-left:0;padding-right:22px}.lesson.ar .obj ul,.lesson.ar .keys ul{padding-left:0;padding-right:20px}
 .lesson.ar table.t th,.lesson.ar table.t td{text-align:right}.lesson.ar .keys{border-left:0;border-right:4px solid var(--or)}
 .lesson.ar .kick{letter-spacing:0;text-transform:none}
 .lesson .en,.q .en{unicode-bidi:isolate;direction:ltr;font-family:Inter,sans-serif}
+.q.ar{direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic',sans-serif}.q.ar p{font-weight:600}
 .q .qa{direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:500;color:#33465e;margin:-6px 0 10px}
 .q label .oa{display:block;direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic',sans-serif;color:#33465e;font-size:14.5px}
 .q label span.t{flex:1}.why .wa{display:block;direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic',sans-serif;margin-top:4px}
@@ -74,116 +76,155 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;displ
 </head>
 <body>
 <header class="top"><div class="in">
-  <div class="brand"><span class="logo">SACA</span><div><b>051 — الدروس التأسيسية</b><small>ATC-UAS Training Center · معهد المراقبة الجوية</small></div></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lang" role="group" aria-label="لغة الدروس"><button data-l="ar" onclick="setLang('ar')">عربي</button><button data-l="en" onclick="setLang('en')">English</button></span><span id="who" class="small" style="opacity:.85"></span><a href="/#/home">البوابة</a><a id="adm" href="/051/admin.html" hidden>تقارير المدرب</a></div>
+  <div class="brand"><span class="logo">SACA</span><div><b id="t-title"></b><small id="t-sub"></small></div></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="langbtn" id="langbtn" onclick="toggleLang()"></button><span id="who" class="small" style="opacity:.85"></span><a href="/#/home" id="t-portal"></a><a id="adm" href="/051/admin.html" hidden></a></div>
 </div>
-<div class="bar"><span>التقدم</span><div class="track"><div class="fill" id="fill"></div></div><span id="pct" style="font-family:Inter">0%</span></div>
+<div class="bar"><span id="t-prog"></span><div class="track"><div class="fill" id="fill"></div></div><span id="pct" style="font-family:Inter">0%</span></div>
 </header>
 <div class="wrap">
-  <nav class="side" id="side" aria-label="الوحدات والدروس"></nav>
-  <main class="main" id="main"><p>جارٍ التحميل…</p></main>
+  <nav class="side" id="side"></nav>
+  <main class="main" id="main"><p>…</p></main>
 </div>
 <script>
-let D = null, CUR = null;
+// ---------- language: one button switches the whole page (interface, lessons and questions) ----------
+const I18N = {
+  ar: { title: '051 — الدروس التأسيسية', sub: 'ATC-UAS Training Center · معهد المراقبة الجوية', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
+    soon: 'قيد الإعداد', modTest: (n) => `اختبار الوحدة ${n}`, staff: 'معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.',
+    hello: (n) => `مرحباً ${n}`, intro: (p) => `هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP). اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${p}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.`,
+    note: 'غيّر لغة الدروس في أي وقت من الزر أعلى الصفحة. الاختبارات باللغة الإنجليزية، والمصطلحات الدولية (ICAO) تبقى بالإنجليزية. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.',
+    start: 'ابدأ الدرس الأول', cont: 'تابع من حيث توقفت', allDone: 'أنهيت كل الوحدات المتاحة. أحسنت.',
+    kick: (m, mt, n, min) => `الوحدة ${m} · ${mt} · الدرس ${n} · نحو ${min} دقيقة`, obj: 'في نهاية هذا الدرس ستكون قادراً على:',
+    startQuiz: (n) => `قرأت الدرس — ابدأ الاختبار (${n} أسئلة، بالإنجليزية)`, passedIt: (b) => `✓ اجتزت هذا الاختبار (${b}%)`,
+    qKick: (f, p) => `${f ? 'اختبار الوحدة' : 'اختبار الدرس'} · درجة النجاح ${p}%`, qTitleM: (n, t) => `اختبار الوحدة ${n} — ${t}`, qTitleL: (t) => `اختبار الدرس — ${t}`,
+    qNum: (i, n) => `السؤال ${i} من ${n}`, submit: 'تسليم الإجابات', back: 'رجوع إلى الدرس', answerAll: 'أجب عن كل الأسئلة',
+    pass: 'ناجح', fail: 'لم تصل إلى درجة النجاح', of: (s, t) => `${s} من ${t}`, passHint: 'راجع الشرح تحت كل سؤال.', failHint: 'راجع الدرس ثم أعد الاختبار؛ ستظهر أسئلة مختلفة.',
+    next: 'الدرس التالي', toTest: 'إلى اختبار الوحدة', retry: 'إعادة الاختبار', home: 'الصفحة الرئيسية' },
+  en: { title: '051 — Foundation Lessons', sub: 'ATC-UAS Training Center · ATC Institute', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
+    soon: 'Coming soon', modTest: (n) => `Module ${n} test`, staff: 'Instructor preview: every lesson is open and your results do not count for any course.',
+    hello: (n) => `Welcome, ${n}`, intro: (p) => `These are the 051 foundation lessons before moving on to a specialisation (TWR · APS · ACS · ACP). Read each lesson, then answer its short quiz. The pass mark is <b>${p}%</b>, and the next lesson opens only after you pass. Each module ends with a module test.`,
+    note: 'Switch the lesson language at any time with the button at the top. Tests are in English. You can retake any quiz; every attempt is recorded for your instructor.',
+    start: 'Start the first lesson', cont: 'Continue where you left off', allDone: 'You have completed every available module. Well done.',
+    kick: (m, mt, n, min) => `Module ${m} · ${mt} · Lesson ${n} · about ${min} min`, obj: 'By the end of this lesson you will be able to:',
+    startQuiz: (n) => `I have read the lesson — start the quiz (${n} questions)`, passedIt: (b) => `✓ Quiz passed (${b}%)`,
+    qKick: (f, p) => `${f ? 'Module test' : 'Lesson quiz'} · pass mark ${p}%`, qTitleM: (n, t) => `Module ${n} test — ${t}`, qTitleL: (t) => `Lesson quiz — ${t}`,
+    qNum: (i, n) => `Question ${i} of ${n}`, submit: 'Submit answers', back: 'Back to the lesson', answerAll: 'Answer every question',
+    pass: 'Passed', fail: 'Below the pass mark', of: (s, t) => `${s} of ${t}`, passHint: 'Read the explanation under each question.', failHint: 'Review the lesson and retake the quiz; you will get different questions.',
+    next: 'Next lesson', toTest: 'Go to the module test', retry: 'Retake the quiz', home: 'Home' },
+};
 let LANG = (() => { try { return localStorage.getItem('b051-lang') || 'ar'; } catch { return 'ar'; } })();
-const T = (l) => (LANG === 'ar' && l.ar && l.ar.title ? l.ar.title : l.title);
-window.setLang = (l) => { LANG = l; try { localStorage.setItem('b051-lang', l); } catch {}
-  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
-  if (!D) return; if (CUR && /L\d+$/.test(CUR)) lesson(CUR); else if (CUR) side(); else home(); };
+const L = () => I18N[LANG];
+const AR = () => LANG === 'ar';
+const lt = (l) => (AR() && l.ar && l.ar.title ? l.ar.title : l.title);
+const mt = (m) => (AR() ? m.ar : m.title);
+function chrome() {
+  document.documentElement.lang = LANG; document.documentElement.dir = AR() ? 'rtl' : 'ltr';
+  document.title = L().title + ' | SACA';
+  $('#t-title').textContent = L().title; $('#t-sub').textContent = L().sub; $('#t-portal').textContent = L().portal; $('#adm').textContent = L().adm; $('#t-prog').textContent = L().prog;
+  $('#langbtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>${L().other}`;
+  $('#langbtn').setAttribute('aria-label', AR() ? 'Switch to English' : 'التحويل إلى العربية');
+}
+window.toggleLang = () => {
+  LANG = AR() ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {}
+  chrome(); if (!D) return;
+  if (CUR && /L\d+$/.test(CUR) && !(ACTIVE && ACTIVE.q === CUR && ACTIVE.shown)) lesson(CUR, true);
+  else if (ACTIVE && ACTIVE.shown && CUR === ACTIVE.q) renderQuiz(true);
+  else home();
+};
+
+let D = null, CUR = null, ACTIVE = null;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 async function api(path, b) {
   const r = await fetch('/api/lms' + path, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : {});
   if (r.status === 401) { location.href = '/#/login?next=/051/'; throw new Error('login'); }
-  const d = await r.json(); if (!r.ok) throw new Error(d.error || 'خطأ'); return d;
+  const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Error'); return d;
 }
 const passed = (q) => D.progress[q] && D.progress[q].passed;
-// sequence of every quiz in order: lessons, then the module test
 function sequence() { const s = []; for (const m of D.modules) { if (!m.ready) break; for (const l of m.lessons) s.push(l.id); s.push(m.id + 'F'); } return s; }
 function unlocked(q) { if (D.me.staff) return true; const s = sequence(); const i = s.indexOf(q); return i === 0 || (i > 0 && passed(s[i - 1])); }
+const go = (q) => (/F$/.test(q) ? `quiz('${q}')` : `lesson('${q}')`);
 
 function side() {
   $('#side').innerHTML = D.modules.map((m) => {
     const done = m.lessons.filter((l) => passed(l.id)).length;
     const items = m.lessons.map((l) => {
       const ok = passed(l.id), open = m.ready && unlocked(l.id);
-      return `<button class="it ${CUR === l.id ? 'on' : ''}" ${open ? '' : 'disabled'} onclick="lesson('${l.id}')"><span class="dot ${ok ? 'ok' : open ? '' : 'lock'}">${ok ? '✓' : ''}</span><span class="${LANG === 'ar' ? '' : 'en'}">${esc(l.id.replace('M', '').replace('L', '.'))} ${esc(T(l))}</span></button>`;
+      return `<button class="it ${CUR === l.id ? 'on' : ''}" ${open ? '' : 'disabled'} onclick="lesson('${l.id}')"><span class="dot ${ok ? 'ok' : open ? '' : 'lock'}">${ok ? '✓' : ''}</span><span>${esc(l.id.replace('M', '').replace('L', '.'))} ${esc(lt(l))}</span></button>`;
     }).join('');
-    const fin = m.ready ? `<button class="it ${CUR === m.id + 'F' ? 'on' : ''}" ${unlocked(m.id + 'F') ? '' : 'disabled'} onclick="quiz('${m.id}F')"><span class="dot ${passed(m.id + 'F') ? 'ok' : unlocked(m.id + 'F') ? '' : 'lock'}">${passed(m.id + 'F') ? '✓' : ''}</span><b>اختبار الوحدة ${m.id.slice(1)}</b></button>` : '';
-    return `<div class="mod"><h4>${esc(m.id.slice(1))}. ${esc(LANG === 'ar' ? m.ar : m.title)} <span>${m.ready ? `${done}/${m.lessons.length}` : '<span class="soon">قيد الإعداد</span>'}</span></h4>${items}${fin}</div>`;
+    const f = m.id + 'F';
+    const fin = m.ready ? `<button class="it ${CUR === f ? 'on' : ''}" ${unlocked(f) ? '' : 'disabled'} onclick="quiz('${f}')"><span class="dot ${passed(f) ? 'ok' : unlocked(f) ? '' : 'lock'}">${passed(f) ? '✓' : ''}</span><b>${L().modTest(m.id.slice(1))}</b></button>` : '';
+    return `<div class="mod"><h4>${esc(m.id.slice(1))}. ${esc(mt(m))} <span>${m.ready ? `${done}/${m.lessons.length}` : `<span class="soon">${L().soon}</span>`}</span></h4>${items}${fin}</div>`;
   }).join('');
   const s = sequence(); const p = s.length ? Math.round(100 * s.filter(passed).length / s.length) : 0;
   $('#fill').style.width = p + '%'; $('#pct').textContent = p + '%';
 }
 
-function home() {
-  CUR = null; side(); scrollTo(0, 0);
+window.home = () => {
+  CUR = null; ACTIVE = null; side(); scrollTo(0, 0); history.replaceState(null, '', location.pathname);
   const s = sequence(); const next = s.find((q) => !passed(q));
   $('#main').innerHTML = `<div class="welcome">
-    ${D.me.staff ? '<div class="msg">معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.</div>' : ''}
-    <h2>مرحباً ${esc(D.me.name)}</h2>
-    <p>هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP). اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${D.pass}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.</p>
-    <p class="small" style="color:var(--mut)">الدروس بالعربية والإنجليزية: اختر لغة القراءة من أعلى الصفحة، والأسئلة تظهر باللغتين معاً. المصطلحات الدولية (ICAO) تبقى بالإنجليزية. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.</p>
-    ${next ? `<button class="btn or" onclick="${/F$/.test(next) ? `quiz('${next}')` : `lesson('${next}')`}">${s.indexOf(next) === 0 ? 'ابدأ الدرس الأول' : 'تابع من حيث توقفت'}</button>` : '<div class="msg">أنهيت كل الوحدات المتاحة. أحسنت.</div>'}
+    ${D.me.staff ? `<div class="msg">${L().staff}</div>` : ''}
+    <h2>${esc(L().hello(D.me.name))}</h2><p>${L().intro(D.pass)}</p><p class="small" style="color:var(--mut)">${L().note}</p>
+    ${next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
     <div class="grid">${D.modules.map((m) => { const n = m.lessons.length + 1; const d = m.ready ? m.lessons.filter((l) => passed(l.id)).length + (passed(m.id + 'F') ? 1 : 0) : 0;
-      return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(m.ar)}</b><span class="en">${esc(m.title)}</span>${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : '<div><span class="soon">قيد الإعداد</span></div>'}</div>`; }).join('')}</div></div>`;
-}
-
-function findLesson(id) { for (const m of D.modules) for (const l of m.lessons) if (l.id === id) return { m, l }; }
-window.lesson = (id) => {
-  const { m, l } = findLesson(id); CUR = id; side(); scrollTo(0, 0); history.replaceState(null, '', '#' + id);
-  const A = LANG === 'ar' && l.ar && l.ar.body; const n = id.split('L')[1];
-  $('#main').innerHTML = `<article class="lesson ${A ? 'ar' : ''}" lang="${A ? 'ar' : 'en'}">
-    <div class="kick">${A ? `الوحدة ${m.id.slice(1)} · ${esc(m.ar)} · الدرس ${n} · نحو ${l.min} دقيقة` : `Module ${m.id.slice(1)} · ${esc(m.title)} · Lesson ${n} · about ${l.min} min`}</div>
-    <h2>${esc(A ? l.ar.title : l.title)}</h2>${A ? `<div class="small en" style="color:var(--mut);margin-top:-4px">${esc(l.title)}</div>` : `<div class="small" dir="rtl" style="color:var(--mut);margin-top:-4px;text-align:left">${esc(l.ar.title || '')}</div>`}
-    <div class="obj"><b>${A ? 'في نهاية هذا الدرس ستكون قادراً على:' : 'By the end of this lesson you will be able to:'}</b><ul>${(A ? l.ar.objectives : l.objectives).map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>
-    ${A ? l.ar.body : l.body}</article>
-    <div class="cta"><button class="btn or" onclick="quiz('${id}')">قرأت الدرس — ابدأ الاختبار (${l.quizN} أسئلة)</button>
-    <button class="btn ghost" onclick="setLang('${A ? 'en' : 'ar'}')">${A ? 'Read in English' : 'اقرأ بالعربية'}</button>
-    ${passed(id) ? `<span class="small" style="color:var(--ok)">✓ اجتزت هذا الاختبار (${D.progress[id].best}%)</span>` : ''}</div>`;
+      return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(mt(m))}</b><span class="${AR() ? 'en' : ''}" style="font-size:13px;color:var(--mut)">${esc(AR() ? m.title : m.ar)}</span>${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : `<div><span class="soon">${L().soon}</span></div>`}</div>`; }).join('')}</div></div>`;
 };
 
-let ACTIVE = null;
+function findLesson(id) { for (const m of D.modules) for (const l of m.lessons) if (l.id === id) return { m, l }; }
+window.lesson = (id, keepScroll) => {
+  const { m, l } = findLesson(id); CUR = id; ACTIVE = null; side(); if (!keepScroll) scrollTo(0, 0); history.replaceState(null, '', '#' + id);
+  const A = AR() && l.ar && l.ar.body; const n = id.split('L')[1];
+  $('#main').innerHTML = `<article class="lesson ${A ? 'ar' : ''}" lang="${A ? 'ar' : 'en'}">
+    <div class="kick">${esc(L().kick(m.id.slice(1), mt(m), n, l.min))}</div>
+    <h2>${esc(A ? l.ar.title : l.title)}</h2>
+    <div class="obj"><b>${L().obj}</b><ul>${(A ? l.ar.objectives : l.objectives).map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>
+    ${A ? l.ar.body : l.body}</article>
+    <div class="cta"><button class="btn or" onclick="quiz('${id}')">${L().startQuiz(l.quizN)}</button>
+    ${passed(id) ? `<span class="small" style="color:var(--ok)">${L().passedIt(D.progress[id].best)}</span>` : ''}</div>`;
+};
+
 window.quiz = (q) => {
   if (!unlocked(q)) return;
   CUR = q; side(); scrollTo(0, 0); history.replaceState(null, '', '#' + q);
-  let pool, n, title;
-  if (/F$/.test(q)) { const m = D.modules.find((x) => x.id === q.slice(0, -1)); pool = m.lessons.flatMap((l) => l.bank); n = m.finalN; title = `Module ${m.id.slice(1)} test — ${m.title}`; }
-  else { const { l } = findLesson(q); pool = l.bank; n = l.quizN; title = `Lesson quiz — ${l.title}`; }
-  const titleAr = /F$/.test(q) ? `اختبار الوحدة ${q.slice(1, -1)}` : `اختبار الدرس — ${findLesson(q).l.ar.title}`;
-  ACTIVE = { q, items: shuffle(pool).slice(0, n).map((x) => ({ ...x, order: shuffle(x.o.map((t, i) => i)) })) };
-  $('#main').innerHTML = `<div class="lesson"><div class="kick">${/F$/.test(q) ? 'Module test' : 'Quiz'} · pass mark ${D.pass}%</div><h2>${esc(title)}</h2><div dir="rtl" style="text-align:left;color:var(--mut);font-family:'IBM Plex Sans Arabic'">${esc(titleAr)}</div></div>
-    <form id="qf">${ACTIVE.items.map((x, i) => `<div class="q" data-k="${esc(x.key)}"><div class="n">Question ${i + 1} of ${n}</div><p>${esc(x.q)}</p>${x.qa ? `<div class="qa">${esc(x.qa)}</div>` : ''}
-      ${x.order.map((oi) => `<label data-i="${oi}"><input type="radio" name="${esc(x.key)}" value="${oi}" required><span class="t">${esc(x.o[oi])}${x.oa && x.oa[oi] && x.oa[oi] !== x.o[oi] ? `<span class="oa">${esc(x.oa[oi])}</span>` : ''}</span></label>`).join('')}</div>`).join('')}
-    <div class="cta"><button class="btn or" id="sub">تسليم الإجابات</button>${/F$/.test(q) ? '' : `<button type="button" class="btn ghost" onclick="lesson('${q}')">رجوع إلى الدرس</button>`}<span id="qm" class="small"></span></div></form>`;
-  $('#qf').onsubmit = submit;
+  let pool, n;
+  if (/F$/.test(q)) { const m = D.modules.find((x) => x.id === q.slice(0, -1)); pool = m.lessons.flatMap((l) => l.bank); n = m.finalN; }
+  else { const { l } = findLesson(q); pool = l.bank; n = l.quizN; }
+  ACTIVE = { q, n, shown: true, picks: {}, result: null, items: shuffle(pool).slice(0, n).map((x) => ({ ...x, order: shuffle(x.o.map((t, i) => i)) })) };
+  renderQuiz();
 };
+// draws the quiz in the current language; keeps the same questions, order, picks and result
+function renderQuiz(keepScroll) {
+  const q = ACTIVE.q, F = /F$/.test(q), A = false, r = ACTIVE.result, E = I18N.en; // tests are always in English
+  const title = F ? E.qTitleM(q.slice(1, -1), D.modules.find((x) => x.id === q.slice(0, -1)).title) : E.qTitleL(findLesson(q).l.title);
+  const Q = (x) => (A && x.qa ? x.qa : x.q), O = (x, i) => (A && x.oa && x.oa[i] ? x.oa[i] : x.o[i]);
+  const rev = r ? Object.fromEntries(r.review.map((v) => [v.key, v])) : {};
+  $('#main').innerHTML = `<div class="lesson ${A ? 'ar' : ''}"><div class="kick">${esc(E.qKick(F, D.pass))}</div><h2>${esc(title)}</h2></div>
+    <form id="qf">${r ? `<div class="result ${r.passed ? 'pass' : 'fail'}"><span class="big">${r.pct}%</span><div><b>${r.passed ? L().pass : L().fail}</b> — ${L().of(r.score, r.total)}<br><span class="small">${r.passed ? L().passHint : L().failHint}</span></div></div>` : ''}
+    ${ACTIVE.items.map((x, i) => { const v = rev[x.key];
+      return `<div class="q ${A ? 'ar' : ''}" data-k="${esc(x.key)}"><div class="n">${E.qNum(i + 1, ACTIVE.n)}</div><p>${esc(Q(x))}</p>
+      ${x.order.map((oi) => `<label data-i="${oi}" class="${v ? (oi === v.a ? 'right' : !v.ok && oi === v.pick ? 'wrong' : '') : ''}"><input type="radio" name="${esc(x.key)}" value="${oi}" ${ACTIVE.picks[x.key] === oi ? 'checked' : ''} ${v ? 'disabled' : ''}><span class="t">${esc(O(x, oi))}</span></label>`).join('')}
+      ${v ? `<div class="why">${v.ok ? '✓ ' : '✗ '}${esc(A && v.whyAr ? v.whyAr : v.why)}</div>` : ''}</div>`; }).join('')}
+    <div class="cta">${r ? afterButtons() : `<button class="btn or" id="sub">${L().submit}</button>${F ? '' : `<button type="button" class="btn ghost" onclick="lesson('${q}')">${L().back}</button>`}<span id="qm" class="small"></span>`}</div></form>`;
+  $('#qf').onchange = (e) => { if (e.target.name) ACTIVE.picks[e.target.name] = +e.target.value; };
+  $('#qf').onsubmit = submit;
+}
+function afterButtons() {
+  const q = ACTIVE.q, r = ACTIVE.result; const s = sequence(); const next = s[s.indexOf(q) + 1];
+  const nextBtn = r.passed && next ? `<button type="button" class="btn or" onclick="${go(next)}">${/F$/.test(next) ? L().toTest : L().next}</button>` : '';
+  return `${nextBtn}<button type="button" class="btn ghost" onclick="quiz('${q}')">${L().retry}</button>${/F$/.test(q) ? '' : `<button type="button" class="btn ghost" onclick="lesson('${q}')">${L().back}</button>`}<button type="button" class="btn ghost" onclick="home()">${L().home}</button>`;
+}
 async function submit(e) {
-  e.preventDefault(); const answers = {};
-  for (const x of ACTIVE.items) { const c = document.querySelector(`input[name="${CSS.escape(x.key)}"]:checked`); if (!c) { $('#qm').textContent = 'أجب عن كل الأسئلة'; return; } answers[x.key] = +c.value; }
+  e.preventDefault();
+  if (ACTIVE.items.some((x) => ACTIVE.picks[x.key] === undefined)) { $('#qm').textContent = L().answerAll; return; }
   $('#sub').disabled = true;
-  let r; try { r = await api('/attempt', { quiz: ACTIVE.q, answers }); } catch (x) { $('#qm').textContent = x.message; $('#sub').disabled = false; return; }
-  D.progress = r.progress; side();
-  for (const v of r.review) {
-    const box = document.querySelector(`.q[data-k="${CSS.escape(v.key)}"]`);
-    box.querySelectorAll('input').forEach((i) => (i.disabled = true));
-    box.querySelector(`label[data-i="${v.a}"]`).classList.add('right');
-    if (!v.ok) box.querySelector(`label[data-i="${v.pick}"]`).classList.add('wrong');
-    box.insertAdjacentHTML('beforeend', `<div class="why">${v.ok ? '✓ ' : '✗ '}${esc(v.why)}${v.whyAr ? `<span class="wa">${esc(v.whyAr)}</span>` : ''}</div>`);
-  }
-  const s = sequence(); const next = s[s.indexOf(ACTIVE.q) + 1];
-  const nextBtn = r.passed && next && D.modules.some((m) => m.ready && (m.id + 'F' === next || m.lessons.some((l) => l.id === next)))
-    ? `<button class="btn or" onclick="${/F$/.test(next) ? `quiz('${next}')` : `lesson('${next}')`}">${/F$/.test(next) ? 'إلى اختبار الوحدة' : 'الدرس التالي'}</button>` : '';
-  $('#qf').insertAdjacentHTML('afterbegin', `<div class="result ${r.passed ? 'pass' : 'fail'}"><span class="big">${r.pct}%</span>
-    <div><b>${r.passed ? 'ناجح' : 'لم تصل إلى درجة النجاح'}</b> — ${r.score} من ${r.total}<br><span class="small">${r.passed ? 'راجع الشرح تحت كل سؤال.' : 'راجع الدرس ثم أعد الاختبار؛ ستظهر أسئلة مختلفة.'}</span></div></div>`);
-  $('.cta').innerHTML = `${nextBtn}<button type="button" class="btn ghost" onclick="quiz('${ACTIVE.q}')">إعادة الاختبار</button>${/F$/.test(ACTIVE.q) ? '' : `<button type="button" class="btn ghost" onclick="lesson('${ACTIVE.q}')">رجوع إلى الدرس</button>`}<button type="button" class="btn ghost" onclick="home()">الصفحة الرئيسية</button>`;
-  scrollTo({ top: 0, behavior: 'smooth' });
+  try { ACTIVE.result = await api('/attempt', { quiz: ACTIVE.q, answers: ACTIVE.picks }); } catch (x) { $('#qm').textContent = x.message; $('#sub').disabled = false; return; }
+  D.progress = ACTIVE.result.progress; side(); renderQuiz(); scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 (async () => {
+  chrome();
   try { D = await api('/course'); } catch (x) { if (x.message !== 'login') $('#main').innerHTML = `<div class="msg">${esc(x.message)}</div>`; return; }
-  setLang(LANG);
   $('#who').textContent = `${D.me.name} · ${D.course.title}`; $('#adm').hidden = !D.me.staff;
   const h = location.hash.slice(1);
   if (/^M\d+L\d+$/.test(h) && findLesson(h) && unlocked(h) && findLesson(h).m.ready) lesson(h);
