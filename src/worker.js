@@ -1,6 +1,6 @@
 // SACA ATC Training Portal — Cloudflare Worker (API + protected course pages)
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
-import { lms, lmsSummary } from './b051.js';
+import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
 
 const TYPES = {
   APS:   { path: 'aps',            label: 'APS — مراقبة الاقتراب رادار' },
@@ -10,6 +10,7 @@ const TYPES = {
   OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
   BASIC: { path: '051',            label: '051 — الدروس التأسيسية' },
+  APP:   { path: '053',            label: '053 — مراقبة الاقتراب الإجرائية (نظري)' },
 };
 const SESSION_HOURS = 12;
 const PW_ITER = 60000;       // permanent passwords
@@ -93,7 +94,10 @@ async function userCourses(env, uid) {
   const { results } = await env.DB.prepare(
     `SELECT c.id,c.type,c.title,c.start_date,c.end_date,e.status FROM enrollments e JOIN courses c ON c.id=e.course_id
      WHERE e.user_id=? AND c.archived=0 AND e.status IN ('pending','approved') ORDER BY c.id DESC`).bind(uid).all();
-  return results.map((c) => ({ ...c, path: '/' + TYPES[c.type].path + '/', label: TYPES[c.type].label }));
+  return results.map((c) => {
+    const th = THEORY_OF[c.type]; const path = '/' + TYPES[c.type].path + '/';
+    return { ...c, path, label: TYPES[c.type].label, theory: th && `/${th}/` !== path ? `/${th}/` : '' };
+  });
 }
 async function canAccess(env, u, type) {
   if (isStaff(u)) return true;
@@ -125,6 +129,19 @@ async function handle(req, env) {
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
   }
   const seg = p.split('/')[1];
+  // theory lesson pages /051/ … /055/: one page file serves every programme
+  if (PROGRAMS[seg]) {
+    const u = await currentUser(req, env);
+    if (!u) return Response.redirect(`${url.origin}/#/login?next=${encodeURIComponent(p)}`, 302);
+    let ok = false; for (const t of PROGRAMS[seg].types) if (!ok && (await canAccess(env, u, t))) ok = true;
+    if (!ok) return Response.redirect(`${url.origin}/#/home`, 302);
+    const rest = p.split('/').slice(2).join('/');
+    if (/^admin(\.html)?$/.test(rest) && !isStaff(u)) return Response.redirect(`${url.origin}/${seg}/`, 302);
+    if (p === `/${seg}`) return Response.redirect(`${url.origin}/${seg}/`, 302);
+    const res = await env.ASSETS.fetch(new Request(new URL(`/lms/${/^admin/.test(rest) ? 'admin' : ''}`, url), req));
+    const h = new Headers(res.headers); h.set('cache-control', 'private, no-store');
+    return new Response(res.body, { status: res.status, headers: h });
+  }
   const type = Object.keys(TYPES).find((t) => TYPES[t].path === seg);
   if (type) {
     const u = await currentUser(req, env);
@@ -293,11 +310,8 @@ async function api(req, env, url) {
   // ----- OJTI Refresher exercises (answers per trainee and course) -----
   if (p.startsWith('/ojtir/')) return ojtir(req, env, url, p.slice(6), u);
 
-  // ----- 051 foundation: lessons and in-page tests -----
-  if (p.startsWith('/lms/')) {
-    if (!(await canAccess(env, u, 'BASIC'))) return err('لست مسجلاً في دورة 051 مفتوحة.', 403);
-    return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope });
-  }
+  // ----- theory lessons and in-page tests (051–055) -----
+  if (p.startsWith('/lms/')) return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess });
 
   // ----- staff (chief instructor + instructors) -----
   if (!p.startsWith('/admin/')) return err('غير موجود', 404);

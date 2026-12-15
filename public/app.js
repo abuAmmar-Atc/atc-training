@@ -1,3 +1,5 @@
+// theory lesson programme of each course type (pages /051/ … /055/)
+const LMS_OF = { BASIC: '051', TWR: '052', APP: '053', APS: '054', ACS: '054', ACP: '055' };
 // SACA ATC Training Portal — front end (no build step)
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -139,7 +141,7 @@ function viewHome() {
     return;
   }
   const cards = COURSES.map((c) => `<div class="course"><span class="type">${esc(c.label)}</span><b>${esc(c.title)}</b>
-    ${c.status === 'approved' ? `<a class="btn" href="${c.path}">فتح الصفحة</a>` : '<span class="badge warn">بانتظار اعتماد المدرب</span>'}</div>`).join('');
+    ${c.status === 'approved' ? `<a class="btn" href="${c.path}">فتح الصفحة</a>${c.theory ? ` <a class="btn ghost" href="${c.theory}">الدروس النظرية ${esc(c.theory.slice(1, 4))}</a>` : ''}` : '<span class="badge warn">بانتظار اعتماد المدرب</span>'}</div>`).join('');
   const instr = isStaff() ? `<div class="card"><h2>صفحات التدريب</h2><div class="grid">${Object.values(TYPES).map((t) =>
     `<div class="course"><b>${esc(t.label)}</b><a class="btn" href="/${t.path}/">فتح</a></div>`).join('')}</div></div>` : '';
   $app.innerHTML = `${instr}<div class="card"><h2>دوراتي</h2>${cards ? `<div class="grid">${cards}</div>` : '<p class="muted">لا توجد دورات بعد.</p>'}</div>
@@ -170,7 +172,7 @@ const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
 function viewHomePages() {
   pane().innerHTML = `<div class="grid">${Object.entries(TYPES).map(([k, t]) => `<div class="course"><b>${esc(t.label)}</b><a class="btn" href="/${t.path}/">فتح</a>
-    ${k === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : ''}${k === 'BASIC' ? '<a class="btn ghost" href="/051/admin.html">تقارير الدروس والاختبارات</a>' : ''}</div>`).join('')}</div>`;
+    ${k === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : ''}${LMS_OF[k] ? `<a class="btn ghost" href="/${LMS_OF[k]}/admin">تقارير الدروس ${LMS_OF[k]}</a>` : ''}</div>`).join('')}</div>`;
 }
 
 function tabRequests() {
@@ -204,7 +206,7 @@ function tabCourses() {
     <div class="small">المدربون: ${c.instructors ? esc(c.instructors) : '<span class="badge warn">لم يُعيَّن</span>'}</div>
     <div class="small">${c.members} متدرب ${c.pending ? `· <span class="badge warn">${c.pending} بانتظار</span>` : ''}
       · التسجيل ${c.reg_open ? '<span class="badge ok">مفتوح</span>' : '<span class="badge bad">مغلق</span>'} ${c.archived ? '<span class="badge">مؤرشفة</span>' : ''}</div>
-    <div class="actions"><button class="btn small" onclick="members(${c.id})">المتدربون</button>${OV.perms.chief ? `<button class="btn small ghost" onclick="assignInstr(${c.id})">تعيين المدربين</button>` : ''}${c.type === 'OJTIR' ? '<a class="btn small ghost" href="/ojti-refresher/admin">تقرير التمارين</a>' : ''}${c.type === 'BASIC' ? `<a class="btn small ghost" href="/051/admin.html?course=${c.id}">تقرير الدروس والاختبارات</a>` : ''}
+    <div class="actions"><button class="btn small" onclick="members(${c.id})">المتدربون</button>${OV.perms.chief ? `<button class="btn small ghost" onclick="assignInstr(${c.id})">تعيين المدربين</button>` : ''}${c.type === 'OJTIR' ? '<a class="btn small ghost" href="/ojti-refresher/admin">تقرير التمارين</a>' : ''}${LMS_OF[c.type] ? `<a class="btn small ghost" href="/${LMS_OF[c.type]}/admin?course=${c.id}">تقرير الدروس ${LMS_OF[c.type]}</a>` : ''}
     <button class="btn small ghost" onclick="patchCourse(${c.id},{reg_open:${c.reg_open ? 0 : 1}})">${c.reg_open ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button>
     <button class="btn small ghost" onclick="if(confirm('إنشاء رمز جديد؟ الرمز القديم يتوقف.'))patchCourse(${c.id},{new_code:1})">رمز جديد</button>
     <button class="btn small ghost" onclick="patchCourse(${c.id},{archived:${c.archived ? 0 : 1}})">${c.archived ? 'استعادة' : 'أرشفة'}</button></div></div>`).join('');
@@ -386,7 +388,7 @@ async function readPdf(f) {
 }
 const digits = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const isId = (s) => /^[A-Z]{0,3}\d{4,15}$/i.test(digits(s).replace(/\s/g, ''));
-const isCode = (s) => /^(APS|ACS|ACP|TWR|OJTI|OJTIR|BASIC)-[A-Z0-9]{4}$/i.test(String(s).trim());
+const isCode = (s) => /^(APS|ACS|ACP|TWR|OJTI|OJTIR|BASIC|APP)-[A-Z0-9]{4}$/i.test(String(s).trim());
 const isName = (s) => /[A-Za-z؀-ۿ]{2,}/.test(s) && String(s).trim().length >= 5 && !isCode(s);
 function toRecords(rows) {
   // 1) header row?
