@@ -893,3 +893,5 @@ ${key(['Slip = wrong action; lapse = forgotten step; mistake = wrong plan; viola
 // shared with the Arabic edition (b051-ar.js)
 export const FIG = { F_ICAO, F_AIRSPACE, F_ROW, F_SEMI, F_PHASES, F_STRIP, F_VERT, F_WAKE, F_ISA, F_ALT, F_CB, F_MICRO, F_METAR, F_GLOBE, F_VAR, F_VOR, F_ILS, F_PBN, F_FORCES, F_AXES, F_APPCAT, F_PITOT, F_IPM, F_YD, F_CHEESE };
 export { fig as figure, key as keyBox };
+// drawing kit for the other programmes (052–055)
+export const KIT = { NAVY, BLUE, SKY, OR, GR, OK, svg, fig, box, arrow, defs, plane, key };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>051 — تقارير الدروس والاختبارات</title>
+<title>تقارير الدروس والاختبارات</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="/style.css">
@@ -16,8 +16,8 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><span class="logo">SACA</span><div><b>051 — تقارير الدروس والاختبارات</b><small>ATC-UAS Training Center</small></div></div>
-<nav><a href="/051/">صفحة الدروس</a><a href="/#/admin?tab=courses">لوحة المدرب</a></nav></header>
+<header class="top"><div class="brand"><span class="logo">SACA</span><div><b id="hd">تقارير الدروس والاختبارات</b><small>ATC-UAS Training Center</small></div></div>
+<nav><a href="./">صفحة الدروس</a><a href="/#/admin?tab=courses">لوحة المدرب</a></nav></header>
 <main id="app" style="max-width:1300px;margin:0 auto;padding:16px">
   <div class="card"><div class="row" style="align-items:end"><div><label>الدورة</label><select id="c"></select></div>
   <div style="flex:0"><button class="btn" id="x">تنزيل Excel</button></div></div>
@@ -28,12 +28,14 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-async function get(p) { const r = await fetch('/api/lms/admin' + p); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'خطأ'); return d; }
+const PROG = (/^\/(05\d)\//.exec(location.pathname) || [0, '051'])[1];
+async function get(p) { const r = await fetch(`/api/lms/${PROG}/admin` + p); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'خطأ'); return d; }
 let META, REP, COLS;
 async function load() {
   const id = $('#c').value; if (!id) return;
   REP = await get('/report/' + id);
-  COLS = META.modules.filter((m) => m.ready).flatMap((m) => [...m.lessons.map((l) => ({ q: l.id, t: l.id.replace('M', '').replace('L', '.'), m: 0 })), { q: m.id + 'F', t: 'اختبار ' + m.id.slice(1), m: 1 }]);
+  const course = META.courses.find((x) => String(x.id) === id);
+  COLS = course.modules.filter((m) => m.ready).flatMap((m) => [...m.lessons.map((l) => ({ q: l.id, t: l.id.replace('M', '').replace('L', '.'), m: 0 })), { q: m.id + 'F', t: 'اختبار ' + m.id.slice(1), m: 1 }]);
   const cell = (uid, q) => REP.results.find((r) => r.user_id === uid && r.quiz === q);
   if (!REP.trainees.length) { $('#out').innerHTML = '<p class="muted">لا يوجد متدربون معتمدون في هذه الدورة.</p>'; return; }
   $('#out').innerHTML = `<table class="mx"><tr><th>المتدرب</th><th>الرقم</th>${COLS.map((c) => `<th class="en">${esc(c.t)}</th>${c.m ? '<th>أول محاولة</th>' : ''}`).join('')}<th>المنجز</th></tr>
@@ -46,12 +48,12 @@ $('#x').onclick = () => {
     for (const col of COLS) { const r = REP.results.find((x) => x.user_id === t.id && x.quiz === col.q); o[col.q + ' أفضل %'] = r ? r.best : ''; o[col.q + ' محاولات'] = r ? r.attempts : 0; o[col.q + ' الحالة'] = r ? (r.passed ? 'ناجح' : 'لم يجتز') : ''; if (col.m) o[col.q + ' أول محاولة %'] = r ? r.first : ''; }
     return o; });
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ '—': '' }]), '051');
-  XLSX.writeFile(wb, `051-${(c && c.title || 'course').replace(/[^\w؀-ۿ -]/g, '')}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ '—': '' }]), PROG);
+  XLSX.writeFile(wb, `${PROG}-${(c && c.title || 'course').replace(/[^\w؀-ۿ -]/g, '')}.xlsx`);
 };
 (async () => {
-  try { META = await get('/courses'); } catch (x) { $('#out').innerHTML = `<p class="msg err">${esc(x.message)}</p>`; return; }
-  if (!META.courses.length) { $('#out').innerHTML = '<p class="muted">لا توجد دورات 051 في نطاقك. أنشئ دورة من النوع «051» من لوحة المدرب.</p>'; return; }
+  try { META = await get('/courses'); $('#hd').textContent = `${PROG} — ${META.program.ar} — تقارير الدروس والاختبارات`; } catch (x) { $('#out').innerHTML = `<p class="msg err">${esc(x.message)}</p>`; return; }
+  if (!META.courses.length) { $('#out').innerHTML = '<p class="muted">لا توجد في نطاقك دورات مرتبطة بهذه الدروس.</p>'; return; }
   const want = new URLSearchParams(location.search).get('course');
   $('#c').innerHTML = META.courses.map((c) => `<option value="${c.id}" ${String(c.id) === want ? 'selected' : ''}>${esc(c.title)}${c.archived ? ' (مؤرشفة)' : ''} — ${c.trainees} متدرب</option>`).join('');
   $('#c').onchange = load; load();

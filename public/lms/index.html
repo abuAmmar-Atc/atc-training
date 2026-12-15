@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>051 — الدروس التأسيسية | SACA</title>
+<title>SACA — الدروس النظرية</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
@@ -77,7 +77,7 @@ html[dir=ltr] .side .it{text-align:left}html[dir=ltr] .keys{border-left:4px soli
 <body>
 <header class="top"><div class="in">
   <div class="brand"><span class="logo">SACA</span><div><b id="t-title"></b><small id="t-sub"></small></div></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="langbtn" id="langbtn" onclick="toggleLang()"></button><span id="who" class="small" style="opacity:.85"></span><a href="/#/home" id="t-portal"></a><a id="adm" href="/051/admin.html" hidden></a></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="langbtn" id="langbtn" onclick="toggleLang()"></button><span id="who" class="small" style="opacity:.85"></span><a href="/#/home" id="t-portal"></a><a id="adm" href="admin" hidden></a></div>
 </div>
 <div class="bar"><span id="t-prog"></span><div class="track"><div class="fill" id="fill"></div></div><span id="pct" style="font-family:Inter">0%</span></div>
 </header>
@@ -88,22 +88,22 @@ html[dir=ltr] .side .it{text-align:left}html[dir=ltr] .keys{border-left:4px soli
 <script>
 // ---------- language: one button switches the whole page (interface, lessons and questions) ----------
 const I18N = {
-  ar: { title: '051 — الدروس التأسيسية', sub: 'ATC-UAS Training Center', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
+  ar: { title: () => `${PROG} — ${PT.ar}`, sub: 'ATC-UAS Training Center', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
     soon: 'قيد الإعداد', modTest: (n) => `اختبار الوحدة ${n}`, staff: 'معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.',
-    hello: (n) => `مرحباً ${n}`, intro: (p) => `هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP). اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${p}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.`,
+    hello: (n) => `مرحباً ${n}`, intro: (p) => `${PROG === '051' ? 'هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP).' : `هذه الدروس النظرية لبرنامج ${PROG}: ${PT.ar}.`} اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${p}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.`,
     note: 'غيّر لغة الدروس في أي وقت من الزر أعلى الصفحة. الاختبارات باللغة الإنجليزية، والمصطلحات الدولية (ICAO) تبقى بالإنجليزية. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.',
-    start: 'ابدأ الدرس الأول', cont: 'تابع من حيث توقفت', allDone: 'أنهيت كل الوحدات المتاحة. أحسنت.',
+    start: 'ابدأ الدرس الأول', cont: 'تابع من حيث توقفت', allDone: 'أنهيت كل الوحدات المتاحة. أحسنت.', notYet: 'دروس هذا البرنامج قيد الإعداد، وستظهر هنا عند اكتمالها.',
     kick: (m, mt, n, min) => `الوحدة ${m} · ${mt} · الدرس ${n} · نحو ${min} دقيقة`, obj: 'في نهاية هذا الدرس ستكون قادراً على:',
     startQuiz: (n) => `قرأت الدرس — ابدأ الاختبار (${n} أسئلة، بالإنجليزية)`, passedIt: (b) => `✓ اجتزت هذا الاختبار (${b}%)`,
     qKick: (f, p) => `${f ? 'اختبار الوحدة' : 'اختبار الدرس'} · درجة النجاح ${p}%`, qTitleM: (n, t) => `اختبار الوحدة ${n} — ${t}`, qTitleL: (t) => `اختبار الدرس — ${t}`,
     qNum: (i, n) => `السؤال ${i} من ${n}`, submit: 'تسليم الإجابات', back: 'رجوع إلى الدرس', answerAll: 'أجب عن كل الأسئلة',
     pass: 'ناجح', fail: 'لم تصل إلى درجة النجاح', of: (s, t) => `${s} من ${t}`, passHint: 'راجع الشرح تحت كل سؤال.', failHint: 'راجع الدرس ثم أعد الاختبار؛ ستظهر أسئلة مختلفة.',
     next: 'الدرس التالي', toTest: 'إلى اختبار الوحدة', retry: 'إعادة الاختبار', home: 'الصفحة الرئيسية' },
-  en: { title: '051 — Foundation Lessons', sub: 'ATC-UAS Training Center', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
+  en: { title: () => `${PROG} — ${PT.en}`, sub: 'ATC-UAS Training Center', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
     soon: 'Coming soon', modTest: (n) => `Module ${n} test`, staff: 'Instructor preview: every lesson is open and your results do not count for any course.',
-    hello: (n) => `Welcome, ${n}`, intro: (p) => `These are the 051 foundation lessons before moving on to a specialisation (TWR · APS · ACS · ACP). Read each lesson, then answer its short quiz. The pass mark is <b>${p}%</b>, and the next lesson opens only after you pass. Each module ends with a module test.`,
+    hello: (n) => `Welcome, ${n}`, intro: (p) => `${PROG === '051' ? 'These are the 051 foundation lessons before moving on to a specialisation (TWR · APS · ACS · ACP).' : `These are the theory lessons of programme ${PROG}: ${PT.en}.`} Read each lesson, then answer its short quiz. The pass mark is <b>${p}%</b>, and the next lesson opens only after you pass. Each module ends with a module test.`,
     note: 'Switch the lesson language at any time with the button at the top. Tests are in English. You can retake any quiz; every attempt is recorded for your instructor.',
-    start: 'Start the first lesson', cont: 'Continue where you left off', allDone: 'You have completed every available module. Well done.',
+    start: 'Start the first lesson', cont: 'Continue where you left off', allDone: 'You have completed every available module. Well done.', notYet: 'The lessons of this programme are being prepared and will appear here when ready.',
     kick: (m, mt, n, min) => `Module ${m} · ${mt} · Lesson ${n} · about ${min} min`, obj: 'By the end of this lesson you will be able to:',
     startQuiz: (n) => `I have read the lesson — start the quiz (${n} questions)`, passedIt: (b) => `✓ Quiz passed (${b}%)`,
     qKick: (f, p) => `${f ? 'Module test' : 'Lesson quiz'} · pass mark ${p}%`, qTitleM: (n, t) => `Module ${n} test — ${t}`, qTitleL: (t) => `Lesson quiz — ${t}`,
@@ -111,6 +111,9 @@ const I18N = {
     pass: 'Passed', fail: 'Below the pass mark', of: (s, t) => `${s} of ${t}`, passHint: 'Read the explanation under each question.', failHint: 'Review the lesson and retake the quiz; you will get different questions.',
     next: 'Next lesson', toTest: 'Go to the module test', retry: 'Retake the quiz', home: 'Home' },
 };
+const PROG = (/^\/(05\d)\//.exec(location.pathname) || [0, '051'])[1];
+const PT = { ar: { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار — نظري', '053': 'مراقبة الاقتراب الإجرائية — نظري', '054': 'المراقبة بالرادار APS / ACS — نظري', '055': 'مراقبة المنطقة الإجرائية — نظري' }[PROG],
+  en: { '051': 'Foundation lessons', '052': 'Aerodrome Control (theory)', '053': 'Approach Control Procedural (theory)', '054': 'Surveillance Control APS / ACS (theory)', '055': 'Area Control Procedural (theory)' }[PROG] };
 let LANG = (() => { try { return localStorage.getItem('b051-lang') || 'ar'; } catch { return 'ar'; } })();
 const L = () => I18N[LANG];
 const AR = () => LANG === 'ar';
@@ -118,8 +121,8 @@ const lt = (l) => (AR() && l.ar && l.ar.title ? l.ar.title : l.title);
 const mt = (m) => (AR() ? m.ar : m.title);
 function chrome() {
   document.documentElement.lang = LANG; document.documentElement.dir = AR() ? 'rtl' : 'ltr';
-  document.title = L().title + ' | SACA';
-  $('#t-title').textContent = L().title; $('#t-sub').textContent = L().sub; $('#t-portal').textContent = L().portal; $('#adm').textContent = L().adm; $('#t-prog').textContent = L().prog;
+  document.title = L().title() + ' | SACA';
+  $('#t-title').textContent = L().title(); $('#t-sub').textContent = L().sub; $('#t-portal').textContent = L().portal; $('#adm').textContent = L().adm; $('#t-prog').textContent = L().prog;
   $('#langbtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>${L().other}`;
   $('#langbtn').setAttribute('aria-label', AR() ? 'Switch to English' : 'التحويل إلى العربية');
 }
@@ -136,8 +139,8 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 async function api(path, b) {
-  const r = await fetch('/api/lms' + path, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : {});
-  if (r.status === 401) { location.href = '/#/login?next=/051/'; throw new Error('login'); }
+  const r = await fetch(`/api/lms/${PROG}` + path, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : {});
+  if (r.status === 401) { location.href = `/#/login?next=/${PROG}/`; throw new Error('login'); }
   const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Error'); return d;
 }
 const passed = (q) => D.progress[q] && D.progress[q].passed;
@@ -166,7 +169,7 @@ window.home = () => {
   $('#main').innerHTML = `<div class="welcome">
     ${D.me.staff ? `<div class="msg">${L().staff}</div>` : ''}
     <h2>${esc(L().hello(D.me.name))}</h2><p>${L().intro(D.pass)}</p><p class="small" style="color:var(--mut)">${L().note}</p>
-    ${next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
+    ${!s.length ? `<div class="msg">${L().notYet}</div>` : next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
     <div class="grid">${D.modules.map((m) => { const n = m.lessons.length + 1; const d = m.ready ? m.lessons.filter((l) => passed(l.id)).length + (passed(m.id + 'F') ? 1 : 0) : 0;
       return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(mt(m))}</b><span class="${AR() ? 'en' : ''}" style="font-size:13px;color:var(--mut)">${esc(AR() ? m.title : m.ar)}</span>${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : `<div><span class="soon">${L().soon}</span></div>`}</div>`; }).join('')}</div></div>`;
 };
