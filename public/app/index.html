@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>SACA APP Procedural Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+/* Layout: radar scope left, role panel docked right; under 900px a Radar / Panel tab switch shows one at a time. Deliberate single dark console look. */
+:root{
+  --ground:#071112; --scope:#040b0c; --panel:#0c1819; --panel2:#112223; --line:#1d3536; --ink:#d3e4e0; --dim:#7f9a96; --faint:#4f6d6a;
+  --map:#2f6a63; --map2:#1b3b38; --area:#c4573f; --amber:#e6b34a; --offer:#ecd255; --own:#7cc6ff; --xfr:#7f8f8d; --alarm:#ff5d4f; --warn:#ff9d3a; --ok:#58d19a; --vfr:#b9a6ff;
+  --ui:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--ground);color:var(--ink);font-family:var(--ui);font-size:14px;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;line-height:1.1}
+.brand b{font-family:var(--mono);font-weight:600;letter-spacing:.08em;font-size:15px;color:var(--amber)}
+.brand span{font-size:11px;color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.clock{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:20px;min-width:7ch}
+.clock small{font-size:12px;color:var(--dim)}
+select,input,button,textarea{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+button{cursor:pointer;letter-spacing:.02em}
+button:hover{border-color:var(--map)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+button.pri{background:#1f3d2f;border-color:#2f6a4c;color:#c8f3dc;font-weight:600}
+button.pri[data-on="1"]{background:#3a2c12;border-color:#6d5320;color:#ffe2a6}
+button.warnb{border-color:#6a2f2a;color:#ffc0b8}
+button.sel{background:#173a52;border-color:#3d86b8;color:#e3f3ff}
+.chip{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.chip.me{border-color:var(--amber);color:var(--amber)}
+.chip.hostc{border-color:var(--ok);color:var(--ok)}
+.tabs{display:none;gap:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+#scopeWrap{position:relative;min-height:0;background:var(--scope)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.zoom{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:max(10px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 20px)}
+.zoom button,.zoom select{font-family:var(--mono);min-width:34px;background:rgba(12,24,25,.88);font-size:12px}
+.status{position:absolute;top:8px;left:max(10px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:3px;font-family:var(--mono);font-size:12px;color:var(--dim);pointer-events:none}
+.status .bad{color:var(--alarm)}
+.banner{position:absolute;right:10px;bottom:54px;max-width:300px;background:rgba(58,22,18,.92);border:1px solid var(--alarm);padding:8px 10px;border-radius:4px}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;min-height:0;padding-block:12px;padding-right:max(14px,env(safe-area-inset-right,0px));padding-left:14px;display:flex;flex-direction:column;gap:14px}
+h3{margin:0 0 6px;font-size:11.5px;font-weight:600;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.sec{display:flex;flex-direction:column;gap:6px;min-width:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+.kv span{color:var(--dim)}
+.kv b{font-family:var(--mono);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-weight:500;color:var(--faint);text-align:left;padding:3px 4px;border-bottom:1px solid var(--line);text-transform:uppercase;font-size:11px;letter-spacing:.05em}
+td{padding:4px;border-bottom:1px solid #132728;font-family:var(--mono);font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#10292a}
+tr.row.on td{background:#163536}
+.st0{color:var(--offer)} .st1{color:var(--own)} .st2{color:var(--xfr)}
+.alrt{display:flex;flex-wrap:wrap;gap:4px}
+.al{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:3px;background:#3b1714;color:#ffb3aa;border:1px solid #6a2a24}
+.al.m{background:#3a2810;color:#ffd39a;border-color:#6d4c1f}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.cardh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cardh .cs{font-family:var(--mono);font-size:18px;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:5px}
+.btns button{padding:5px 8px;font-size:12.5px}
+.irow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.irow input{width:70px;font-family:var(--mono)}
+.irow label{font-size:11px;color:var(--dim);min-width:50px;letter-spacing:.06em}
+.wide{width:100%;font-family:var(--mono)}
+#cmd{font-size:15px;padding:8px}
+.hint{font-size:11.5px;color:var(--faint);line-height:1.6}
+.hint code{font-family:var(--mono);color:var(--dim)}
+.fb{font-family:var(--mono);font-size:12px;color:var(--ok);min-height:1.2em}
+.prev{font-family:var(--mono);font-size:13px;line-height:1.45;padding:8px;border-radius:4px;background:#081415;border:1px dashed var(--line);min-height:2.6em;color:var(--amber)}
+.freq{display:flex;flex-direction:column;gap:3px;max-height:240px;overflow-y:auto;font-family:var(--mono);font-size:12.5px;line-height:1.4;padding:6px;background:#081415;border:1px solid var(--line);border-radius:4px}
+.freq .m{display:flex;gap:6px;align-items:flex-start}
+.freq .tm{color:var(--faint);flex:none}
+.freq .who{flex:none;font-weight:600}
+.freq .app .who{color:var(--amber)}
+.freq .plt .who{color:var(--own)}
+.freq .m.pend{background:#2a2210;border-radius:3px}
+.freq .m button{padding:1px 6px;font-size:11px;flex:none}
+.cue{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:4px}
+.cue .tm{font-family:var(--mono);color:var(--dim);flex:none}
+.cue.due{border-color:var(--amber);background:#2a2210}
+.cue.past{opacity:.55}
+.log{font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:2px;max-height:180px;overflow-y:auto;font-family:var(--mono)}
+.note{font-size:12px;color:var(--dim);line-height:1.5}
+.endbox{border:1px solid var(--amber);background:#211b0d;border-radius:6px;padding:10px}
+table.strips td{vertical-align:top;font-size:12px;line-height:1.35}
+table.strips small{color:var(--dim)}
+tr.strip td:first-child{border-left:5px solid #888}
+tr.strip.sa td:first-child{border-left-color:#d9473b}
+tr.strip.sd td:first-child{border-left-color:#3d86ff}
+tr.strip.so td:first-child{border-left-color:#7f8f8d}
+tr.strip.pend{opacity:.5}
+tr.strip.st2{opacity:.6}
+tr.bay td{font-size:10.5px;color:var(--faint);letter-spacing:.08em;padding-top:8px;border-bottom:0;font-family:var(--ui)}
+tr.rwy td{text-align:center;color:var(--amber);font-size:11px;background:#1d1a0d}
+.ck{color:var(--offer);font-weight:600}
+@media (max-width:900px){
+  .tabs{display:flex}
+  main{grid-template-columns:1fr;grid-template-rows:1fr}
+  main[data-tab="radar"] aside{display:none}
+  main[data-tab="panel"] #scopeWrap{display:none}
+  aside{border-left:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .clock{font-size:17px}
+  .brand span{display:none}
+  .freq{max-height:200px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app">
+  <header>
+    <a href="/#/home" title="Training portal" style="text-decoration:none;color:inherit" class="brand"><b>SACA APP</b><span>Approach procedural simulator · 053</span></a>
+    <div class="grp">
+      <select id="exSel" aria-label="Exercise"></select>
+      <button id="btnRun" class="pri">Run</button>
+      <button id="btnReset">Reset</button>
+      <select id="spdSel" aria-label="Sim speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+    <div class="clock" id="clock">T+00:00 <small>/ 35:00</small></div>
+    <div class="grp">
+      <select id="roleSel" aria-label="Role">
+        <option value="ctl">Controller (APP 124.0 · procedural)</option>
+        <option value="pall">Pilot – all traffic</option>
+        <option value="p1">Pilot 1 – arrivals & VFR</option>
+        <option value="p2">Pilot 2 – departures & transits</option>
+      </select>
+      <input id="room" value="lab1" size="6" aria-label="Session code" title="Session code: every device using the same code shares one exercise">
+      <button id="btnJoin">Join</button>
+    </div>
+    <div class="tabs" role="tablist"><button id="tabRadar" class="sel" role="tab">Chart</button><button id="tabPanel" role="tab">Panel</button></div>
+    <div class="grp" id="peers"></div>
+  </header>
+  <main id="main" data-tab="radar">
+    <div id="scopeWrap">
+      <canvas id="scope" aria-label="TMA chart"></canvas>
+      <div class="status" id="status"></div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="zoom">
+        <button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zHome">SAX</button>
+        <button id="tRings">RR</button><button id="tMva">MVA</button><button id="tMeas">VECT</button>
+        <select id="ptl" aria-label="Predicted track length"><option value="0">PTL 0</option><option value="1" selected>PTL 1</option><option value="2">PTL 2</option></select>
+      </div>
+    </div>
+    <aside id="side"></aside>
+  </main>
+</div>
+
+<script>
+window.__EX=[{"n": 1, "title": "التعرّف على المحطة الإجرائية: الانتظار والاقتراب والإطلاق", "ops": "N", "atis": "A", "qnh": 1013, "wx": "34010KT CAVOK 30/10 Q1013", "help": "كاملة", "traffic": [[0, "SVA1021", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", "أول وصول: ينتظر فوق SAX حتى تصريح الاقتراب"], [4, "NAS231", "A20N", "D", "OEEE", "DERBI", "OEEE–OERK", "FL320", "TWR يطلب الإطلاق"], [9, "FAD402", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", "من الجنوب عبر G650"], [14, "SVA1503", "B789", "D", "OEEE", "IKRAM", "OEEE–EGLL", "FL370", ""], [20, "KAC781", "A320", "A", "EGMAN", "OEEE", "OKKK–OEEE", "FL160", ""]], "events": [[12, "تغيير ATIS إلى B و QNH 1012 — مرّر للطائرات", {"atis": "B", "qnh": 1012}]]}, {"n": 2, "title": "مكدّس الانتظار فوق SAX وأوقات الاقتراب المتوقعة EAT", "ops": "N", "atis": "C", "qnh": 1012, "wx": "33012KT 9999 FEW035 31/11 Q1012", "help": "عالية", "traffic": [[0, "SVA1033", "A320", "A", "KUVUL", "OEEE", "OEMA–OEEE", "FL160", ""], [1, "UAE815", "B77W", "A", "GINDI", "OEEE", "OMDB–OEEE", "FL160", ""], [3, "NAS112", "A320", "A", "OSAMA", "OEEE", "OEJN–OEEE", "FL160", ""], [4, "FAD218", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", ""], [6, "QTR1168", "A359", "A", "EGMAN", "OEEE", "OTHH–OEEE", "FL160", ""], [13, "SVA1442", "A333", "D", "OEEE", "DERBI", "OEEE–OERK", "FL350", "يصعد عبر مستويات المكدّس"], [8, "MSR643", "A320", "A", "KUVUL", "OEEE", "HECA–OEEE", "FL170", "نفس نقطة دخول SVA1033 — أعلى بألف قدم"]], "events": [[10, "QTR1168 يطلب وقت الاقتراب المتوقع"], [17, "NAS112 يحذف QNH في إعادة القراءة"]]}, {"n": 3, "title": "إطلاق المغادرات: فصل دقيقة ودقيقتين وخمس دقائق", "ops": "N", "atis": "D", "qnh": 1011, "wx": "35008KT CAVOK 33/09 Q1011", "help": "عالية", "traffic": [[0, "NAS151", "A320", "D", "OEEE", "IKRAM", "OEEE–OEGS", "FL320", ""], [1, "SVA1501", "B77W", "D", "OEEE", "IKRAM", "OEEE–LTFM", "FL370", "نفس المسار خلف NAS151"], [3, "FAD101", "A320", "D", "OEEE", "DUNGU", "OEEE–OEMA", "FL300", "مسار متباعد ≥45°"], [5, "ETD322", "A320", "D", "OEEE", "ISLAM", "OEEE–OMAA", "11000ft", "إلى Falcon: تقدير وإطلاق قبل 5 دقائق"], [6, "GFA170", "A21N", "A", "EGMAN", "OEEE", "OBBI–OEEE", "FL160", ""], [8, "KAC784", "A320", "D", "OEEE", "DERBI", "OEEE–OKKK", "FL330", ""], [10, "SVA1717", "A320", "D", "OEEE", "KASER", "OEEE–OEAB", "FL290", "معاكس لـ MSR643"], [12, "MSR643", "A320", "A", "KASER", "OEEE", "HECA–OEEE", "FL160", "معاكس لـ SVA1717 على R-181"], [15, "RJA710", "E190", "D", "OEEE", "IKRAM", "OEEE–OJAI", "FL280", ""], [18, "NAS733", "A320", "D", "OEEE", "DERBI", "OEEE–OERK", "FL300", ""]], "events": [[4, "TWR يطلب إطلاق SVA1501 بعد دقيقة واحدة فقط من NAS151 على نفس المسار"], [14, "ACC: لا صعود فوق FL150 للمغادرات عبر DERBI حتى إشعار آخر"]]}, {"n": 4, "title": "تعارض الوصول والمغادرة على نفس المسار", "ops": "N", "atis": "E", "qnh": 1010, "wx": "34012KT 9999 FEW040 32/12 Q1010", "help": "متوسطة", "traffic": [[0, "SVA1045", "A320", "A", "OSAMA", "OEEE", "OEJN–OEEE", "FL160", "على R-306 نفس شعاع SID Charlie"], [2, "NAS402", "A320", "D", "OEEE", "KASER", "OEEE–OEAB", "FL300", "يستدير جنوباً فوق المطار"], [4, "FAD330", "A320", "A", "KUVUL", "OEEE", "OETB–OEEE", "FL160", "يعبر OER600: لا نزول تحت 5000 بين 20 و40 DME"], [6, "SVA1209", "B789", "D", "OEEE", "DERBI", "OEEE–EDDF", "FL350", ""], [8, "UAE821", "B77W", "A", "GINDI", "OEEE", "OMDB–OEEE", "FL160", ""], [10, "KAC786", "A320", "D", "OEEE", "IKRAM", "OEEE–OKKK", "FL310", ""], [12, "PIA741", "A320", "A", "EGMAN", "OEEE", "OPKC–OEEE", "FL160", ""], [15, "FAD117", "A320", "D", "OEEE", "KASER", "OEEE–OEAB", "FL280", "معاكس لـ ETD330"], [17, "ETD330", "A320", "A", "KASER", "OEEE", "OMAA–OEEE", "FL160", ""], [20, "SVA1059", "A21N", "A", "OSAMA", "OEEE", "OEJN–OEEE", "FL170", ""]], "events": [[7, "SVA1209 يبلغ أن معدل صعوده 1000 قدم/دقيقة فقط", {"slow": "SVA1209"}], [16, "ACC يطلب إيقاف FAD117 عند 12000 قدم بسبب حركة في قطاعه"]]}, {"n": 5, "title": "التشغيل الجنوبي: SID Delta واقتراب R-340", "ops": "S", "atis": "F", "qnh": 1009, "wx": "16014KT 9999 SCT040 34/14 Q1009", "help": "متوسطة", "traffic": [[0, "SVA1063", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", ""], [1, "NAS420", "A320", "D", "OEEE", "KASER", "OEEE–OEAB", "FL290", "وجهاً لوجه مع SVA1063"], [3, "FAD340", "A320", "A", "OSAMA", "OEEE", "OEJN–OEEE", "FL160", ""], [5, "SVA1223", "B77W", "D", "OEEE", "DUNGU", "OEEE–FAOR", "FL330", ""], [7, "KAC790", "A320", "A", "KUVUL", "OEEE", "OKKK–OEEE", "FL160", ""], [9, "GFA174", "A21N", "D", "OEEE", "GINDI", "OEEE–OBBI", "FL310", ""], [11, "MSR647", "A320", "A", "GINDI", "OEEE", "HECA–OEEE", "FL160", ""], [13, "RJA714", "E190", "D", "OEEE", "IKRAM", "OEEE–OJAI", "FL280", ""], [16, "THY598", "A333", "A", "EGMAN", "OEEE", "LTFM–OEEE", "FL160", ""], [20, "FAD133", "A320", "D", "OEEE", "DERBI", "OEEE–OEGS", "FL300", ""]], "events": [[6, "SVA1223 يبلغ أن معدل صعوده 1000 قدم/دقيقة فقط", {"slow": "SVA1223"}], [12, "MSR647 يطلب النزول إلى 3000 قدم وهو على 40 DME"]]}, {"n": 6, "title": "العبور والتنسيق مع Falcon APP", "ops": "N", "atis": "G", "qnh": 1013, "wx": "35010KT CAVOK 31/08 Q1013", "help": "متوسطة", "traffic": [[0, "SVA1071", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", ""], [2, "FAD150", "A320", "A", "ISLAM", "OEEE", "OEDF–OEEE", "9000ft", "تقدير وارد من Falcon"], [3, "UAE861", "B77W", "O", "ISLAM", "IKRAM", "OMDB–OEJN", "13000ft", "عبور من Falcon عبر SAX: تقدير لـ ACC"], [5, "NAS501", "A320", "D", "OEEE", "ISLAM", "OEEE–OEDF", "11000ft", "إلى Falcon، معاكس لـ FAD150"], [7, "ETD340", "A320", "O", "KASER", "DERBI", "OEJN–OMAA", "13000ft", "عبور عبر SAX على نفس مستوى UAE861"], [9, "SVA1301", "A333", "D", "OEEE", "ISLAM", "OEEE–OEDF", "11000ft", "خلف NAS501"], [11, "FAD154", "A320", "A", "ISLAM", "OEEE", "OEDF–OEEE", "9000ft", ""], [13, "KAC792", "A320", "A", "EGMAN", "OEEE", "OKKK–OEEE", "FL160", ""], [16, "NAS505", "A320", "D", "OEEE", "KASER", "OEEE–OEAB", "FL290", ""], [20, "SVA1305", "A320", "D", "OEEE", "IKRAM", "OEEE–OEMA", "FL300", ""]], "events": [[8, "Falcon يطلق FAD154 بعد 10 دقائق فقط من FAD150 على نفس المستوى"], [15, "Falcon يعدّل تقدير FAD154 بزيادة 4 دقائق"]]}, {"n": 7, "title": "الانتظار وإدارة التأخير", "ops": "S", "atis": "H", "qnh": 1007, "wx": "17018KT 8000 BKN025 33/16 Q1007", "help": "منخفضة", "traffic": [[0, "SVA1081", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", ""], [1, "NAS126", "A320", "A", "OSAMA", "OEEE", "OEMA–OEEE", "FL160", ""], [2, "UAE823", "B77W", "A", "GINDI", "OEEE", "OMDB–OEEE", "FL160", ""], [3, "FAD232", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", ""], [4, "NAS747", "A320", "D", "OEEE", "IKRAM", "OEEE–OEMA", "FL300", ""], [5, "QTR1172", "A359", "A", "EGMAN", "OEEE", "OTHH–OEEE", "FL160", ""], [7, "KAC794", "A320", "A", "EGMAN", "OEEE", "OKKK–OEEE", "FL170", "نفس نقطة دخول QTR1172"], [9, "SVA1089", "A21N", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL170", ""], [12, "ETD334", "A320", "A", "OSAMA", "OEEE", "OMAA–OEEE", "FL170", ""], [20, "SVA1621", "B789", "D", "OEEE", "DERBI", "OEEE–EDDF", "FL350", ""], [24, "FAD137", "A320", "D", "OEEE", "KASER", "OEEE–OEAB", "FL280", ""]], "events": [[8, "TWR: المدرج 16R مغلق 10 دقائق (طائرة معطّلة) — راجع أوقات EAT", {"rwyClosed": 10}], [14, "KAC794 يطلب التحويل إلى OERK بعد الانتظار"]]}, {"n": 8, "title": "الاقتراب الفاشل وإعادة التسلسل", "ops": "N", "atis": "J", "qnh": 1010, "wx": "32014KT 7000 BKN012 28/14 Q1010", "help": "منخفضة", "traffic": [[0, "SVA1101", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", ""], [2, "NAS136", "A320", "A", "OSAMA", "OEEE", "OEMA–OEEE", "FL160", "سيقوم باقتراب فاشل → SENAN 3000"], [3, "SVA1641", "A320", "D", "OEEE", "IKRAM", "OEEE–OEGS", "FL320", ""], [5, "UAE825", "B77W", "A", "GINDI", "OEEE", "OMDB–OEEE", "FL160", ""], [7, "FAD240", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", "اقتراب فاشل ثانٍ"], [9, "NAS755", "A320", "D", "OEEE", "DERBI", "OEEE–OERK", "FL300", "SID Charlie قرب مسار الاقتراب الفاشل"], [11, "QTR1174", "A359", "A", "EGMAN", "OEEE", "OTHH–OEEE", "FL160", ""], [14, "FAD145", "A320", "D", "OEEE", "DUNGU", "OEEE–OEAB", "FL280", ""], [16, "ETD336", "A320", "A", "OSAMA", "OEEE", "OMAA–OEEE", "FL170", ""], [20, "SVA1645", "A21N", "D", "OEEE", "KASER", "OEEE–OEAB", "FL290", ""]], "events": [[13, "TWR: NAS136 يقوم باقتراب فاشل (نفّذ GA)"], [23, "TWR: FAD240 يقوم باقتراب فاشل (نفّذ GA)"]]}, {"n": 9, "title": "الطوارئ وفقدان الاتصال", "ops": "N", "atis": "K", "qnh": 1012, "wx": "34010KT 9999 FEW035 31/10 Q1012", "help": "حد أدنى", "traffic": [[0, "SVA1151", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", "MAYDAY عند T+10"], [2, "NAS156", "A320", "A", "OSAMA", "OEEE", "OEMA–OEEE", "FL160", ""], [3, "NAS775", "A320", "D", "OEEE", "IKRAM", "OEEE–OEMA", "FL300", ""], [5, "SVA1691", "A333", "D", "OEEE", "KASER", "OEEE–OERK", "FL370", ""], [7, "UAE835", "B77W", "A", "GINDI", "OEEE", "OMDB–OEEE", "FL160", "PAN وقود عند T+15"], [9, "FAD260", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", "يفقد الاتصال عند T+13"], [12, "QTR1186", "A359", "A", "EGMAN", "OEEE", "OTHH–OEEE", "FL160", ""], [16, "KAC808", "A320", "A", "EGMAN", "OEEE", "OKKK–OEEE", "FL160", ""], [21, "GFA202", "A21N", "D", "OEEE", "GINDI", "OEEE–OBBI", "FL310", ""]], "events": [[10, "SVA1151: MAYDAY عطل محرك ويطلب اقتراباً فورياً — squawk 7700", {"sq": ["SVA1151", "7700"]}], [13, "FAD260: فقدان اتصال، squawk 7600 — يكمل إلى نقطة الانتظار وينتظر على آخر مستوى مصرّح ويبدأ الاقتراب عند EAT", {"sq": ["FAD260", "7600"]}], [15, "UAE835: PAN PAN انخفاض الوقود ويطلب أقصر مسار"]]}, {"n": 10, "title": "التقييم الختامي مع تغيير المدرج", "ops": "N", "atis": "L", "qnh": 1011, "wx": "34012KT 9999 FEW040 32/11 Q1011 → 16012KT عند T+20", "help": "لا شيء", "traffic": [[0, "SVA1191", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", ""], [1, "NAS172", "A320", "A", "OSAMA", "OEEE", "OEMA–OEEE", "FL160", ""], [2, "NAS791", "A320", "D", "OEEE", "IKRAM", "OEEE–OEMA", "FL300", ""], [3, "UAE843", "B77W", "A", "GINDI", "OEEE", "OMDB–OEEE", "FL160", ""], [5, "QTR1194", "A359", "A", "EGMAN", "OEEE", "OTHH–OEEE", "FL160", ""], [6, "SVA1731", "A320", "D", "OEEE", "DERBI", "OEEE–OERK", "FL320", ""], [7, "ETD870", "A320", "O", "ISLAM", "DUNGU", "OMAA–OEJN", "13000ft", "عبور من Falcon عبر SAX"], [8, "FAD276", "A320", "A", "KASER", "OEEE", "OEAB–OEEE", "FL160", ""], [10, "KAC816", "A320", "A", "EGMAN", "OEEE", "OKKK–OEEE", "FL170", "نفس نقطة دخول QTR1194"], [12, "SVA1735", "A21N", "D", "OEEE", "KASER", "OEEE–OEAB", "FL290", ""], [14, "GFA214", "A21N", "A", "ISLAM", "OEEE", "OEDF–OEEE", "9000ft", ""], [17, "FAD185", "A320", "D", "OEEE", "DUNGU", "OEEE–OEAB", "FL280", ""], [19, "SVA1199", "A320", "A", "KUVUL", "OEEE", "OEJN–OEEE", "FL160", ""], [22, "NAS795", "A320", "D", "OEEE", "DERBI", "OEEE–OERK", "FL330", ""]], "events": [[9, "QTR1194 يحذف QNH في إعادة القراءة"], [15, "المشرف: تغيير المدرج عند T+20 — هبوط 16R وإقلاع 16C"], [20, "تغيير المدرج الآن: هبوط 16R، إقلاع 16C، ATIS M — الاقتراب خارجاً على R-340", {"ops": "S", "atis": "M"}], [24, "KAC816: PAN عطل هيدروليكي ويطلب نهائياً أطول"]]}];
+window.__EN={"1": {"t": "Procedural familiarisation: hold, approach and release", "e": ["ATIS B now current, QNH 1012 — pass to all traffic"]}, "2": {"t": "SAX holding stack and expected approach times", "e": ["QTR1168 requests expected approach time", "NAS112 omits QNH in the readback"]}, "3": {"t": "Departure releases: 1, 2 and 5 minute separation", "e": ["TWR asks to release SVA1501 only one minute behind NAS151 on the same route", "ACC: no climb above FL150 for departures via DERBI until further notice"]}, "4": {"t": "Arrivals and departures on the same route", "e": ["SVA1209 reports climb rate only 1000 ft per minute", "ACC asks you to stop FAD117 at 12000 ft because of traffic in the ACC sector"]}, "5": {"t": "Southerly operations: SID Delta and the R-340 approach", "e": ["SVA1223 reports climb rate only 1000 ft per minute", "MSR647 requests descent to 3000 ft while 40 DME from SAX"]}, "6": {"t": "Transits and coordination with Falcon APP", "e": ["FALCON: FAD154 released only 10 minutes behind FAD150 at the same level", "FALCON: revised estimate for FAD154, plus 4 minutes"]}, "7": {"t": "Holding and delay management", "e": ["TWR: runway 16R closed for 10 minutes (disabled aircraft) — revise the expected approach times", "KAC794 requests diversion to OERK after holding"]}, "8": {"t": "Missed approach and re-sequencing", "e": ["TWR: NAS136 going around (pilot: GA)", "TWR: FAD240 going around (pilot: GA)"]}, "9": {"t": "Emergencies and radio failure", "e": ["SVA1151: MAYDAY engine failure, requests immediate approach — squawk 7700", "FAD260: radio failure, squawk 7600 — continues to the holding fix, holds at the last cleared level, starts the approach at the expected approach time", "UAE835: PAN PAN low fuel, requests shortest routing"]}, "10": {"t": "Final assessment with a runway change", "e": ["QTR1194 omits QNH in the readback", "Supervisor: runway change at T+20 — land 16R, depart 16C", "Runway change now: land 16R, depart 16C, ATIS M — approaches outbound on R-340", "KAC816: PAN hydraulic failure, requests longer final"]}};
+/* ===== Geometry ===== */
+const D2R = Math.PI / 180;
+const P = (b, d) => ({ x: d * Math.sin(b * D2R), y: d * Math.cos(b * D2R) });
+const add = (a, v, k) => ({ x: a.x + v.x * k, y: a.y + v.y * k });
+const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+const brg = (a, b) => (Math.atan2(b.x - a.x, b.y - a.y) / D2R + 360) % 360;
+const angDiff = (a, b) => ((b - a + 540) % 360) - 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad = (n, w) => String(n).padStart(w, "0");
+
+const FIX = {
+  SAX: { x: 0, y: 0 },
+  KUVUL: P(356, 60), DERBI: P(38, 60), EGMAN: P(58, 60), ISLAM: P(84, 41),
+  GINDI: P(130, 60), KASER: P(181, 60), DUNGU: P(217, 60), OSAMA: P(308, 60), IKRAM: P(324, 60),
+  SENAN: P(338, 12), LORAM: P(306, 15), TAVNI: P(160, 15),
+  F: P(270, 10), C: P(80, 10), G: P(270, 45), OEOF: P(270, 50)
+};
+const ENTRY_ONLY = ["KUVUL", "EGMAN", "OSAMA"], EXIT_ONLY = ["DERBI", "IKRAM", "DUNGU"], MIXED = ["GINDI", "KASER", "ISLAM"];
+const HOLD_INB = { SAX: 180, SENAN: 158, LORAM: 126, TAVNI: 340 };
+/* APP procedural manual v2.0: airway radials (entry/exit points at 60 DME, ISLAM on the Falcon boundary) */
+Object.assign(FIX, { GINDI: P(140, 60), DUNGU: P(227, 60), OSAMA: P(306, 60), IKRAM: P(321, 60), ISLAM: P(80, 41), DERBI: P(38, 60), EGMAN: P(58, 60), KUVUL: P(356, 60), KASER: P(181, 60) });
+const AWY = { KUVUL: "B544", EGMAN: "G782", ISLAM: "V40", GINDI: "V31", KASER: "G650", OSAMA: "R775", DERBI: "B417", DUNGU: "B417", IKRAM: "W616" };
+const RADIAL = { KUVUL: 356, DERBI: 38, EGMAN: 58, ISLAM: 80, GINDI: 140, KASER: 181, DUNGU: 227, OSAMA: 306, IKRAM: 321 };
+const PROC = true;
+const SIDN = ops => ops === "N" ? "C" : "D";
+// SID Charlie (34L/34C): climb on R-306, 15 DME arc. SID Delta (16R/16C): climb on R-157, 15 DME arc.
+const SIDS = {
+  C: { r0: 306, DUNGU: [["L", 227, 15]], DERBI: [["R", 38, 15]], ISLAM: [["R", 80, 15]], IKRAM: [["R", 321, 15]],
+       GINDI: [["L", 227, 15], ["L", 140, 25]], KASER: [["L", 227, 15], ["L", 181, 25]] },
+  D: { r0: 157, DUNGU: [["R", 227, 15]], DERBI: [["L", 38, 15]], ISLAM: [["L", 80, 15]], IKRAM: [["R", 290, 15], ["R", 321, 25]],
+       GINDI: [["L", 140, 15]], KASER: [["R", 181, 15]] }
+};
+const rn = r => ((Math.round(r) % 360) + 360) % 360;
+function sidRoute(exit, ops) {
+  const sd = SIDS[SIDN(ops)], legs = sd[exit] || [["R", RADIAL[exit] || 0, 15]];
+  const out = []; let r = sd.r0, d = 15;
+  for (const [dir, to, rad] of legs) {
+    if (rad !== d) { for (let k = d + 5; k <= rad; k += 5) out.push(`R${rn(r)}/${k}`); d = rad; }
+    const step = dir === "R" ? 10 : -10; let a = r;
+    for (let n = 0; n < 40; n++) { const left = dir === "R" ? (to - a + 360) % 360 : (a - to + 360) % 360; if (left <= 10) break; a += step; out.push(`R${rn(a)}/${d}`); }
+    out.push(`R${rn(to)}/${d}`); r = to;
+  }
+  out.push(exit);
+  return out;
+}
+const sidName = (exit, ops) => exit + " 1" + SIDN(ops);
+const APR = { "34C": { out: 160, pt1: 115, t1: -1, pt2: 295, t2: 1 }, "34L": { out: 160, pt1: 115, t1: -1, pt2: 295, t2: 1 },
+              "16R": { out: 340, pt1: 25, t1: 1, pt2: 205, t2: -1 }, "16C": { out: 340, pt1: 25, t1: 1, pt2: 205, t2: -1 } };
+function fixPos(name) {
+  if (FIX[name]) return FIX[name];
+  const m = /^R(\d{1,3})\/(\d{1,2})$/.exec(name || "");
+  if (m) return P(+m[1], +m[2]);
+  return null;
+}
+const U = P(338, 1), W = P(248, 1);
+const cC = add({ x: 0, y: 0 }, W, 0.5), cL = add({ x: 0, y: 0 }, W, 1.63);
+const RWY = {
+  "34C": { thr: add(cC, U, -0.89), end: add(cC, U, 0.89), crs: 338 },
+  "16C": { thr: add(cC, U, 0.89), end: add(cC, U, -0.89), crs: 158 },
+  "34L": { thr: add(cL, U, -1.025), end: add(cL, U, 1.025), crs: 338 },
+  "16R": { thr: add(cL, U, 1.025), end: add(cL, U, -1.025), crs: 158 }
+};
+const MAH = { "34C": "SENAN", "34L": "LORAM", "16R": "TAVNI", "16C": "TAVNI" };
+const LAND = { N: "34C", S: "16R" }, DEP = { N: "34L", S: "16C" };
+
+function mva(p) { const d = Math.hypot(p.x, p.y); return d <= 25 ? 3000 : 4000; }
+const AREAS = [
+  { id: "OEP601", b1: 60, b2: 70, r1: 35, r2: 50, top: 99999, kind: "P" },
+  { id: "OER600", b1: 320, b2: 360, r1: 20, r2: 40, top: 5000, kind: "R" },
+  { id: "OED602", b1: 165, b2: 225, r1: 10, r2: 40, top: 7000, kind: "D" }
+];
+function inArea(a, p) {
+  const d = Math.hypot(p.x, p.y); if (d < a.r1 || d > a.r2) return false;
+  const b = brg({ x: 0, y: 0 }, p);
+  return a.b2 === 360 ? b >= a.b1 : b >= a.b1 && b < a.b2;
+}
+const CB = [{ c: P(255, 26), r: 6 }, { c: P(228, 34), r: 7.5 }, { c: P(287, 40), r: 5 }];
+
+/* ===== Aircraft performance ===== */
+const PERF = {
+  A320: { cr: 250, cl: 2200, ds: 2000, app: 140, wk: "M" }, A20N: { cr: 250, cl: 2200, ds: 2000, app: 138, wk: "M" },
+  A21N: { cr: 250, cl: 2000, ds: 2000, app: 145, wk: "M" }, E190: { cr: 250, cl: 2200, ds: 2000, app: 135, wk: "M" },
+  B738: { cr: 250, cl: 2200, ds: 2000, app: 145, wk: "M" },
+  A333: { cr: 260, cl: 1700, ds: 2000, app: 145, wk: "H" }, A359: { cr: 260, cl: 1900, ds: 2000, app: 145, wk: "H" },
+  B77W: { cr: 260, cl: 1700, ds: 2000, app: 150, wk: "H" }, B789: { cr: 260, cl: 1900, ds: 2000, app: 145, wk: "H" },
+  PC12: { cr: 200, cl: 1300, ds: 1500, app: 100, wk: "L" }, BE20: { cr: 210, cl: 1500, ds: 1500, app: 110, wk: "L" },
+  C172: { cr: 100, cl: 600, ds: 600, app: 70, wk: "L" }
+};
+const perf = t => PERF[t] || PERF.A320;
+function parseLvl(s) {
+  if (!s) return 16000;
+  let m = /^FL(\d{2,3})$/.exec(s); if (m) return +m[1] * 100;
+  m = /^(\d{3,5})ft$/.exec(s); if (m) return +m[1];
+  return 16000;
+}
+
+/* ===== Sim state ===== */
+let EX = [];
+let S = null;
+function freshState(n) {
+  const e = EX[n - 1];
+  return {
+    ex: n, t: 0, run: false, spd: 1, ops: e.ops, atis: e.atis, qnh: e.qnh,
+    ssr: true, radar: true, oed: false, cb: !!e.cb, ilsOut: (e.ilsOut || []).slice(),
+    ac: [], sp: [], fd: [], cl: 0, sq: 0
+  };
+}
+function nextSq() { S.sq = (S.sq + 1) % 60; return String(4101 + S.sq * 7 + (S.ex % 5)).replace(/[89]/g, "1"); }
+
+/* Inbound and overflying traffic appears 12 NM before its entry point, so the pilot's first call
+   is made about 10 NM before entering the TMA. The spawn is brought forward by the same flying time. */
+const LEAD_NM = 12;
+function leadSec(r) {
+  if (r[3] === "D") return 0;
+  const pf = perf(r[2]), sp = r[3] === "V" ? pf.cr : Math.min(pf.cr, 250);
+  return Math.round(LEAD_NM / sp * 3600);
+}
+function spawn(i) {
+  const e = EX[S.ex - 1], r = e.traffic[i];
+  if (!r || S.sp.includes(i)) return;
+  S.sp.push(i);
+  const [t, cs, type, kind, from, to, , lvl] = r;
+  const pf = perf(type);
+  const ac = { cs, type, kind, sq: nextSq(), turn: 0, vs: 0, st: 0, cfl: 0, ah: 0, as: 0, id: 0, slow: 0, route: [], exit: "", rfl: lvl, est: t, rep: "", eat: 0, gnd: 0, rq: 0, ibr: 0, atd: 0, vac: 0, fal: 0, rel: 0 };
+  if (kind === "D") {
+    const rw = RWY[DEP[S.ops]];
+    Object.assign(ac, { x: rw.thr.x, y: rw.thr.y, alt: 0, hdg: rw.crs, tHdg: rw.crs, ias: 0, tSpd: 250, tAlt: 4000, mode: "HDG", exit: to, gnd: 1, rq: S.t });
+    host.log(`T+${fmtT(S.t)} TWR: request release ${cs} RWY ${DEP[S.ops]} ${sidName(to, S.ops)}`);
+  } else {
+    const e0 = fixPos(from) || FIX.KUVUL;
+    const dest = kind === "A" ? FIX.SAX : fixPos(to);
+    const alt = parseLvl(lvl);
+    const p = add(e0, P(brg(dest, e0), 1), LEAD_NM); // 12 NM before the entry point, on the inbound track
+    Object.assign(ac, { x: p.x, y: p.y, alt, tAlt: alt, hdg: brg(p, dest), ias: Math.min(pf.cr, kind === "V" ? pf.cr : 250), mode: "DCT", pre: 1, ent: from });
+    ac.tHdg = ac.hdg; ac.tSpd = ac.ias;
+    ac.fix = kind === "A" ? "SAX" : (kind === "O" ? "SAX" : to);
+    if (kind === "O") { ac.exit = to; ac.route = [to]; }
+  }
+  S.ac.push(ac);
+  host.log(`T+${fmtT(S.t)} ${cs} entered`);
+}
+
+function locGeom(ac, r) {
+  const R = RWY[r], w = P(R.crs, 1);
+  const dx = ac.x - R.thr.x, dy = ac.y - R.thr.y;
+  return { along: -(dx * w.x + dy * w.y), xtk: dx * w.y - dy * w.x, crs: R.crs };
+}
+
+function report(ac, text, short) {
+  if (short) ac.rep = short + " " + pad(Math.floor(S.t / 60), 2);
+  if (typeof transmit === "function" && amHost) {
+    window.__autoRep = true; try { transmit(ac.cs, "APP", tel(ac.cs) + ", " + text, ""); } finally { window.__autoRep = false; }
+    try { if (localStorage.getItem("solo-APP") === "1" && window.speechSynthesis && window.__solo && localStorage.getItem("solo-APP-mute") !== "1") { const u = new SpeechSynthesisUtterance(window.__solo.spoken(tel(ac.cs) + ", " + text)); u.lang = "en-US"; u.rate = 1.1; speechSynthesis.speak(u); } } catch (e) {}
+  }
+}
+const lvlR = a => a >= 14500 ? "FLIGHT LEVEL " + Math.round(a / 100) : Math.round(a / 100) * 100 + " FEET";
+const mm = t => pad(Math.floor(t / 60) % 60, 2);
+function startApproach(ac) {
+  const a = ac.app; ac.app = null;
+  ac.mode = "PROC"; ac.ap = { rwy: a.rwy, typ: a.typ, ph: "out", tm: 0 }; ac.hold = null; ac.route = []; ac.turn = 0;
+  ac.tSpd = Math.min(ac.tSpd, 210); ac.apT = S.t; ac.tAlt = Math.min(ac.tAlt, 5000);
+  report(ac, `SAX, LEAVING ${lvlR(ac.alt)}, OUTBOUND R-${pad(APR[a.rwy].out, 3)}`, "SAX OUT");
+}
+function stepAc(ac) {
+  const pf = perf(ac.type);
+  if (ac.id > 0) ac.id--;
+  if (ac.gnd) {
+    if (!ac.relT || S.t < ac.relT) return;
+    const rw = RWY[DEP[S.ops]], p = add(rw.thr, P(rw.crs, 1), 1.3);
+    Object.assign(ac, { gnd: 0, x: p.x, y: p.y, alt: 600, hdg: rw.crs, tHdg: rw.crs, ias: 165, mode: "DCT", sid: 1, atdT: S.t });
+    const r0 = SIDS[SIDN(S.ops)].r0;
+    ac.fix = `R${r0}/5`; ac.route = [`R${r0}/10`, `R${r0}/15`].concat(sidRoute(ac.exit, S.ops)); ac.tSpd = 250;
+    ac.rep = "ATD " + mm(S.t);
+    host.log(`T+${fmtT(S.t)} TWR: ${ac.cs} airborne at ${mm(S.t)}`);
+    return;
+  }
+  if (ac.mode === "PROC") {
+    const ap = ac.ap, A = APR[ap.rwy];
+    ac.tSpd = Math.min(ac.tSpd, 200);
+    if (ap.ph === "out") {
+      ac.tHdg = brg(ac, P(A.out, 11)); ac.turn = 0;
+      if (Math.hypot(ac.x, ac.y) > 2) ac.tAlt = Math.min(ac.tAlt, 3000);
+      if (Math.hypot(ac.x, ac.y) >= 10) { ap.ph = "pt1"; ap.tm = 60; ac.tHdg = A.pt1; ac.turn = A.t1; report(ac, "BEGINNING PROCEDURE TURN", "PT"); }
+    } else if (ap.ph === "pt1") {
+      if (!ac.turn && --ap.tm <= 0) { ap.ph = "pt2"; ac.tHdg = A.pt2; ac.turn = A.t2; }
+    } else if (ap.ph === "pt2" && !ac.turn) {
+      ac.mode = "ILS"; ac.ils = { rwy: ap.rwy, loc: 0, gs: 0, typ: ap.typ }; ac.ap = null;
+    }
+  }
+  if (ac.mode === "ILS" && ac.ils && !ac.ils.rep && ac.ils.loc) { ac.ils.rep = 1; report(ac, `ESTABLISHED ${ac.ils.typ === "VOR" ? "VOR" : "LOCALIZER"} RUNWAY ${ac.ils.rwy}`, "EST " + ac.ils.rwy); }
+  if (ac.sid && ac.mode === "DCT" && /\/15$|\/25$/.test(ac.fix) && !ac.arcRep && Math.hypot(ac.x, ac.y) > 14) {
+    const m = /^R(\d+)\/(\d+)$/.exec(ac.fix); const r0 = SIDS[SIDN(S.ops)].r0;
+    if (m && +m[1] !== r0) { ac.arcRep = 1; report(ac, `ESTABLISHED ${m[2]} DME ARC, ${lvlR(ac.alt)}`, `ARC ${m[2]}`); }
+  }
+  if (ac.rr && Math.abs(ac.alt - ac.tAlt) < 50) { ac.rr = 0; report(ac, "MAINTAINING " + lvlR(ac.tAlt), "M" + Math.round(ac.tAlt / 100)); }
+  if (ac.mode === "HOLD" && ac.hold && ac.hold.fix === "SAX") {
+    if (ac.app && ac.alt > 5300) ac.tAlt = Math.min(ac.tAlt, 5000);   // the approach starts from SAX leaving 5000: lose height in the hold first
+    if (ac.app && ac.alt <= 5300 && ac.hold.ph === "to" && dist(ac, FIX.SAX) < 1) { startApproach(ac); }
+    else if (ac.sq === "7600" && !ac.app && ((ac.eat && S.t >= ac.eat * 60) || (!ac.eat && ac.hT && S.t - ac.hT > 600))) ac.app = { rwy: LAND[S.ops], typ: "ILS" };
+  }
+  if (ac.mode === "DCT") {
+    const f = fixPos(ac.fix);
+    if (f) {
+      if (dist(ac, f) < (ac.ias < 150 ? 0.5 : 0.9)) {
+        if (ac.fix === ac.exit && (ac.kind === "D" || ac.kind === "O")) report(ac, `${ac.exit} AT ${mm(S.t)}, ${lvlR(ac.alt)}`, ac.exit);
+        if (ac.fix === "SAX" && ac.kind === "O") report(ac, `SAX AT ${mm(S.t)}, ${lvlR(ac.alt)}, ESTIMATING ${ac.exit} AT ${mm(S.t + dist(FIX.SAX, fixPos(ac.exit)) / Math.max(ac.gs || 250, 120) * 3600)}`, "SAX");
+        if (ac.fix === "SAX" && ac.kind === "A" && ac.app && ac.alt <= 5300) { startApproach(ac); return; }
+        if (ac.route.length) ac.fix = ac.route.shift();
+        else if (ac.kind === "V") { ac.done = "reached " + ac.fix; return; }
+        else if (ac.kind === "A" && HOLD_INB[ac.fix] != null) {
+          ac.mode = "HOLD"; ac.hold = { fix: ac.fix, ph: "to", inb: HOLD_INB[ac.fix] }; ac.hT = S.t;
+          report(ac, `${ac.fix} AT ${mm(S.t)}, ${lvlR(ac.alt)}, ENTERING HOLD`, "H " + ac.fix);
+        }
+        else { ac.mode = "HDG"; if (ac.sid) ac.sid = 0; }
+      } else ac.tHdg = brg(ac, f);
+    }
+  }
+  if (ac.mode === "HOLD") {
+    const h = ac.hold, f = fixPos(h.fix);
+    ac.tSpd = Math.min(ac.tSpd, 220);
+    if (h.ph === "to") {
+      ac.tHdg = brg(ac, f);
+      if (dist(ac, f) < 0.8) { h.ph = "out"; h.tm = 60; ac.tHdg = (h.inb + 180) % 360; ac.turn = 1; }
+    } else if (h.ph === "out") {
+      if (!ac.turn) { h.tm--; if (h.tm <= 0) { h.ph = "back"; ac.tHdg = h.inb; ac.turn = 1; } }
+    } else if (h.ph === "back" && !ac.turn) h.ph = "to";
+  }
+  let onGs = false;
+  if (ac.mode === "ILS") {
+    const g = locGeom(ac, ac.ils.rwy);
+    if (!ac.ils.loc) {
+      const dh = Math.abs(angDiff(ac.hdg, g.crs));
+      if (g.along > 1 && g.along < 35 && dh < 110) {
+        const rad = (ac.ias * 1.02 / 3600) / (3 * D2R);
+        const lead = rad * (1 - Math.cos(dh * D2R)) + 0.1;
+        if (Math.abs(g.xtk) < lead || (ac.ils.px != null && Math.sign(g.xtk) !== Math.sign(ac.ils.px))) {
+          ac.ils.loc = 1; ac.ils.ang = Math.round(dh);
+        }
+      }
+      ac.ils.px = g.xtk;
+    }
+    if (ac.ils.loc) {
+      ac.turn = 0;
+      ac.tHdg = (g.crs - clamp(g.xtk * 35, -30, 30) + 360) % 360;
+      const galt = 50 + g.along * 318;
+      if (!ac.ils.gs && ac.alt >= galt - 100) ac.ils.gs = 1;
+      if (ac.ils.gs) { onGs = true; ac.ils.galt = galt; }
+      if (g.along < 12) ac.tSpd = Math.min(ac.tSpd, 180);
+      if (g.along < 5) ac.tSpd = Math.min(ac.tSpd, pf.app);
+      if (g.along < 0.3 && ac.alt < 400) { ac.done = "landed " + ac.ils.rwy; return; }
+      if (g.along < -1) { ac.mode = "HDG"; ac.ils = null; }
+    }
+  }
+  // turning
+  let diff = angDiff(ac.hdg, ac.tHdg);
+  if (ac.turn) {
+    const amt = ac.turn > 0 ? (ac.tHdg - ac.hdg + 360) % 360 : -((ac.hdg - ac.tHdg + 360) % 360);
+    if (Math.abs(amt) < 3 || Math.abs(amt) > 357) ac.turn = 0; else diff = amt;
+  }
+  ac.hdg = (ac.hdg + clamp(diff, -3, 3) + 360) % 360;
+  // speed
+  ac.ias += clamp(ac.tSpd - ac.ias, -1.5, 2);
+  // altitude
+  const up = (ac.slow ? 1000 : pf.cl) / 60, dn = pf.ds / 60, a0 = ac.alt;
+  if (onGs) ac.alt = Math.max(Math.min(ac.alt, ac.ils.galt), ac.alt - dn * 1.7);
+  else if (ac.alt < ac.tAlt) ac.alt = Math.min(ac.tAlt, ac.alt + up);
+  else ac.alt = Math.max(ac.tAlt, ac.alt - dn);
+  ac.vs = Math.round((ac.alt - a0) * 60);
+  const gs = ac.ias * (1 + ac.alt / 1000 * 0.016);
+  ac.gs = gs;
+  const v = P(ac.hdg, gs / 3600);
+  ac.x += v.x; ac.y += v.y;
+  if (ac.pre && (Math.hypot(ac.x, ac.y) < 60 || dist(ac, fixPos(ac.ent) || ac) < 1)) {
+    ac.pre = 0;
+    const eta = S.t + Math.hypot(ac.x, ac.y) / Math.max(ac.gs || 250, 120) * 3600;
+    report(ac, `${ac.ent} AT ${mm(S.t)}, ${lvlR(ac.alt)}, ESTIMATING SAX AT ${mm(eta)}`, ac.ent);
+  }
+  if ((ac.kind === "D" || ac.kind === "O") && !ac.pre && Math.hypot(ac.x, ac.y) > 63) ac.done = "left TMA";
+  if (Math.hypot(ac.x, ac.y) > 75) ac.done = "out of range";
+}
+
+function applySys(a) {
+  if (!a) return;
+  if (a.atis) S.atis = a.atis;
+  if (a.qnh) S.qnh = a.qnh;
+  if (a.ops) S.ops = a.ops;
+  if ("ssr" in a) S.ssr = a.ssr;
+  if ("radar" in a) S.radar = a.radar;
+  if (a.ilsOut && !S.ilsOut.includes(a.ilsOut)) S.ilsOut.push(a.ilsOut);
+  if (a.slow) { const ac = findAc(a.slow); if (ac) ac.slow = 1; }
+  if (a.sq) { const ac = findAc(a.sq[0]); if (ac) ac.sq = a.sq[1]; }
+  if (a.rwyClosed) S.cl = S.t + a.rwyClosed * 60;
+}
+const findAc = cs => S.ac.find(a => a.cs === cs);
+
+function simStep() {
+  S.t += 1;
+  const e = EX[S.ex - 1];
+  e.traffic.forEach((r, i) => { if (!S.sp.includes(i) && r[0] * 60 - leadSec(r) <= S.t) spawn(i); });
+  e.events.forEach((ev, j) => {
+    if (!S.fd.includes(j) && ev[0] * 60 <= S.t) { S.fd.push(j); applySys(ev[2]); host.log(`T+${fmtT(S.t)} EVENT ${j + 1}`); }
+  });
+  for (const ac of S.ac) stepAc(ac);
+  for (const ac of S.ac.filter(a => a.done)) host.log(`T+${fmtT(S.t)} ${ac.cs} ${ac.done}`);
+  S.ac = S.ac.filter(a => !a.done);
+  if (S.t >= 35 * 60) { S.run = false; host.log("Exercise time ended (35:00)"); }
+}
+
+/* ===== Pilot command parser ===== */
+function execAcCmd(cs, text) {
+  const ac = findAc(cs);
+  if (!ac) return "aircraft not found";
+  const tk = text.toUpperCase().replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
+  const done = [];
+  for (let i = 0; i < tk.length; i++) {
+    const t = tk[i]; let m;
+    if ((m = /^H(\d{1,3})$/.exec(t))) { ac.tHdg = (+m[1]) % 360; ac.turn = 0; if (ac.mode !== "HDG") { ac.mode = "HDG"; ac.ils = null; ac.hold = null; } done.push("HDG " + pad(ac.tHdg, 3)); }
+    else if ((m = /^([LR])(\d{1,3})$/.exec(t))) { ac.tHdg = (+m[2]) % 360; ac.turn = m[1] === "R" ? 1 : -1; ac.mode = "HDG"; ac.ils = null; ac.hold = null; done.push((m[1] === "R" ? "RIGHT " : "LEFT ") + pad(ac.tHdg, 3)); }
+    else if ((m = /^(?:A|FL|C|D)(\d{2,3})$/.exec(t))) { ac.tAlt = +m[1] * 100; if (Math.abs(ac.tAlt - ac.alt) > 300 && !ac.gnd) ac.rr = 1; done.push("ALT " + m[1]); }
+    else if ((m = /^S(\d{2,3})$/.exec(t))) { ac.tSpd = clamp(+m[1], perf(ac.type).app, 340); done.push("SPD " + m[1]); }
+    else if (t === "DCT" && tk[i + 1]) {
+      const f = tk[++i]; if (!fixPos(f)) { done.push("unknown fix " + f); continue; }
+      ac.mode = "DCT"; ac.fix = f; ac.route = []; ac.ils = null; ac.hold = null; ac.turn = 0; done.push("DCT " + f);
+    }
+    else if ((t === "ILS" || t === "VOR") && tk[i + 1]) {
+      const r = tk[++i]; if (!RWY[r]) { done.push("unknown runway"); continue; }
+      if (t === "ILS" && S.ilsOut.includes(r)) { done.push("ILS " + r + " U/S"); continue; }
+      if (t === "VOR" && r !== "34C") { done.push("VOR only for 34C"); continue; }
+      if (ac.mode === "PROC" || ac.mode === "ILS") { done.push("already on approach"); continue; }
+      ac.app = { rwy: r, typ: t };
+      if (!(ac.mode === "HOLD" && ac.hold && ac.hold.fix === "SAX") && !(ac.mode === "DCT" && ac.fix === "SAX")) { ac.mode = "DCT"; ac.fix = "SAX"; ac.route = []; ac.hold = null; ac.turn = 0; }
+      done.push(t + " " + r + " (from SAX)");
+    }
+    else if (t === "HOLD" && tk[i + 1]) {
+      const f = tk[++i]; if (!fixPos(f)) { done.push("unknown fix"); continue; }
+      ac.mode = "HOLD"; ac.ils = null; ac.ap = null; ac.hold = { fix: f, ph: "to", inb: HOLD_INB[f] ?? Math.round(brg(fixPos(f), FIX.SAX)) }; ac.hT = ac.hT || S.t; done.push("HOLD " + f);
+    }
+    else if (t === "GA") {
+      const r = ac.ils ? ac.ils.rwy : ac.ap ? ac.ap.rwy : LAND[S.ops];
+      ac.mode = "DCT"; ac.fix = MAH[r]; ac.route = []; ac.ils = null; ac.ap = null; ac.app = null; ac.tAlt = 3000; ac.tSpd = 200; ac.turn = 0; ac.st = 1; ac.ibr = 0; ac.gaT = S.t;
+      done.push("GO AROUND → " + MAH[r] + " 3000"); host.log(`T+${fmtT(S.t)} ${ac.cs} going around`);
+    }
+    else if (t === "SQ" && tk[i + 1]) { ac.sq = tk[++i].slice(0, 4); done.push("SQ " + ac.sq); }
+    else if (t === "ID") { ac.id = 18; done.push("IDENT"); }
+    else if (t === "RES") {
+      const f = ac.exit || "SAX"; ac.mode = "DCT"; ac.fix = f; ac.route = []; ac.ils = null; ac.hold = null; done.push("DCT " + f);
+    }
+    else if (t === "SLOW") { ac.slow = ac.slow ? 0 : 1; done.push(ac.slow ? "SLOW CLIMB" : "NORMAL CLIMB"); }
+    else if (t === "DEL") { ac.done = "removed"; S.ac = S.ac.filter(a => a !== ac); host.log(`T+${fmtT(S.t)} ${ac.cs} removed`); done.push("REMOVED"); break; }
+    else if (["TWR", "ACC", "FAL", "RC", "IDF", "REP", "INF", "RPT", "NDL"].includes(t) || /^EAT\d{2}$/.test(t)) { /* phraseology only */ }
+    else done.push("? " + t);
+  }
+  return cs + ": " + done.join(" · ");
+}
+
+/* ===== Compact encoding (presence ≤ 4 KiB) ===== */
+function modeStr(ac) {
+  if (ac.mode === "DCT") return "D" + ac.fix;
+  if (ac.mode === "HOLD") return "O" + ac.hold.fix;
+  if (ac.mode === "ILS") return "I" + ac.ils.rwy + (ac.ils.typ === "VOR" ? "v" : "") + (ac.ils.loc ? "L" : "") + (ac.ils.gs ? "G" : "");
+  if (ac.mode === "PROC") return "P" + ac.ap.rwy + ac.ap.ph;
+  return "H";
+}
+function encode() {
+  return {
+    e: S.ex, t: S.t, r: S.run ? 1 : 0, v: S.spd, o: S.ops, a: S.atis, q: S.qnh,
+    f: (S.ssr ? 1 : 0) | (S.radar ? 2 : 0) | (S.oed ? 4 : 0) | (S.cb ? 8 : 0), i: S.ilsOut.join(","), cl: S.cl,
+    sp: S.sp, fd: S.fd, s: S.sq,
+    ac: S.ac.map(a => [a.cs, a.type, a.kind, Math.round(a.x * 20), Math.round(a.y * 20), Math.round(a.alt), Math.round(a.hdg),
+      Math.round(a.gs || a.ias), a.sq, Math.round(a.tAlt / 100), Math.round(a.tHdg), Math.round(a.tSpd), modeStr(a),
+      a.cfl, a.ah, a.st, a.exit, a.vs > 300 ? 1 : a.vs < -300 ? -1 : 0, a.id > 0 ? 1 : 0, a.as, a.slow, Math.round(a.ias), a.turn,
+      a.rep || "", a.eat || 0, a.gnd ? 1 : 0, a.relT || 0, a.rq || 0, a.ibr || 0, a.atd || 0, a.vac || 0, a.fal || 0, a.app ? a.app.typ[0] + a.app.rwy : "", a.est || 0, a.atdT || 0, a.apT || 0])
+  };
+}
+function decode(o) {
+  const st = {
+    ex: o.e, t: o.t, run: !!o.r, spd: o.v, ops: o.o, atis: o.a, qnh: o.q, ssr: !!(o.f & 1), radar: !!(o.f & 2), oed: !!(o.f & 4), cb: !!(o.f & 8),
+    ilsOut: o.i ? o.i.split(",") : [], cl: o.cl || 0, sp: o.sp || [], fd: o.fd || [], sq: o.s || 0, ac: []
+  };
+  for (const r of o.ac || []) {
+    const [cs, type, kind, x, y, alt, hdg, gs, sq, tA, tH, tS, md, cfl, ah, stt, exit, vsd, id, as, slow, ias, turn, rep, eat, gnd, relT, rq, ibr, atd, vac, fal, app, est, atdT, apT] = r;
+    const ac = { cs, type, kind, x: x / 20, y: y / 20, alt, hdg, gs, sq, tAlt: tA * 100, tHdg: tH, tSpd: tS, cfl, ah, st: stt, exit, vs: vsd * 1000, id: id ? 5 : 0, as, slow, ias: ias || gs, turn: turn || 0, route: [], md, mode: "HDG",
+      rep: rep || "", eat: eat || 0, gnd: gnd || 0, relT: relT || 0, rq: rq || 0, ibr: ibr || 0, atd: atd || 0, vac: vac || 0, fal: fal || 0, app: app ? { typ: app[0] === "V" ? "VOR" : "ILS", rwy: app.slice(1) } : null, est: est || 0, atdT: atdT || 0, apT: apT || 0 };
+    if (md[0] === "D") { ac.mode = "DCT"; ac.fix = md.slice(1); }
+    else if (md[0] === "O") { ac.mode = "HOLD"; ac.hold = { fix: md.slice(1), ph: "to", inb: HOLD_INB[md.slice(1)] ?? 0 }; }
+    else if (md[0] === "I") { const rw = md.slice(1, 4); ac.mode = "ILS"; ac.ils = { rwy: rw, typ: md.includes("v") ? "VOR" : "ILS", loc: md.includes("L") ? 1 : 0, gs: md.includes("G") ? 1 : 0 }; }
+    else if (md[0] === "P") { ac.mode = "PROC"; ac.ap = { rwy: md.slice(1, 4), ph: md.slice(4) }; }
+    st.ac.push(ac);
+  }
+  return st;
+}
+function fmtT(s) { s = Math.max(0, Math.floor(s)); return pad(Math.floor(s / 60), 2) + ":" + pad(s % 60, 2); }
+
+/* ===== Alerts (computed on every view from the same state) ===== */
+let SEPMIN = 3;
+function computeAlerts(st) {
+  const out = {}; const add2 = (cs, k) => { (out[cs] = out[cs] || new Set()).add(k); };
+  const air = st.ac.filter(a => a.alt > 700);
+  for (let i = 0; i < air.length; i++) for (let j = i + 1; j < air.length; j++) {
+    const a = air[i], b = air[j];
+    if (a.kind === "V" || b.kind === "V") continue;
+    const d = dist(a, b), dv = Math.abs(a.alt - b.alt);
+    const fa = a.ils && a.ils.loc, fb = b.ils && b.ils.loc;
+    if (fa && fb && a.ils.rwy === b.ils.rwy && d < 5) { add2(a.cs, "FIN<5"); add2(b.cs, "FIN<5"); continue; }
+    if (fa && fb && a.ils.rwy !== b.ils.rwy) continue;
+    if (d < SEPMIN && dv < 950) { add2(a.cs, "STCA"); add2(b.cs, "STCA"); continue; }
+    const va = P(a.hdg, a.gs / 60), vb = P(b.hdg, b.gs / 60);
+    for (const m of [0.5, 1, 1.5]) {
+      const pa = add(a, va, m), pb = add(b, vb, m);
+      const aa = a.alt + a.vs * m, bb = b.alt + b.vs * m;
+      if (dist(pa, pb) < SEPMIN && Math.abs(aa - bb) < 950) { add2(a.cs, "MTCA"); add2(b.cs, "MTCA"); break; }
+    }
+  }
+  for (const a of st.ac) {
+    if (a.kind !== "V" && a.alt > 300) {
+      const exempt = (a.ils && a.ils.loc) || (a.kind === "D" && Math.hypot(a.x, a.y) < 12 && a.tAlt > a.alt);
+      if (!exempt && a.alt < mva(a) - 60) add2(a.cs, "MSAW");
+    }
+    for (const ar of AREAS) {
+      if (ar.id === "OED602" && !st.oed) continue;
+      if (inArea(ar, a) && a.alt < ar.top) add2(a.cs, "APW");
+    }
+    if (a.cfl) {
+      const c = a.cfl * 100;
+      if (Math.abs(a.tAlt - c) > 50 && Math.abs(a.alt - c) > 300 && (a.alt - c) * (a.tAlt - c) > 0 && (a.vs === 0 || Math.sign(a.vs) === Math.sign(a.tAlt - c) || Math.abs(a.alt - c) < 1500)) add2(a.cs, "CLAM");
+    }
+  }
+  return out;
+}
+
+/* ===== App: roles, sync, radio, rendering ===== */
+let LOG = [];
+const host = { log(s) { LOG.push(s); if (LOG.length > 300) LOG.shift(); } };
+let role = "ctl", amHost = true, hostEpoch = 0, room = null, grp = null, conn = false;
+let view = null, sel = null, hostPeer = null, lastStObj = null;
+let lastSeq = {}, mySeq = 0, myCmds = [];
+let alerts = {}, prevAl = {}, alertLog = [], alertCount = {};
+let trails = {}, lastTrailT = -99;
+let labelOff = {}, labelBoxes = [];
+let cam = { cx: 0, cy: 0, scale: 5 };
+let showRings = true, showMva = false, measMode = false, meas = [];
+let cuesDone = new Set();
+let acc = 0;
+// radio
+const SID = Math.random().toString(36).slice(2, 7);
+let FREQ = [], seenMsg = new Set(), myTx = [], txSeq = 0, rbDone = new Set(), pendingCmd = null;
+let CL = null; // controller clearance being composed
+let EN = {};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KIND = { A: "ARR", D: "DEP", O: "TRANSIT", V: "VFR" };
+const ROLE_NAME = { ctl: "Controller", pall: "Pilot", p1: "Pilot 1", p2: "Pilot 2" };
+const isPilot = () => role !== "ctl";
+const mine = ac => role === "pall" || role === "ctl" || (role === "p1" ? (ac.kind === "A" || ac.kind === "V") : (ac.kind === "D" || ac.kind === "O"));
+const mineRow = r => role === "pall" || (role === "p1" ? (r[3] === "A" || r[3] === "V") : (r[3] === "D" || r[3] === "O"));
+const TEL = { SVA: "SAUDIA", NAS: "NAS EXPRESS", FAD: "FLYADEAL", UAE: "EMIRATES", QTR: "QATARI", ETD: "ETIHAD", KAC: "KUWAITI", GFA: "GULF AIR", MSR: "EGYPTAIR", RJA: "JORDANIAN", PIA: "PAKISTAN", THY: "TURKISH" };
+function tel(cs) { const m = /^([A-Z]{3})(\d+)$/.exec(cs); if (m && TEL[m[1]]) return TEL[m[1]] + " " + m[2]; if (/^HZ/.test(cs)) return "HZ-" + cs.slice(2); return cs; }
+const lvlTxt = ft => ft >= 15000 ? "FLIGHT LEVEL " + Math.round(ft / 100) : "ALTITUDE " + ft + " FEET";
+const exTitle = n => (EN[n] && EN[n].t) || EX[n - 1].title;
+const evTxt = (n, j) => (EN[n] && EN[n].e[j]) || EX[n - 1].events[j][1];
+
+function init() {
+  EX = window.__EX; EN = window.__EN || {};
+  S = freshState(1); view = S;
+  try { const r = localStorage.getItem("app-role"); if (r && ROLE_NAME[r]) role = r; const c = localStorage.getItem("app-room"); if (c) $("room").value = c; } catch (e) {}
+  $("roleSel").value = role;
+  $("exSel").innerHTML = EX.map(e => `<option value="${e.n}">${e.n}. ${esc(exTitle(e.n))}</option>`).join("");
+  $("exSel").onchange = () => sendCmd({ k: "ctl", a: "ex", v: +$("exSel").value });
+  $("btnRun").onclick = () => sendCmd({ k: "ctl", a: "run", v: !view.run });
+  $("btnReset").onclick = () => sendCmd({ k: "ctl", a: "ex", v: view.ex });
+  $("spdSel").onchange = () => sendCmd({ k: "ctl", a: "spd", v: +$("spdSel").value });
+  $("roleSel").onchange = () => { role = $("roleSel").value; try { localStorage.setItem("app-role", role); } catch (e) {} CL = null; buildSide(); pushPresence(); onState(); };
+  $("btnJoin").onclick = () => joinRoom($("room").value.trim().toLowerCase());
+  $("tabRadar").onclick = () => setTab("radar"); $("tabPanel").onclick = () => setTab("panel");
+  $("zIn").onclick = () => zoom(1.25); $("zOut").onclick = () => zoom(0.8);
+  $("zHome").onclick = () => { cam.cx = 0; cam.cy = 0; fit(); draw(); };
+  $("tRings").onclick = () => { showRings = !showRings; draw(); };
+  $("tMva").onclick = () => { showMva = !showMva; $("tMva").classList.toggle("sel", showMva); draw(); };
+  $("tMeas").onclick = () => { measMode = !measMode; meas = []; $("tMeas").classList.toggle("sel", measMode); draw(); };
+  $("ptl").onchange = draw;
+  document.addEventListener("click", onClick);
+  setupCanvas();
+  buildSide();
+  onState();
+  setInterval(() => { if (amHost && S.run) { acc += 0.25 * S.spd; let n = 0; while (acc >= 1 && n < 10) { simStep(); acc -= 1; n++; } } }, 250);
+  setInterval(() => { if (amHost) { view = S; publish(); onState(); } }, 1000);
+  connectRoom();
+}
+function setTab(t) { $("main").dataset.tab = t; $("tabRadar").classList.toggle("sel", t === "radar"); $("tabPanel").classList.toggle("sel", t === "panel"); if (t === "radar") requestAnimationFrame(resize); }
+
+/* ----- room / sync ----- */
+async function connectRoom() {
+  try { room = window.claude && window.claude.use ? await window.claude.use("room") : null; } catch (e) { room = null; }
+  if (!room && !window.claude && /^https?:$/.test(location.protocol)) room = wsRoom();
+  if (!room) { amHost = true; renderPeers(); return; }
+  joinRoom($("room").value.trim().toLowerCase() || "lab1");
+}
+async function joinRoom(code) {
+  if (!room) { renderPeers("Offline: this device runs alone"); return; }
+  if (!/^[a-z0-9][a-z0-9_.-]{0,40}$/.test(code)) { renderPeers("Session code: lowercase letters and digits only"); return; }
+  try { localStorage.setItem("app-room", code); } catch (e) {}
+  if (grp) { try { await grp.leave(); } catch (e) {} grp = null; }
+  amHost = false; hostEpoch = 0; hostPeer = null; lastSeq = {};
+  try {
+    grp = await room.join("app-" + code);
+    grp.onConnection(c => { conn = c; renderPeers(); });
+    grp.onPeers(ch => handlePeers(ch.peers), () => { grp = null; amHost = true; renderPeers("Connection lost: running alone"); });
+    pushPresence();
+  } catch (e) { grp = null; amHost = true; renderPeers("Could not join: running alone"); }
+}
+function pushPresence() {
+  if (!grp) return;
+  const p = { sid: SID, role, nm: window.SACA_NM || "", host: amHost ? hostEpoch : null, cmds: myCmds, tx: myTx.slice() };
+  if (amHost) p.st = encode();
+  while (JSON.stringify(p).length > 3900 && p.tx.length) p.tx.shift();
+  while (JSON.stringify(p).length > 3900 && p.cmds.length > 2) p.cmds = p.cmds.slice(1);
+  grp.presence(p).catch(() => {});
+}
+function publish() { if (grp && amHost) pushPresence(); }
+function handlePeers(peers) {
+  let best = null;
+  for (const p of peers) { const h = p.presence && p.presence.host; if (typeof h === "number" && (!best || h > best.presence.host)) best = p; }
+  hostPeer = best;
+  if (best && !best.sameTab) {
+    if (amHost) { amHost = false; hostEpoch = 0; pushPresence(); }
+    const st = best.presence.st;
+    if (st && st !== lastStObj) { lastStObj = st; view = decode(st); onState(); }
+  } else if (best && best.sameTab) amHost = true;
+  if (amHost) {
+    for (const p of peers) {
+      if (p.sameTab) continue;
+      for (const [seq, c] of (p.presence && p.presence.cmds) || []) {
+        const key = (p.presence && p.presence.sid) || p.peer;
+        if (seq > (lastSeq[key] || 0)) { lastSeq[key] = seq; exec(c); }
+      }
+    }
+  }
+  let got = false;
+  for (const p of peers) for (const m of (p.presence && p.presence.tx) || []) if (addMsg(m)) got = true;
+  if (got) renderFreq();
+  renderPeers();
+}
+function becomeHost() {
+  if (view && view !== S) S = decode(encode2(view));
+  amHost = true; hostEpoch = Date.now();
+  if (grp) for (const p of grp.peers()) { const c = (p.presence && p.presence.cmds) || []; lastSeq[(p.presence && p.presence.sid) || p.peer] = c.length ? c[c.length - 1][0] : 0; }
+  pushPresence();
+}
+function encode2(v) { const keep = S; S = v; const o = encode(); S = keep; return o; }
+function sendCmd(c) {
+  const hostExists = hostPeer && !hostPeer.sameTab;
+  if (!grp || amHost || !hostExists) {
+    if (grp && !amHost) becomeHost();
+    const r = exec(c); view = S; publish(); onState(); return r;
+  }
+  mySeq++; myCmds.push([mySeq, c]); if (myCmds.length > 12) myCmds.shift();
+  pushPresence();
+  return c.k === "ac" ? c.cs + ": sent" : "";
+}
+function exec(c) {
+  if (!c || typeof c !== "object") return "";
+  if (c.k === "ctl") {
+    if (c.a === "run") S.run = !!c.v && S.t < 2100;
+    else if (c.a === "ex" && EX[c.v - 1]) { const sp = S.spd; S = freshState(c.v); S.spd = sp; LOG = []; host.log(`Exercise ${c.v} loaded`); }
+    else if (c.a === "spd" && [1, 2, 4].includes(c.v)) S.spd = c.v;
+    return "";
+  }
+  if (c.k === "ac" && typeof c.cs === "string" && typeof c.c === "string") return execAcCmd(c.cs, c.c.slice(0, 80));
+  if (c.k === "rel") {
+    const ac = findAc(c.cs); if (!ac || !ac.gnd || ac.relT) return "";
+    const v = clamp(+c.v || 40, 20, 160); ac.relT = S.t + 60; ac.tAlt = v * 100; ac.cfl = v; ac.rel = S.t;
+    host.log(`T+${fmtT(S.t)} APP: ${ac.cs} released, ${sidName(ac.exit, S.ops)}, climb ${v >= 150 ? "FL" + v : v * 100 + " ft"}`); return "";
+  }
+  if (c.k === "co") {
+    const ac = findAc(c.cs); if (!ac || !["ibr", "atd", "vac", "fal"].includes(c.f) || ac[c.f]) return "";
+    ac[c.f] = S.t || 1; host.log(`T+${fmtT(S.t)} APP coordination ${c.f.toUpperCase()} ${ac.cs}`); return "";
+  }
+  if (c.k === "ann") { const ac = findAc(c.cs); if (ac && c.f === "eat") { ac.eat = clamp(+c.v || 0, 0, 99); return ""; } if (ac && ["st", "cfl", "ah", "as"].includes(c.f)) { let v = +c.v || 0; if (c.f === "cfl" && v > 999) v = Math.round(v / 100); if (c.f === "ah") v = v % 360; ac[c.f] = Math.max(0, Math.min(999, v)); } return ""; }
+  if (c.k === "spawn") { spawn(+c.i); return ""; }
+  return "";
+}
+
+/* ----- radio frequency ----- */
+function addMsg(m) {
+  if (!m || typeof m.i !== "string" || seenMsg.has(m.i) || typeof m.x !== "string") return false;
+  seenMsg.add(m.i);
+  FREQ.push({ i: m.i, t: +m.t || 0, f: String(m.f || "").slice(0, 10), to: String(m.to || "").slice(0, 10), x: m.x.slice(0, 220), c: typeof m.c === "string" ? m.c.slice(0, 80) : "" });
+  if (FREQ.length > 80) FREQ.shift();
+  return true;
+}
+function transmit(from, to, text, cmd) {
+  text = text.trim().toUpperCase(); if (!text) return;
+  const m = { i: SID + "-" + (++txSeq), t: view.t, f: from, to, x: text.slice(0, 220), c: cmd || "" };
+  myTx.push(m); if (myTx.length > 4) myTx.shift();
+  addMsg(m); pushPresence(); renderFreq();
+}
+function readbackFor(cmd, cs) {
+  const ac = view.ac.find(a => a.cs === cs);
+  const tk = cmd.split(/\s+/).filter(Boolean); const out = [];
+  for (let i = 0; i < tk.length; i++) {
+    const t = tk[i]; let m;
+    if ((m = /^([LRH])(\d{3})$/.exec(t))) out.push((m[1] === "L" ? "LEFT " : m[1] === "R" ? "RIGHT " : "") + "HEADING " + m[2]);
+    else if ((m = /^A(\d{2,3})$/.exec(t))) {
+      const ft = +m[1] * 100; const cur = ac ? ac.alt : ft;
+      const v = ft > cur + 150 ? "CLIMB " : ft < cur - 150 ? "DESCEND " : "MAINTAIN ";
+      out.push(v + lvlTxt(ft) + (cur >= 14500 && ft < 15000 ? ", QNH " + view.qnh : ""));
+    }
+    else if ((m = /^S(\d{2,3})$/.exec(t))) out.push("SPEED " + m[1] + " KNOTS");
+    else if (t === "DCT") out.push("DIRECT " + tk[++i]);
+    else if (t === "HOLD") out.push("HOLD AT " + tk[++i]);
+    else if (t === "ILS" || t === "VOR") out.push("CLEARED " + t + " APPROACH RUNWAY " + tk[++i]);
+    else if (t === "RES") out.push("RESUME OWN NAVIGATION");
+    else if (t === "INF") out.push("INFORMATION " + view.atis + ", QNH " + view.qnh);
+    else if (/^EAT\d{2}$/.test(t)) out.push("EXPECT APPROACH AT " + t.slice(3));
+    else if (t === "NDL") out.push("NO DELAY");
+    else if (t === "RPT") out.push("WILCO");
+    else if (t === "REP") out.push("WILCO");
+    else if (t === "TWR") out.push("TOWER 118.2");
+    else if (t === "ACC") out.push("CONTROL 119.1");
+    else if (t === "FAL") out.push("FALCON APPROACH 119.7");
+  }
+  return (out.length ? out.join(", ") : "ROGER") + ", " + tel(cs);
+}
+function renderFreq() {
+  const el = $("freq"); if (!el) return;
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+  el.innerHTML = FREQ.map(m => {
+    const app = m.f === "APP";
+    const pend = isPilot() && app && m.c && !rbDone.has(m.i) && (() => { const a = view.ac.find(x => x.cs === m.to); return a ? mine(a) : false; })();
+    return `<div class="m ${app ? "app" : "plt"}${pend ? " pend" : ""}"><span class="tm">${fmtT(m.t)}</span><span class="who">${esc(app ? "APP" : m.f)}</span><span style="flex:1">${esc(m.x)}</span>${pend ? `<button data-rb="${esc(m.i)}">READ BACK</button>` : ""}</div>`;
+  }).join("") || `<div class="note">Frequency quiet. Transmissions on 124.0 appear here for every station.</div>`;
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+/* ----- controller clearance composer ----- */
+function clrPhrase(ac) {
+  const c = CL; if (!c || !ac) return { txt: "", cmd: "" };
+  const p = [], k = [];
+
+  if (c.h) { p.push((c.h.d === "L" ? "TURN LEFT HEADING " : c.h.d === "R" ? "TURN RIGHT HEADING " : "FLY HEADING ") + pad(c.h.v, 3)); k.push((c.h.d === "F" ? "H" : c.h.d) + pad(c.h.v, 3)); }
+  if (c.dct) { p.push("PROCEED DIRECT " + c.dct); k.push("DCT " + c.dct); }
+  if (c.hold) { p.push("HOLD AT " + c.hold + " AS PUBLISHED"); k.push("HOLD " + c.hold); }
+  if (c.a) {
+    const v = c.a > ac.alt + 150 ? "CLIMB TO " : c.a < ac.alt - 150 ? "DESCEND TO " : "MAINTAIN ";
+    p.push(v + lvlTxt(c.a) + (ac.alt >= 14500 && c.a < 15000 ? ", QNH " + view.qnh : "")); k.push("A" + Math.round(c.a / 100));
+  }
+  if (c.s) { const v = c.s < (ac.ias || ac.gs) - 5 ? "REDUCE SPEED TO " : c.s > (ac.ias || ac.gs) + 5 ? "INCREASE SPEED TO " : "MAINTAIN "; p.push(v + c.s + " KNOTS"); k.push("S" + c.s); }
+  if (c.app) { p.push("CLEARED " + c.app.replace(" ", " APPROACH RUNWAY ")); k.push(c.app); }
+  if (c.eat) { p.push("EXPECT APPROACH CLEARANCE AT " + pad(c.eat, 2)); k.push("EAT" + pad(c.eat, 2)); }
+  if (c.misc.has("NDL")) { p.push("NO DELAY EXPECTED"); k.push("NDL"); }
+  if (c.misc.has("RPT")) { p.push("REPORT REACHING"); k.push("RPT"); }
+  if (c.misc.has("REP")) { p.push("REPORT ESTABLISHED"); k.push("REP"); }
+  if (c.misc.has("RES")) { p.push("RESUME OWN NAVIGATION DIRECT " + (ac.exit || "SAX")); k.push("RES"); }
+  if (c.misc.has("ID")) { p.push("SQUAWK IDENT"); k.push("ID"); }
+  if (c.misc.has("INF")) { p.push("INFORMATION " + view.atis + " IS CURRENT, QNH " + view.qnh); k.push("INF"); }
+  if (c.misc.has("TWR")) { p.push("CONTACT SACA TOWER 118.2"); k.push("TWR"); }
+  if (c.misc.has("ACC")) { p.push("CONTACT SACA CONTROL 119.1"); k.push("ACC"); }
+  if (c.misc.has("FAL")) { p.push("CONTACT FALCON APPROACH 119.7"); k.push("FAL"); }
+  const free = ($("c_free") && $("c_free").value.trim().toUpperCase()) || "";
+  if (free) p.push(free);
+  return { txt: p.length ? tel(ac.cs) + ", " + p.join(", ") : "", cmd: k.join(" ") };
+}
+function newCL(cs) { CL = { cs, h: null, a: 0, s: 0, dct: "", hold: "", app: "", eat: 0, misc: new Set() }; }
+function ctlTransmit() {
+  const ac = sel && view.ac.find(a => a.cs === sel); if (!ac || !CL) return;
+  const { txt, cmd } = clrPhrase(ac); if (!txt) return;
+  transmit("APP", ac.cs, txt, cmd);
+  if (CL.a) sendCmd({ k: "ann", cs: ac.cs, f: "cfl", v: Math.round(CL.a / 100) });
+  if (CL.h) sendCmd({ k: "ann", cs: ac.cs, f: "ah", v: CL.h.v });
+  if (CL.s) sendCmd({ k: "ann", cs: ac.cs, f: "as", v: CL.s });
+  if (CL.eat) sendCmd({ k: "ann", cs: ac.cs, f: "eat", v: CL.eat });
+  if (CL.misc.has("NDL")) sendCmd({ k: "ann", cs: ac.cs, f: "eat", v: 99 });
+  if (!ac.st && !(CL.misc.has("TWR") || CL.misc.has("ACC") || CL.misc.has("FAL"))) sendCmd({ k: "ann", cs: ac.cs, f: "st", v: 1 });
+  if (CL.misc.has("TWR") || CL.misc.has("ACC") || CL.misc.has("FAL")) sendCmd({ k: "ann", cs: ac.cs, f: "st", v: 2 });
+  newCL(ac.cs); if ($("c_free")) $("c_free").value = ""; buildSelCard();
+}
+
+/* ----- state → UI ----- */
+function onState() {
+  if (!view) return;
+  let al = computeAlerts(view);
+  if (role === "ctl") al = {};
+  alerts = al;
+  if (view.t < lastTrailT) { trails = {}; alertLog = []; alertCount = {}; cuesDone = new Set(); prevAl = {}; }
+  for (const cs in al) for (const k of al[cs]) {
+    if (!prevAl[cs + "|" + k] && k !== "MTCA") { alertLog.push(`${fmtT(view.t)} ${k} ${cs}`); alertCount[k] = (alertCount[k] || 0) + 1; }
+  }
+  prevAl = {}; for (const cs in al) for (const k of al[cs]) prevAl[cs + "|" + k] = 1;
+  if (view.t - lastTrailT >= 4 || view.t < lastTrailT) {
+    lastTrailT = view.t;
+    for (const a of view.ac) { const tr = trails[a.cs] = trails[a.cs] || []; tr.push({ x: a.x, y: a.y }); if (tr.length > 6) tr.shift(); }
+  }
+  if (sel && !view.ac.find(a => a.cs === sel)) { sel = null; CL = null; buildSelCard(); }
+  $("clock").innerHTML = `T+${fmtT(view.t)} <small>/ 35:00</small>`;
+  $("btnRun").textContent = view.run ? "Pause" : "Run";
+  $("btnRun").dataset.on = view.run ? "1" : "0";
+  if (+$("exSel").value !== view.ex) $("exSel").value = view.ex;
+  if (+$("spdSel").value !== view.spd) $("spdSel").value = view.spd;
+  renderStatus(); updateSide(); draw();
+}
+function renderStatus() {
+  const s = [`RWY ${LAND[view.ops]} ARR · ${DEP[view.ops]} DEP · SID ${view.ops === "N" ? "CHARLIE" : "DELTA"}`, `ATIS ${view.atis} · QNH ${view.qnh} · TA 13000 / TL FL150`];
+  if (role === "ctl") s.push(`<span class="bad">PROCEDURAL · NO SURVEILLANCE</span>`);
+  if (view.oed) s.push(`<span class="bad">OED602 ACTIVE</span>`);
+  if (view.ilsOut.length) s.push(`<span class="bad">ILS U/S ${view.ilsOut.join(" ")}</span>`);
+  if (view.cl > view.t) s.push(`<span class="bad">RWY ${LAND[view.ops]} CLSD ${fmtT(view.cl - view.t)}</span>`);
+  $("status").innerHTML = s.map(x => `<div>${x}</div>`).join("");
+  const b = $("banner");
+  if (view.t >= 2100) { b.hidden = false; b.textContent = "Exercise complete. Review the alert log for the debrief."; }
+
+  else b.hidden = true;
+}
+function renderPeers(msg) {
+  let h = "";
+  if (msg) h += `<span class="chip">${esc(msg)}</span>`;
+  if (grp) {
+    for (const p of grp.peers()) {
+      const r = p.presence && p.presence.role; const isH = hostPeer && p.peer === hostPeer.peer;
+      h += `<span class="chip${p.sameTab ? " me" : ""}${isH ? " hostc" : ""}">${esc(ROLE_NAME[r] || "Connected")}${p.presence && p.presence.nm ? " · " + esc(p.presence.nm) : ""}${p.sameTab ? " (you)" : ""}${isH ? " · host" : ""}</span>`;
+    }
+    if (!conn) h += `<span class="chip">Connecting…</span>`;
+  } else if (!msg) h += `<span class="chip">Single device</span>`;
+  $("peers").innerHTML = h;
+}
+
+/* ----- side panel ----- */
+function buildSide() {
+  const a = $("side");
+  const freq = `<div class="sec"><h3>Frequency · SACA Approach 124.0</h3><div class="freq" id="freq"></div></div>`;
+  if (role === "ctl") {
+    a.innerHTML = freq + `
+      <div class="card" id="selCard"></div>
+      <div class="sec" hidden><div class="alrt" id="alerts"></div></div>
+      <div class="sec"><h3>Flight progress board</h3><table id="acTable" class="strips"></table></div>
+      <div class="sec"><h3>Unit information</h3><div class="kv" id="info"></div></div>
+      <div class="sec" id="endBox" hidden></div>
+      <div class="sec"><h3>Alert log</h3><div class="log" id="alog"></div></div>
+      <p class="note">Procedural control: there are no targets. Work from the strips, the estimates and the pilots' reports. Red: arrivals, blue: departures, grey: transits. Tap a strip to select it. Pending strips (estimates not yet active) are dimmed.</p>`;
+  } else {
+    a.innerHTML = freq + `
+      <div class="card"><div class="cardh"><h3 style="margin:0">Transmit as <span id="txCs" class="mono">—</span></h3></div>
+        <div class="btns"><button data-tpl="init">INITIAL CALL</button><button data-tpl="unable">UNABLE</button><button data-tpl="sayagain">SAY AGAIN</button><button data-tpl="req">REQUEST…</button><button data-tpl="mayday" class="warnb">MAYDAY</button><button data-tpl="pan" class="warnb">PAN PAN</button></div>
+        <textarea id="txText" class="wide" rows="2" placeholder="Select an aircraft, then type or pick a template"></textarea>
+        <div class="btns"><button id="txSend" class="pri">TRANSMIT</button><span class="note" id="txNote"></span></div>
+      </div>
+      <div class="card" id="selCard"></div>
+      <div class="sec"><h3>Direct pilot input</h3>
+        <input id="cmd" class="wide" autocomplete="off" spellcheck="false" placeholder="SVA1021 H270 A40 S210">
+        <div class="fb" id="fb"></div>
+        <div class="hint"><code>H270</code> heading · <code>L270</code>/<code>R270</code> turn · <code>A40</code> 4000 ft · <code>A160</code> FL160 · <code>S210</code> speed · <code>DCT SENAN</code> · <code>ILS 34C</code> · <code>VOR 34C</code> · <code>HOLD TAVNI</code> · <code>GA</code> · <code>SQ 7700</code> · <code>ID</code> · <code>RES</code> · <code>DEL</code></div>
+      </div>
+      <div class="sec"><h3>My aircraft</h3><table id="acTable"></table></div>
+      <div class="sec"><h3>Inbound next</h3><table id="upTable"></table></div>
+      <div class="sec"><h3>Exercise events (hidden from the controller)</h3><div id="cues" class="sec"></div></div>
+      <div class="sec"><h3>Unit information</h3><div class="kv" id="info"></div></div>
+      <div class="sec"><h3>Sim log</h3><div class="log" id="alog"></div></div>`;
+    $("cmd").addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      let txt = $("cmd").value.trim().toUpperCase(); if (!txt) return;
+      const first = txt.split(/\s+/)[0]; let cs = sel;
+      if (view.ac.find(a => a.cs === first)) { cs = first; txt = txt.slice(first.length).trim(); }
+      if (!cs) { $("fb").textContent = "Select an aircraft or start with its callsign"; return; }
+      sel = cs; $("fb").textContent = sendCmd({ k: "ac", cs, c: txt }) || ""; $("cmd").value = ""; buildSelCard(); onState();
+    });
+    $("txSend").onclick = pilotTransmit;
+    $("txText").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); pilotTransmit(); } });
+  }
+  buildSelCard(); renderFreq();
+}
+function pilotTransmit() {
+  if (!sel) { $("txNote").textContent = "Select an aircraft first"; return; }
+  const txt = $("txText").value; if (!txt.trim()) return;
+  transmit(sel, "APP", txt, "");
+  if (pendingCmd && pendingCmd.cs === sel) {
+    const exe = pendingCmd.c.split(/\s+/).filter(t => !["TWR", "ACC", "FAL", "RC", "IDF", "REP", "INF"].includes(t)).join(" ");
+    if (exe) sendCmd({ k: "ac", cs: sel, c: exe });
+    rbDone.add(pendingCmd.i); pendingCmd = null; $("txNote").textContent = "Read back and executed";
+  } else $("txNote").textContent = "";
+  $("txText").value = ""; renderFreq();
+}
+function pilotTemplate(k) {
+  const a = sel && view.ac.find(x => x.cs === sel); if (!a) { $("txNote").textContent = "Select an aircraft first"; return; }
+  const T = tel(a.cs), alt = Math.round(a.alt / 100) * 100;
+  let t = "";
+  if (k === "init") {
+    if (a.kind === "D") t = `SACA APPROACH, ${T}, PASSING ${alt} FEET CLIMBING ${lvlTxt(a.tAlt)}`;
+    else if (a.kind === "V") t = `SACA APPROACH, ${T}, ${a.type}, VFR, ${alt} FEET, ${a.mode === "DCT" ? "ROUTING TO " + a.fix : ""}`;
+    else t = `SACA APPROACH, ${T}, ${a.alt >= 14500 ? "FLIGHT LEVEL " + Math.round(a.alt / 100) : alt + " FEET"}${a.tAlt !== Math.round(a.alt / 100) * 100 && Math.abs(a.tAlt - a.alt) > 200 ? (a.tAlt < a.alt ? " DESCENDING " : " CLIMBING ") + lvlTxt(a.tAlt) : ""}, INFORMATION ${view.atis}`;
+  }
+  else if (k === "unable") t = `UNABLE, ${T}`;
+  else if (k === "sayagain") t = `SAY AGAIN, ${T}`;
+  else if (k === "req") t = `${T}, REQUEST `;
+  else if (k === "mayday") t = `MAYDAY MAYDAY MAYDAY, SACA APPROACH, ${T}, ENGINE FAILURE, REQUEST IMMEDIATE RETURN, PERSONS ON BOARD 180, ENDURANCE 2 HOURS`;
+  else if (k === "pan") t = `PAN PAN, PAN PAN, PAN PAN, SACA APPROACH, ${T}, MINIMUM FUEL, REQUEST SHORTEST ROUTING`;
+  pendingCmd = null; $("txText").value = t; $("txText").focus();
+}
+function info() {
+  const e = EX[view.ex - 1];
+  return `<span>Exercise</span><b>${view.ex} · ${esc(exTitle(view.ex))}</b><span>Runways</span><b>ARR ${LAND[view.ops]} · DEP ${DEP[view.ops]} · SID ${view.ops === "N" ? "Charlie (R-306)" : "Delta (R-157)"}</b>
+    <span>ATIS / QNH</span><b>${view.atis} · Q${view.qnh}</b><span>METAR</span><b>${esc(e.wx.replace("→", "->").replace(/عند/g, "at"))}</b>
+    <span>Holding</span><b>SAX · inbound R-360 · right · 1 min · 5000–13000</b><span>Approach</span><b>from SAX, outbound R-${view.ops === "N" ? "160" : "340"}, PT, landing rate 8 min</b><span>Surveillance</span><b>None — procedural (strips and reports)</b>`;
+}
+const stChip = st => ["OFFERED", "ASSUMED", "TRANSFERRED"][st] || "";
+const LV = s => { const v = parseLvl(s); return v >= 15000 ? "F" + Math.round(v / 100) : Math.round(v / 100) + ""; };
+function stripBoard() {
+  const e = EX[view.ex - 1], t = view.t;
+  const cell = (x, c) => `<td${c ? ` class="${c}"` : ""}>${x}</td>`;
+  const kindC = k => k === "A" ? "sa" : k === "D" ? "sd" : "so";
+  const row = (a, r, pend) => {
+    const k = a ? a.kind : r[3], cs = a ? a.cs : r[1], ty = a ? a.type : r[2];
+    const wk = (perf(ty).wk || "M");
+    let rt, est, lv, rep = "", co = [];
+    if (k === "A") { rt = `${r[4]} ${AWY[r[4]] || ""} › SAX`; est = `${r[4]} ${pad(r[0], 2)}`; }
+    else if (k === "D") { rt = sidName(r[5], view.ops); est = a && a.relT ? (a.gnd ? "REL " + mm(a.relT - 60) : "ATD " + mm(a.atdT || a.relT)) : (pend ? "ETD " + pad(r[0], 2) : "RQ " + pad(r[0], 2)); }
+    else { rt = `${r[4]} › SAX › ${r[5]}`; est = `${r[4]} ${pad(r[0], 2)}`; }
+    lv = `${LV(r[7])}` + (a && a.cfl ? ` <b>→${a.cfl >= 150 ? "F" + a.cfl : a.cfl}</b>` : "");
+    if (a) {
+      rep = esc(a.rep || "");
+      if (a.kind === "D" && a.gnd && !a.relT) co.push('<span class="ck">RELEASE?</span>');
+      if (a.rel) co.push("C"); if (a.atd) co.push("ATD✓"); if (a.vac) co.push("160✓"); if (a.ibr) co.push("IB✓"); if (a.fal) co.push("FAL✓");
+      if (a.eat) co.push(a.eat === 99 ? "Ʌ" : "EAT " + pad(a.eat, 2));
+      if (a.app) co.push("CLR " + (a.app.typ === "VOR" ? "V" : "I") + a.app.rwy);
+    }
+    const cls = `row strip ${kindC(k)}${pend ? " pend" : ""}${a && a.cs === sel ? " on" : ""}${a ? " st" + a.st : ""}`;
+    return `<tr class="${pend ? "strip pend " + kindC(k) : cls}"${a ? ` data-cs="${esc(cs)}"` : ""}>${cell(`<b>${esc(cs)}</b><br><small>${wk}/${esc(ty)} ${a ? a.sq : ""}</small>`)}${cell(`${esc(rt)}<br><small>${esc(est)}</small>`)}${cell(lv)}${cell(rep + (co.length ? "<br><small>" + co.join(" · ") + "</small>" : ""))}${cell(a ? stChip(a.st) : "PENDING", a ? "st" + a.st : "")}</tr>`;
+  };
+  const live = view.ac.map(a => ({ a, r: e.traffic.find(x => x[1] === a.cs) })).filter(o => o.r);
+  const pend = e.traffic.filter((r, i) => !view.sp.includes(i) && r[0] * 60 - t <= 900);
+  const seqA = o => (o.a.mode === "ILS" || o.a.mode === "PROC" ? 0 : o.a.app ? 1 : 2) * 1e4 + (o.a.eat || 99) * 60 + o.r[0];
+  const arr = live.filter(o => o.a.kind === "A").sort((x, y) => seqA(y) - seqA(x));
+  const dep = live.filter(o => o.a.kind === "D").sort((x, y) => (x.a.rq || 0) - (y.a.rq || 0));
+  const oth = live.filter(o => o.a.kind !== "A" && o.a.kind !== "D");
+  return `<tr><th>ACID</th><th>Route / time</th><th>Level</th><th>Reports</th><th></th></tr>` +
+    `<tr class="bay"><td colspan="5">ACTIVE · ARRIVALS (first to land nearest the runway)</td></tr>` + (arr.map(o => row(o.a, o.r)).join("") || `<tr><td colspan="5" class="note">—</td></tr>`) +
+    `<tr class="rwy"><td colspan="5">═══ RWY ${LAND[view.ops]} / ${DEP[view.ops]} ═══</td></tr>` +
+    (dep.map(o => row(o.a, o.r)).join("") || `<tr><td colspan="5" class="note">—</td></tr>`) +
+    (oth.length ? `<tr class="bay"><td colspan="5">OVERFLIGHTS</td></tr>` + oth.map(o => row(o.a, o.r)).join("") : "") +
+    `<tr class="bay"><td colspan="5">PENDING (estimates, next 15 min)</td></tr>` + (pend.map(r => row(null, r, true)).join("") || `<tr><td colspan="5" class="note">—</td></tr>`);
+}
+const altTxt = a => a >= 15000 ? "FL" + Math.round(a / 100) : Math.round(a / 100) * 100 + "";
+function updateSide() {
+  if ($("info")) $("info").innerHTML = info();
+  if (role === "ctl") {
+    const items = [];
+    for (const cs in alerts) for (const k of alerts[cs]) items.push(`<span class="al${k === "MTCA" ? " m" : ""}">${k} ${esc(cs)}</span>`);
+    $("alerts").innerHTML = items.length ? items.join("") : `<span class="note">No alerts</span>`;
+    $("acTable").innerHTML = stripBoard();
+    const eb = $("endBox");
+    if (view.t >= 2100) {
+      eb.hidden = false;
+      const c = Object.entries(alertCount).map(([k, v]) => `${k}: ${v}`).join(" · ") || "no alerts";
+      const as = window.__apsAssess ? window.__apsAssess() : null;
+      eb.innerHTML = `<div class="endbox"><h3>Debrief summary</h3><div class="note">Exercise ${view.ex} complete. ${as ? `Score <b class="mono">${as.score}/100</b> · ${as.errors} errors.` : ""} Use the errors as behaviour evidence on the instructor assessment form (C1–C10).</div></div>`;
+    } else eb.hidden = true;
+    $("alog").innerHTML = alertLog.slice().reverse().map(x => `<div>${esc(x)}</div>`).join("") || `<div>Nothing yet</div>`;
+  } else {
+    const list = view.ac.filter(mine);
+    $("acTable").innerHTML = `<tr><th>Callsign</th><th>Mode</th><th>HDG</th><th>ALT</th><th>SPD</th></tr>` +
+      list.map(a => `<tr class="row${a.cs === sel ? " on" : ""}" data-cs="${esc(a.cs)}"><td>${esc(a.cs)}${a.sq === "7700" || a.sq === "7600" ? " !" : ""}</td><td>${esc(modeLabel(a))}</td><td>${pad(Math.round(a.hdg), 3)}→${pad(Math.round(a.tHdg), 3)}</td><td>${Math.round(a.alt / 100)}→${Math.round(a.tAlt / 100)}</td><td>${Math.round(a.ias || a.gs)}→${a.tSpd}</td></tr>`).join("") || `<tr><td colspan="5">No aircraft yet</td></tr>`;
+    const e = EX[view.ex - 1];
+    const up = e.traffic.map((r, i) => ({ r, i })).filter(o => !view.sp.includes(o.i) && mineRow(o.r)).slice(0, 7);
+    $("upTable").innerHTML = `<tr><th>T+</th><th>Callsign</th><th>Kind</th><th>Point</th><th></th></tr>` +
+      up.map(({ r, i }) => `<tr><td>${pad(r[0], 2)} <small style="color:var(--faint)">(${fmtT(r[0] * 60 - view.t)})</small></td><td>${esc(r[1])}</td><td>${KIND[r[3]]}</td><td>${esc(r[3] === "D" ? "→" + r[5] : r[4])}</td><td><button data-spawn="${i}">Start now</button></td></tr>`).join("") || `<tr><td colspan="5">All traffic started</td></tr>`;
+    $("cues").innerHTML = e.events.map((ev, j) => {
+      const due = view.t >= ev[0] * 60, done = cuesDone.has(view.ex + ":" + j);
+      return `<div class="cue${due && !done ? " due" : ""}${done ? " past" : ""}"><span class="tm">T+${pad(ev[0], 2)}</span><span style="flex:1">${esc(evTxt(view.ex, j))}</span>${due && !done ? `<button data-cue="${j}">Done</button>` : ""}</div>`;
+    }).join("");
+    $("alog").innerHTML = LOG.length && amHost ? LOG.slice(-40).reverse().map(x => `<div>${esc(x)}</div>`).join("") : `<div>The log is kept on the host device</div>`;
+    if ($("txCs")) $("txCs").textContent = sel ? tel(sel) : "—";
+  }
+  updateSelCard();
+}
+function modeLabel(a) {
+  if (a.mode === "DCT") return "DCT " + a.fix;
+  if (a.mode === "HOLD") return "HOLD " + a.hold.fix;
+  if (a.mode === "ILS") return (a.ils.typ || "ILS") + " " + a.ils.rwy + (a.ils.loc ? " LOC" : " ARM") + (a.ils.gs ? " GS" : "");
+  if (a.mode === "PROC") return "APP " + a.ap.rwy + " " + ({ out: "OUTBND", pt1: "PT", pt2: "PT" }[a.ap.ph] || "");
+  if (a.gnd) return a.relT ? "RELEASED" : "ON GROUND";
+  return "HDG";
+}
+function onClick(e) {
+  const t = e.target; if (!t || !t.closest) return;
+  const row = t.closest("tr.row");
+  if (row && row.dataset.cs) { selectAc(row.dataset.cs); return; }
+  const d = t.dataset || {};
+  if (d.spawn != null) { sendCmd({ k: "spawn", i: +d.spawn }); return; }
+  if (d.cue != null) { cuesDone.add(view.ex + ":" + d.cue); updateSide(); return; }
+  if (d.rb != null) {
+    const m = FREQ.find(x => x.i === d.rb); if (!m) return;
+    selectAc(m.to); pendingCmd = { i: m.i, cs: m.to, c: m.c };
+    $("txText").value = readbackFor(m.c, m.to); $("txNote").textContent = "Check the readback, then transmit to execute"; $("txText").focus(); return;
+  }
+  if (d.tpl != null) { pilotTemplate(d.tpl); return; }
+  if (d.q != null && sel) {
+    let c = d.q.replace(/\{(\w+)\}/g, (_, id) => ($(id) ? $(id).value : "").toUpperCase());
+    if ($("fb")) $("fb").textContent = sendCmd({ k: "ac", cs: sel, c }) || ""; return;
+  }
+  if (d.c != null && CL && sel) { composeClick(d.c); return; }
+  if (d.co != null && sel) {
+    if (d.co === "rel") sendCmd({ k: "rel", cs: sel, v: +$("c_rl").value }); else sendCmd({ k: "co", cs: sel, f: d.co });
+    setTimeout(() => { buildSelCard(); onState(); }, 50); return;
+  }
+  if (d.ann != null && sel) { const [f, v] = d.ann.split(":"); sendCmd({ k: "ann", cs: sel, f, v: +v }); return; }
+  if (t.id === "clrTx") { ctlTransmit(); return; }
+  if (t.id === "clrClr") { newCL(sel); if ($("c_free")) $("c_free").value = ""; buildSelCard(); return; }
+}
+// landline coordination on the strip (not radio): release to TWR, inbound release, airborne time, FL160 vacated, Falcon
+function coordRow(a) {
+  const b = (f, lbl, done) => `<button data-co="${f}"${done ? ' class="sel" disabled' : ""}>${done ? "✓ " : ""}${lbl}</button>`;
+  let h = "";
+  if (a.kind === "D" && a.gnd && !a.relT) h += `<div class="irow"><label for="c_rl">RELEASE</label><select id="c_rl">${[40, 50, 60, 70, 80, 90, 100, 110, 120, 130].map(v => `<option value="${v}">${v * 100}</option>`).join("")}</select><button data-co="rel" class="pri">RELEASE TO TWR · ${esc(sidName(a.exit, view.ops))}</button></div>`;
+  else if (a.kind === "D" && a.gnd) h += `<div class="note">Released ${mm(a.relT - 60)} · ${esc(sidName(a.exit, view.ops))} · awaiting airborne time</div>`;
+  const row = [];
+  if (a.kind === "D" && !a.gnd) row.push(b("atd", "ATD → ACC", a.atd));
+  if (a.kind === "A") { row.push(b("vac", "FL160 VACATED → ACC", a.vac)); row.push(b("ibr", "INBOUND RELEASE → TWR", a.ibr)); }
+  if (a.exit === "ISLAM") row.push(b("fal", "EST + RELEASE → FALCON", a.fal));
+  if (row.length) h += `<div class="btns" title="Landline coordination (not transmitted on frequency)">${row.join("")}</div>`;
+  return h ? `<div class="sec"><h3 style="margin:0">Coordination (landline)</h3>${h}</div>` : "";
+}
+function selectAc(cs) {
+  if (sel !== cs) { sel = cs; if (role === "ctl") newCL(cs); if (pendingCmd && pendingCmd.cs !== cs) pendingCmd = null; }
+  buildSelCard(); onState();
+}
+function composeClick(k) {
+  const [kind, arg] = k.split(":");
+  if (kind === "h") { const v = parseInt($("c_h").value, 10); if (isNaN(v)) { $("c_h").focus(); return; } CL.h = CL.h && CL.h.d === arg && CL.h.v === v % 360 ? null : { d: arg, v: ((v % 360) + 360) % 360 || 360 }; }
+  else if (kind === "a") { const v = +$("c_a").value * 100; CL.a = CL.a === v ? 0 : v; }
+  else if (kind === "s") { const v = parseInt($("c_s").value, 10); if (isNaN(v)) { $("c_s").focus(); return; } CL.s = CL.s === v ? 0 : clamp(v, 120, 340); }
+  else if (kind === "dct") { const f = $("c_f").value; CL.dct = CL.dct === f ? "" : f; if (CL.dct) CL.hold = ""; }
+  else if (kind === "hold") { const f = $("c_f").value; CL.hold = CL.hold === f ? "" : f; if (CL.hold) CL.dct = ""; }
+  else if (kind === "app") { CL.app = CL.app === arg ? "" : arg; }
+  else if (kind === "m") { CL.misc.has(arg) ? CL.misc.delete(arg) : CL.misc.add(arg); }
+  else if (kind === "eat") { const v = parseInt($("c_eat").value, 10); if (isNaN(v)) { $("c_eat").focus(); return; } CL.eat = CL.eat === v ? 0 : clamp(v, 0, 99); }
+  markCompose(); updatePreview();
+}
+function markCompose() {
+  document.querySelectorAll("[data-c]").forEach(b => {
+    const [kind, arg] = b.dataset.c.split(":"); let on = false;
+    if (kind === "h") on = !!CL.h && CL.h.d === arg; else if (kind === "a") on = !!CL.a; else if (kind === "s") on = !!CL.s;
+    else if (kind === "dct") on = !!CL.dct; else if (kind === "hold") on = !!CL.hold; else if (kind === "app") on = CL.app === arg; else if (kind === "m") on = CL.misc.has(arg); else if (kind === "eat") on = !!CL.eat;
+    b.classList.toggle("sel", on);
+  });
+}
+function updatePreview() { const p = $("clrPrev"); if (!p) return; const ac = sel && view.ac.find(a => a.cs === sel); const r = clrPhrase(ac); p.textContent = r.txt || "Build a clearance with the buttons above."; }
+const FIXOPTS = ["SAX", "SENAN", "LORAM", "TAVNI", "KUVUL", "EGMAN", "OSAMA", "DERBI", "IKRAM", "DUNGU", "GINDI", "KASER", "ISLAM"];
+const ALTS = [3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000, 13000, 15000, 16000, 17000, 18000];
+function buildSelCard() {
+  const c = $("selCard"); if (!c) return;
+  const a = sel && view.ac.find(x => x.cs === sel);
+  if (!a) { c.innerHTML = `<div class="note">${role === "ctl" ? "Select a target on the scope or in the traffic list to build a clearance." : "Select one of your aircraft on the scope or in the list."}</div>`; return; }
+  if (role === "ctl") {
+    if (!CL || CL.cs !== a.cs) newCL(a.cs);
+    c.innerHTML = `<div class="cardh"><span class="cs">${esc(a.cs)}</span><span class="note" id="selSub"></span></div>
+      ${coordRow(a)}
+      <div class="irow"><label for="c_a">LEVEL</label><select id="c_a">${ALTS.map(v => `<option value="${v / 100}">${altTxt(v)}</option>`).join("")}</select><button data-c="a">CLIMB / DESCEND</button></div>
+      <div class="irow"><label for="c_s">SPEED</label><input id="c_s" inputmode="numeric" maxlength="3" placeholder="210"><button data-c="s">SPEED</button></div>
+      <div class="irow"><label for="c_f">FIX</label><select id="c_f">${FIXOPTS.map(f => `<option>${f}</option>`).join("")}</select><button data-c="dct">DIRECT</button><button data-c="hold">HOLD</button></div>
+      <div class="irow"><label for="c_eat">EAT</label><input id="c_eat" inputmode="numeric" maxlength="2" placeholder="mm"><button data-c="eat">EXPECT APPROACH</button><button data-c="m:NDL">NO DELAY</button></div>
+      <div class="btns"><button data-c="app:ILS 34C">ILS 34C</button><button data-c="app:ILS 34L">ILS 34L</button><button data-c="app:ILS 16R">ILS 16R</button><button data-c="app:ILS 16C">ILS 16C</button><button data-c="app:VOR 34C">VOR 34C</button><button data-c="m:REP">REPORT EST.</button><button data-c="m:RPT">REPORT REACHING</button></div>
+      <div class="btns"><button data-c="m:INF">ATIS + QNH</button><button data-c="m:RES">RESUME OWN NAV</button></div>
+      <div class="btns"><button data-c="m:TWR">CONTACT TOWER</button><button data-c="m:ACC">CONTACT ACC</button><button data-c="m:FAL">CONTACT FALCON</button></div>
+      <input id="c_free" class="wide" placeholder="Traffic information or free text (optional)">
+      <div class="prev" id="clrPrev"></div>
+      <div class="btns"><button id="clrTx" class="pri">TRANSMIT</button><button id="clrClr">CLEAR</button></div>`;
+    $("c_free").addEventListener("input", updatePreview);
+    markCompose(); updatePreview();
+  } else {
+    c.innerHTML = `<div class="cardh"><span class="cs">${esc(a.cs)}</span><span class="note" id="selSub"></span></div>
+      <div class="irow"><label for="q_h">HEADING</label><input id="q_h" inputmode="numeric" placeholder="270"><button data-q="H{q_h}">FLY</button><button data-q="L{q_h}">LEFT</button><button data-q="R{q_h}">RIGHT</button></div>
+      <div class="irow"><label for="q_a">LEVEL</label><select id="q_a">${ALTS.map(v => `<option value="${v / 100}">${altTxt(v)}</option>`).join("")}</select><button data-q="A{q_a}">SET</button>
+        <label for="q_s">SPEED</label><input id="q_s" inputmode="numeric" placeholder="210"><button data-q="S{q_s}">SET</button></div>
+      <div class="irow"><label for="q_f">FIX</label><select id="q_f">${FIXOPTS.map(f => `<option>${f}</option>`).join("")}</select><button data-q="DCT {q_f}">DIRECT</button><button data-q="HOLD {q_f}">HOLD</button><button data-q="RES">RESUME</button></div>
+      <div class="btns"><button data-q="ILS 34C">ILS 34C</button><button data-q="ILS 34L">ILS 34L</button><button data-q="ILS 16R">ILS 16R</button><button data-q="ILS 16C">ILS 16C</button><button data-q="VOR 34C">VOR 34C</button></div>
+      <div class="btns"><button data-q="GA" class="warnb">GO AROUND</button><button data-q="SQ 7700" class="warnb">7700</button><button data-q="SQ 7600" class="warnb">7600</button><button data-q="ID">IDENT</button><button data-q="SLOW">SLOW CLIMB</button><button data-q="DEL">REMOVE</button></div>`;
+  }
+  updateSelCard();
+}
+function updateSelCard() {
+  const s = $("selSub"); if (!s) return;
+  const a = sel && view.ac.find(x => x.cs === sel); if (!a) return;
+  const r = EX[view.ex - 1].traffic.find(x => x[1] === a.cs);
+  s.textContent = `${tel(a.cs)} · ${a.type} · ${KIND[a.kind]}${a.exit ? " → " + a.exit : ""}${r ? " · " + r[6] + " · RFL " + r[7] : ""} · SQ ${a.sq}`;
+}
+
+/* ----- radar scope ----- */
+let cv, ctx, Wd = 0, Ht = 0, dpr = 1;
+function setupCanvas() {
+  cv = $("scope"); ctx = cv.getContext("2d");
+  new ResizeObserver(() => resize()).observe($("scopeWrap"));
+  resize(); fit();
+  let drag = null;
+  cv.addEventListener("pointerdown", e => {
+    const p = evPt(e);
+    const lb = labelBoxes.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    const tg = !lb && hitTarget(p);
+    drag = { sx: p.x, sy: p.y, moved: false, lb, tg, cx: cam.cx, cy: cam.cy, off: lb ? { ...(labelOff[lb.cs] || { x: 14, y: -30 }) } : null };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return; const p = evPt(e);
+    const dx = p.x - drag.sx, dy = p.y - drag.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    if (drag.lb) { labelOff[drag.lb.cs] = { x: drag.off.x + dx, y: drag.off.y + dy }; draw(); }
+    else if (!drag.tg && !measMode) { cam.cx = drag.cx - dx / cam.scale; cam.cy = drag.cy + dy / cam.scale; draw(); }
+  });
+  cv.addEventListener("pointerup", e => {
+    if (!drag) return; const p = evPt(e); const d = drag; drag = null;
+    if (d.moved) return;
+    const hit = d.lb ? d.lb.cs : d.tg ? d.tg.cs : null;
+    if (measMode) { if (meas.length >= 2) meas = []; meas.push(hit ? { cs: hit } : toMap(p)); draw(); return; }
+    if (hit) selectAc(hit); else { sel = null; CL = null; buildSelCard(); onState(); }
+  });
+  cv.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 0.87, evPt(e)); }, { passive: false });
+}
+function resize() {
+  const r = $("scopeWrap").getBoundingClientRect(); if (r.width < 10) return;
+  dpr = window.devicePixelRatio || 1;
+  const first = !Wd;
+  Wd = r.width; Ht = r.height;
+  cv.width = Wd * dpr; cv.height = Ht * dpr;
+  if (first) fit();
+  draw();
+}
+function fit() { cam.scale = Math.min(Wd, Ht) / 132; }
+function zoom(k, at) {
+  const before = at ? toMap(at) : null;
+  cam.scale = clamp(cam.scale * k, 1.2, 80);
+  if (before) { const after = toMap(at); cam.cx += before.x - after.x; cam.cy += before.y - after.y; }
+  draw();
+}
+const evPt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const toScr = p => ({ x: Wd / 2 + (p.x - cam.cx) * cam.scale, y: Ht / 2 - (p.y - cam.cy) * cam.scale });
+const toMap = s => ({ x: (s.x - Wd / 2) / cam.scale + cam.cx, y: -(s.y - Ht / 2) / cam.scale + cam.cy });
+function visibleAc() { if (role === "ctl") return []; return view.ac.filter(a => !a.gnd); }
+function hitTarget(p) { let best = null, bd = 16; for (const a of visibleAc()) { const s = toScr(a); const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = a; } } return best; }
+
+const COL = {};
+function readCols() { const cs = getComputedStyle(document.documentElement); for (const k of ["scope", "map", "map2", "area", "amber", "offer", "own", "xfr", "alarm", "warn", "ink", "dim", "faint", "ok", "vfr"]) COL[k] = cs.getPropertyValue("--" + k).trim(); }
+const MONO = "IBM Plex Mono, ui-monospace, Menlo, monospace";
+function draw() {
+  if (!ctx || !view || !Wd) return;
+  if (!COL.map) readCols();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COL.scope; ctx.fillRect(0, 0, Wd, Ht);
+  drawMap(); drawTargets(); drawMeasure();
+}
+function circle(c, r, dash) { const s = toScr(c); ctx.setLineDash(dash || []); ctx.beginPath(); ctx.arc(s.x, s.y, r * cam.scale, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+function line(a, b, dash) { const s = toScr(a), t = toScr(b); ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); }
+function text(p, s, col, dx = 6, dy = -6, size = 11) { const q = toScr(p); ctx.fillStyle = col; ctx.font = size + "px " + MONO; ctx.fillText(s, q.x + dx, q.y + dy); }
+function sectorPath(b1, b2, r1, r2) {
+  ctx.beginPath();
+  for (let b = b1; b <= b2; b += 2) { const s = toScr(P(b, r2)); b === b1 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y); }
+  for (let b = b2; b >= b1; b -= 2) { const s = toScr(P(b, r1)); ctx.lineTo(s.x, s.y); }
+  ctx.closePath();
+}
+function drawMap() {
+  const O = { x: 0, y: 0 };
+  ctx.lineWidth = 1;
+  if (showRings) { ctx.strokeStyle = COL.map2; for (let r = 20; r <= 70; r += 10) if (r !== 40 && r !== 60) circle(O, r, [2, 4]); }
+  ctx.strokeStyle = COL.map2;
+  for (let b = 0; b < 360; b += 10) line(P(b, 60), P(b, b % 30 ? 61.5 : 63));
+  for (let b = 0; b < 360; b += 30) { const s = toScr(P(b, 65.5)); ctx.fillStyle = COL.faint; ctx.font = "10px " + MONO; ctx.fillText(pad(b, 3), s.x - 10, s.y + 4); }
+  if (showMva) {
+    ctx.strokeStyle = "rgba(230,179,74,.4)";
+    circle(O, 20, [1, 3]);
+    for (const b of [20, 85, 145]) line(P(b, 20), P(b, 60), [1, 3]);
+    for (const [b, d, t] of [[50, 40, "5000"], [115, 40, "7000"], [270, 30, "2000"], [300, 50, "4000"], [0, 12, "2000"], [200, 50, "4000"]]) text(P(b, d), "MVA " + t, "rgba(230,179,74,.75)", -22, 4);
+  }
+  ctx.strokeStyle = COL.map; ctx.lineWidth = 1.4; circle(O, 60);
+  ctx.lineWidth = 1; circle(O, 40, [6, 5]);
+  ctx.strokeStyle = "rgba(230,179,74,.55)"; circle(O, 10);
+  ctx.strokeStyle = COL.map2; circle(FIX.OEOF, 5, [3, 3]);
+  text(FIX.OEOF, "OEOF ATZ", COL.faint, -24, -5 * cam.scale - 4);
+  ctx.strokeStyle = "rgba(124,198,255,.45)"; ctx.lineWidth = 1.2;
+  const fb = [FIX.ISLAM, P(100, 46), P(118, 56), FIX.GINDI];
+  for (let i = 0; i < fb.length - 1; i++) line(fb[i], fb[i + 1], [5, 4]);
+  text(P(103, 54), "FALCON TMA", "rgba(124,198,255,.75)", -10, 0);
+  ctx.strokeStyle = COL.map2; ctx.lineWidth = 1;
+  for (const f of ENTRY_ONLY.concat(EXIT_ONLY, MIXED)) line(FIX[f], O, [8, 6]);
+  for (const a of AREAS) {
+    const active = a.id !== "OED602" || view.oed;
+    sectorPath(a.b1, a.b2, a.r1, a.r2);
+    ctx.fillStyle = active ? "rgba(196,87,63,.13)" : "rgba(196,87,63,.04)"; ctx.fill();
+    ctx.strokeStyle = active ? COL.area : "rgba(196,87,63,.4)"; ctx.setLineDash(active ? [] : [4, 4]); ctx.stroke(); ctx.setLineDash([]);
+    const m = P((a.b1 + a.b2) / 2, (a.r1 + a.r2) / 2);
+    text(m, a.id, active ? COL.area : "rgba(196,87,63,.6)", -22, 0);
+    text(m, a.top > 90000 ? "UNL" : a.top + "", active ? COL.area : "rgba(196,87,63,.6)", -14, 12, 10);
+  }
+  if (view.cb) for (const c of CB) {
+    const s = toScr(c.c); const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, c.r * cam.scale);
+    g.addColorStop(0, "rgba(255,93,79,.45)"); g.addColorStop(.5, "rgba(236,210,85,.25)"); g.addColorStop(1, "rgba(88,209,154,.05)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, c.r * cam.scale, 0, Math.PI * 2); ctx.fill();
+    text(c.c, "CB", "rgba(255,180,160,.9)", -6, 4);
+  }
+  const land = LAND[view.ops];
+  for (const k of ["34C", "34L", "16R", "16C"]) {
+    const R = RWY[k]; const out = P((R.crs + 180) % 360, 1);
+    const act = k === land || (view.ops === "N" ? k === "34L" : k === "16C");
+    const usable = !view.ilsOut.includes(k);
+    ctx.strokeStyle = act ? (usable ? "rgba(88,209,154,.55)" : "rgba(255,93,79,.5)") : "rgba(47,106,99,.35)";
+    line(R.thr, add(R.thr, out, 15), act ? [] : [3, 5]);
+    if (act) for (const d of [5, 10, 15]) { const p = add(R.thr, out, d), pp = P((R.crs + 90) % 360, 0.5); line(add(p, pp, -1), add(p, pp, 1)); }
+  }
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 3;
+  line(RWY["34C"].thr, RWY["34C"].end); line(RWY["34L"].thr, RWY["34L"].end);
+  ctx.lineWidth = 1;
+  const sx = toScr(O); ctx.strokeStyle = COL.ink; ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const x = sx.x + 5 * Math.cos(a), y = sx.y + 5 * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); ctx.stroke();
+  text(O, "SAX", COL.dim, 7, 14);
+  ctx.strokeStyle = "rgba(124,198,255,.35)"; circle(O, 15, [2, 5]); circle(O, 25, [2, 7]);
+  { const h1 = { x: -0.9, y: 0 }, h2 = { x: -0.9, y: 4 }, s1 = toScr(h1), s2 = toScr(h2), s0 = toScr(O), s3 = toScr({ x: 0, y: 4 }); const rr = Math.abs(s0.x - s1.x) / 2;
+    ctx.strokeStyle = "rgba(230,179,74,.7)"; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s3.x, s3.y); ctx.arc((s3.x + s2.x) / 2, s3.y, rr, 0, Math.PI, true); ctx.lineTo(s1.x, s1.y); ctx.arc((s0.x + s1.x) / 2, s0.y, rr, Math.PI, 0, true); ctx.stroke();
+    text({ x: 0.2, y: 4 }, "SAX HOLD 050–130", "rgba(230,179,74,.8)", 6, 0, 10); }
+  for (const [f, r] of Object.entries(AWY)) if (FIX[f]) text(P(RADIAL[f], 48), r, "rgba(127,154,150,.8)", 4, 0, 10);
+  for (const f of ENTRY_ONLY.concat(EXIT_ONLY, MIXED, ["SENAN", "LORAM", "TAVNI"])) {
+    const s = toScr(FIX[f]);
+    ctx.strokeStyle = ENTRY_ONLY.includes(f) ? COL.ok : EXIT_ONLY.includes(f) ? COL.amber : MIXED.includes(f) ? COL.vfr : COL.dim;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y - 5); ctx.lineTo(s.x + 5, s.y + 4); ctx.lineTo(s.x - 5, s.y + 4); ctx.closePath(); ctx.stroke();
+    text(FIX[f], f, ctx.strokeStyle, 7, -5);
+  }
+  for (const f of ["F", "C", "G"]) { const s = toScr(FIX[f]); ctx.strokeStyle = COL.dim; ctx.strokeRect(s.x - 3.5, s.y - 3.5, 7, 7); text(FIX[f], f, COL.dim, 6, -6); }
+}
+function lblColor(a, al) {
+  if (al && ["STCA", "MSAW", "APW", "FIN<5", "CLAM"].some(k => al.has(k))) return COL.alarm;
+  if (al && al.has("MTCA")) return COL.warn;
+  if (role === "ctl") return [COL.offer, COL.own, COL.xfr][a.st] || COL.offer;
+  return a.kind === "A" ? COL.own : a.kind === "D" ? COL.ok : a.kind === "V" ? COL.vfr : COL.amber;
+}
+function drawTargets() {
+  labelBoxes = [];
+  const ptlMin = +$("ptl").value;
+  const psrOnly = role === "ctl" && !view.ssr;
+  ctx.font = "12px " + MONO;
+  for (const a of visibleAc()) {
+    const al = alerts[a.cs]; const col = lblColor(a, al); const s = toScr(a);
+    ctx.fillStyle = col;
+    (trails[a.cs] || []).forEach((p, i, arr) => { if (i === arr.length - 1) return; const q = toScr(p); ctx.globalAlpha = 0.25 + 0.1 * i; ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3); });
+    ctx.globalAlpha = 1;
+    if (psrOnly) { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(s.x - 5, s.y); ctx.lineTo(s.x + 5, s.y); ctx.moveTo(s.x, s.y - 5); ctx.lineTo(s.x, s.y + 5); ctx.stroke(); continue; }
+    if (ptlMin) { const e = toScr(add(a, P(a.hdg, (a.gs || a.ias) / 60), ptlMin)); ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.stroke(); }
+    ctx.strokeStyle = col; ctx.lineWidth = a.cs === sel ? 2 : 1.2;
+    ctx.strokeRect(s.x - 4, s.y - 4, 8, 8);
+    if (a.id) { ctx.beginPath(); ctx.arc(s.x, s.y, 9, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.lineWidth = 1;
+    const off = labelOff[a.cs] || { x: 14, y: -30 };
+    const emg = a.sq === "7700" ? " EMG" : a.sq === "7600" ? " RCF" : "";
+    const arrow = a.vs > 0 ? "↑" : a.vs < 0 ? "↓" : " ";
+    const l1 = a.cs + emg;
+    const l2 = role === "ctl" ? `${pad(Math.round(a.alt / 100), 3)}${arrow}${a.cfl ? pad(a.cfl, 3) : ""}${a.ah ? " H" + pad(a.ah, 3) : ""}`
+      : `${pad(Math.round(a.alt / 100), 3)}${arrow}${pad(Math.round(a.tAlt / 100), 3)} ${modeLabel(a).replace("DCT ", ">")}`;
+    const l3 = `${pad(Math.round((a.gs || 0) / 10), 2)} ${a.type}${role !== "ctl" && a.exit ? " " + a.exit : ""}${a.as ? " S" + a.as : ""}`;
+    const tags = al ? [...al].join(" ") : "";
+    const lines = tags ? [tags, l1, l2, l3] : [l1, l2, l3];
+    const w = Math.max(...lines.map(t => ctx.measureText(t).width)) + 6, h = lines.length * 14 + 4;
+    const bx = s.x + off.x, by = s.y + off.y - (lines.length - 3) * 14;
+    ctx.strokeStyle = col; ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(bx + (off.x < 0 ? w : 0), by + h / 2); ctx.stroke(); ctx.globalAlpha = 1;
+    if (a.cs === sel) { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(bx, by, w, h); }
+    lines.forEach((t, i) => { ctx.fillStyle = tags && i === 0 ? COL.alarm : col; ctx.fillText(t, bx + 3, by + 13 + i * 14); });
+    labelBoxes.push({ cs: a.cs, x: bx, y: by, w, h });
+  }
+}
+function measPt(m) { if (m.cs) { const a = view.ac.find(x => x.cs === m.cs); return a ? { x: a.x, y: a.y } : null; } return m; }
+function drawMeasure() {
+  if (!measMode || !meas.length) return;
+  const a = measPt(meas[0]); if (!a) return;
+  const s = toScr(a); ctx.strokeStyle = COL.amber; ctx.strokeRect(s.x - 3, s.y - 3, 6, 6);
+  if (meas.length < 2) return;
+  const b = measPt(meas[1]); if (!b) return;
+  ctx.strokeStyle = COL.amber; line(a, b, [6, 3]);
+  const t = toScr(b); ctx.fillStyle = COL.amber; ctx.font = "12px " + MONO;
+  ctx.fillText(`${pad(Math.round(brg(a, b)), 3)}° / ${dist(a, b).toFixed(1)} NM`, t.x + 8, t.y + 16);
+}
+
+/* ----- self-hosted sync: same calls as the claude.ai room, over a WebSocket to /ws ----- */
+function wsRoom() {
+  return { join(name) { return new Promise((res, rej) => makeGroup(name)._open(res, rej)); } };
+}
+function makeGroup(name) {
+  let ws = null, me = null, peers = new Map(), myPres = {}, onP = [], onC = [], connected = false, closed = false, snap = [], tries = 0;
+  const rebuild = () => { snap = [...peers.entries()].map(([id, pr]) => ({ peer: id, sameTab: id === me, presence: pr || {} })); onP.forEach(f => f({ peers: snap })); };
+  const send = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "presence", p: myPres })); };
+  function connect(res, rej) {
+    ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?room=" + encodeURIComponent(name));
+    ws.onopen = () => { connected = true; tries = 0; onC.forEach(f => f(true)); send(); };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === "hello") { me = m.peer; peers = new Map((m.peers || []).map(x => [x.peer, x.p])); peers.set(me, myPres); rebuild(); if (res) { res(api); res = null; } }
+      else if (m.type === "presence") { peers.set(m.peer, m.p); rebuild(); }
+      else if (m.type === "left") { peers.delete(m.peer); rebuild(); }
+    };
+    ws.onclose = () => {
+      const was = connected; connected = false; if (was) onC.forEach(f => f(false));
+      if (res) { rej(new Error("connect failed")); res = null; return; }
+      if (!closed) setTimeout(() => connect(null, null), Math.min(8000, 1000 * ++tries));
+    };
+  }
+  const api = {
+    name,
+    presence(p) { myPres = Object.assign({}, myPres, p); for (const k in p) if (p[k] === null) delete myPres[k]; if (me) peers.set(me, myPres); send(); return Promise.resolve(); },
+    peers: () => snap,
+    onPeers(f) { onP.push(f); setTimeout(() => f({ peers: snap }), 0); return () => { onP = onP.filter(x => x !== f); }; },
+    onConnection(f) { onC.push(f); setTimeout(() => f(connected), 0); return () => { onC = onC.filter(x => x !== f); }; },
+    connected: () => connected,
+    leave() { closed = true; if (ws) ws.close(); return Promise.resolve(); },
+    _open: (res, rej) => connect(res, rej)
+  };
+  return api;
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+</script>
+<script>window.SOLO_CFG={module:"APP",station:"SACA APPROACH",from:"APP"};window.ACP_PROC=true;</script>
+<script src="/app/assess.js"></script>
+<script src="/shared/portal.js"></script>
+<script src="/shared/solo.js"></script>
+</body></html>
