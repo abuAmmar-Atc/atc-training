@@ -235,6 +235,7 @@
     const f = a.freq;
     if (!bot && !trainee(f)) { showParsed(`${cs} is on ${f === 'APP' ? 'APPROACH' : f === 'GND' ? 'GROUND' : 'TOWER'} frequency, not yours`); return false; }
     const parts = [], rb = [], fx = [];
+    a.suInMsg = cmds.some((c) => c.c === 'SU');   // "push back and start up approved" in one message
     for (const c of cmds) { const r = build(a, c, by); if (!r) continue; if (r.say) parts.push(r.say); if (r.rb) rb.push(r.rb); if (r.fx) fx.push(r.fx); if (r.bad) { rb.length = 0; rb.push(r.bad); fx.length = 0; break; } }
     if (!parts.length) { if (!bot) showParsed(`${cs}: instruction not understood`); return false; }
     const ctlText = tel(cs) + ', ' + parts.join(', ');
@@ -277,18 +278,19 @@
       }
       case 'PB': {
         if (a.st !== 'stand') return { say: 'PUSH BACK APPROVED', bad: 'SAY AGAIN, WE ARE NOT ON STAND' };
+        if (!a.flags.su && !a.suInMsg && /^(DEP|REPO)$/.test(a.kind)) return { say: 'PUSH BACK APPROVED', bad: 'NEGATIVE, START UP NOT YET APPROVED, REQUEST START UP' };
         const face = (A.find((x) => /EAST|WEST/.test(x)) || (a.rwy.startsWith('28') ? 'EAST' : 'WEST'));
         const tfc = pushTraffic(a);
         return { say: `PUSH BACK APPROVED, FACING ${face}`, rb: `PUSH BACK APPROVED, FACING ${face}`, fx: () => {
           clearReq(a, 'PB');
-          if (tfc) { if (by !== 'bot' && trainee(a.freq)) err('GNDCONF', [a.cs, tfc.cs], `push-back approved with ${tfc.cs} taxiing behind the stand`); a.flags.pushWait = { face, t: sim.t }; later(3, () => pilotSay(a, `${tel(a.cs)}, TRAFFIC BEHIND, HOLDING ON STAND UNTIL ${tfc.cs} HAS PASSED`)); }
+          if (tfc) { if (by !== 'bot' && trainee(a.freq)) err('GNDCONF', [a.cs, tfc.cs], `push-back approved with ${tfc.cs} taxiing behind the stand`); a.flags.pushWait = { face, t: sim.t }; later(3, () => pilotSay(a, `${tel(a.cs)}, NEGATIVE, TRAFFIC BEHIND, HOLDING ON STAND, WILL CALL AFTER ${tfc.cs} HAS PASSED`)); }
           else startPush(a, face);
         } };
       }
       case 'TX': return buildTaxi(a, A, by);
       case 'HP': return { say: 'HOLD POSITION', rb: 'HOLDING POSITION', fx: () => { a.flags.hold = true; } };
       case 'CONT':
-        if (a.st === 'app') return { say: 'CONTINUE APPROACH', rb: 'CONTINUE APPROACH', fx: () => { a.flags.cap = true; clearReq(a, 'LAND'); } };
+        if (a.st === 'app' || a.st === 'air' && a.legs) return { say: 'CONTINUE APPROACH', rb: 'CONTINUE APPROACH', fx: () => { a.flags.cap = true; a.flags.capT = sim.t; clearReq(a, 'LAND', 'CCTDOWNWIND', 'CCTBASE'); } };
         return { say: 'CONTINUE TAXI', rb: 'CONTINUE TAXI', fx: () => { a.flags.hold = false; } };
       case 'XR': {
         const r = rwyArg(A, crossNeed(a)); if (!r) return { say: 'CROSS RUNWAY', bad: 'SAY AGAIN RUNWAY' };
@@ -320,7 +322,7 @@
         const r = rwyArg(A, a.rwy); const tgo = c.c === 'TGO';
         if (tgo && RWY[r] && RWY[r].s === 'N' && !(a.flags.cctOk && !a.flags.cctDone)) return { say: `RUNWAY ${r} CLEARED TOUCH AND GO`, bad: `NEGATIVE, NO CIRCUIT RUNWAY ${r}, FULL STOP LANDING` };
         const t = `${windTxt()}, RUNWAY ${r} CLEARED ${tgo ? 'TOUCH AND GO' : 'TO LAND'}`;
-        return { say: t, rb: `CLEARED ${tgo ? 'TOUCH AND GO' : 'TO LAND'} RUNWAY ${r}`, fx: () => { clearReq(a, 'LAND'); if (r !== a.rwy && RWY[r]) { a.rwy = r; } if (by !== 'bot' && trainee('TWR')) checkRwy(a, 'landing clearance'); a.flags.cll = true; a.flags.tgo = tgo; } };
+        return { say: t, rb: `CLEARED ${tgo ? 'TOUCH AND GO' : 'TO LAND'} RUNWAY ${r}`, fx: () => { clearReq(a, 'LAND', 'CCTDOWNWIND', 'CCTBASE'); if (r !== a.rwy && RWY[r]) { a.rwy = r; } if (by !== 'bot' && trainee('TWR')) checkRwy(a, 'landing clearance'); a.flags.cll = true; a.flags.tgo = tgo; } };
       }
       case 'GA': return { say: 'GO AROUND', rb: 'GOING AROUND', fx: () => goAround(a, false) };
       case 'VAC': { const k = (A.find((x) => /^[C-H]$/.test(x)) || '').toUpperCase(); if (!k) return { say: 'VACATE', bad: 'SAY AGAIN TAXIWAY' }; return { say: `VACATE VIA ${k}`, rb: `VACATE VIA ${k}`, fx: () => { a.flags.vac = k; } }; }
@@ -341,7 +343,7 @@
         return { say: `JOIN ${leg} RUNWAY ${r}, ${windTxt()}, ${rep}`, rb: `JOIN ${leg} RUNWAY ${r}`, fx: () => { clearReq(a, 'VFRIN', 'VFRJOIN', 'CCTJOIN'); a.rwy = r; joinCircuit(a, c.c); a.flags.joinT = sim.t; a.flags.awaitJDW = false; } };
       }
       case 'REP': return { say: 'REPORT ' + (A[0] || 'FINAL'), rb: 'WILCO', fx: () => { if ((A[0] || '') === 'BASE') a.flags.repBase = true; } };
-      case 'EXT': return { say: 'EXTEND DOWNWIND', rb: 'EXTENDING DOWNWIND', fx: () => { a.flags.ext = (a.flags.ext || 0) + 1; reshape(a); } };
+      case 'EXT': return { say: 'EXTEND DOWNWIND', rb: 'EXTENDING DOWNWIND', fx: () => { a.flags.ext = (a.flags.ext || 0) + 1; reshape(a); clearReq(a, 'CCTDOWNWIND', 'CCTBASE'); } };
       case 'ORB': { const dir = (A[0] || 'LEFT').startsWith('R') ? 'RIGHT' : 'LEFT'; if (a.st !== 'air') return { say: 'ORBIT ' + dir, bad: 'UNABLE' };
         return { say: `MAKE ONE ORBIT ${dir}${' FOR SPACING'}`, rb: `ORBIT ${dir}`, fx: () => { a.flags.orbitDeg = 360; a.flags.orbitDir = dir === 'RIGHT' ? 1 : -1; } }; }
       case 'SB': {
@@ -349,20 +351,20 @@
         if (a.st !== 'air' || !L0 || !['upwind', 'crosswind', 'downwind'].includes(L0.name)) return { say: 'MAKE SHORT BASE', bad: 'UNABLE SHORT BASE' };
         const f = live().find((x) => x !== a && x.st === 'app' && RWY[x.rwy].s === RWY[a.rwy].s);
         return { say: `MAKE SHORT BASE RUNWAY ${a.rwy}${f ? ', NUMBER 1, TRAFFIC ' + posTxt(f, a) : ''}`, rb: `SHORT BASE RUNWAY ${a.rwy}`,
-          fx: () => { shortBase(a); a.flags.seqN = 1; a.flags.follow = null; a.flags.sb = sim.t; if (f) tfcMark(a, f); if (by !== 'bot' && trainee('TWR')) checkPrio(a, 1, null); } };
+          fx: () => { clearReq(a, 'CCTDOWNWIND', 'CCTBASE'); shortBase(a); a.flags.seqN = 1; a.flags.follow = null; a.flags.sb = sim.t; if (f) tfcMark(a, f); if (by !== 'bot' && trainee('TWR')) checkPrio(a, 1, null); } };
       }
       case 'SEQ': {
         const n = +(A.find((x) => /^\d$/.test(x)) || 0); const b = findAc(A.find((x) => !/^\d$/.test(x)), a);
         if (!n) return { say: 'NUMBER', bad: 'SAY AGAIN SEQUENCE NUMBER' };
         if (n > 1 && !b) return { say: 'NUMBER ' + n, bad: 'SAY AGAIN, WHO DO WE FOLLOW' };
         const t = n > 1 ? `NUMBER ${n}, FOLLOW ${posTxt(b, a)}${isVfr(a) ? ', REPORT TRAFFIC IN SIGHT' : ''}` : `NUMBER ${n}`;
-        return { say: t, rb: n > 1 ? `NUMBER ${n}, TRAFFIC IN SIGHT` : `NUMBER ${n}`, fx: () => { a.flags.seqN = n; a.flags.follow = n > 1 ? b.cs : null; if (b) tfcMark(a, b); if (by !== 'bot' && trainee('TWR')) checkPrio(a, n, b); } };
+        return { say: t, rb: n > 1 ? `NUMBER ${n}, TRAFFIC IN SIGHT` : `NUMBER ${n}`, fx: () => { clearReq(a, 'CCTDOWNWIND', 'CCTBASE'); a.flags.seqN = n; a.flags.follow = n > 1 ? b.cs : null; if (b) tfcMark(a, b); if (by !== 'bot' && trainee('TWR')) checkPrio(a, n, b); } };
       }
       case 'SQ': { const s = A.find((x) => /^\d{4}$/.test(x)); if (!s) return null; return { say: 'SQUAWK ' + s, rb: 'SQUAWK ' + s, fx: () => { a.sq = s; } }; }
       case 'RMD': { if (!a.emer) return { say: 'ROGER', rb: 'ROGER' }; const t = `ROGER ${a.emer === 'MAYDAY' ? 'MAYDAY' : 'PAN PAN'}`; return { say: t, rb: 'ROGER', fx: () => { clearReq(a, 'EMER'); } }; }
       case 'TFC': {
         const b = A.length <= 1 ? findAc(A[0], a) : null;
-        if (b) return { say: 'TRAFFIC ' + posTxt(b, a), rb: dist(a, b) < 3 * NM ? 'TRAFFIC IN SIGHT' : 'LOOKING OUT', fx: () => { a.flags.tfc = sim.t; tfcMark(a, b); } };
+        if (b) return { say: 'TRAFFIC ' + posTxt(b, a), rb: dist(a, b) < 3 * NM ? 'TRAFFIC IN SIGHT' : 'LOOKING OUT', fx: () => { a.flags.tfc = sim.t; tfcMark(a, b); clearReq(a, 'CCTDOWNWIND', 'CCTBASE'); } };
         return { say: 'TRAFFIC ' + A.join(' '), rb: 'TRAFFIC IN SIGHT', fx: () => { a.flags.tfc = sim.t; } };
       }
       case 'WX': {
@@ -578,7 +580,7 @@
       if (a.st === 'wait' || a.st === 'gone') continue;
       const P = perf(a);
       switch (a.st) {
-        case 'stand': if (a.flags.pushWait && !pushTraffic(a)) { const f = a.flags.pushWait.face; a.flags.pushWait = null; startPush(a, f); } break;
+        case 'stand': if (a.flags.pushWait && !pushTraffic(a)) { a.flags.pushWait = null; a.flags.pushed = false; request(a, 'PB', `${tel(a.cs)}, TRAFFIC HAS PASSED, STAND ${a.stand}, REQUEST PUSH BACK`); } break;   // never pushes on its own: asks again
         case 'ready': case 'parked': break;
         case 'push': case 'taxi': case 'vac': moveGround(a, dt); break;
         case 'hp':
@@ -646,7 +648,7 @@
     const R = RWY[a.rwy]; const n = { x: 0, y: R.s === 'N' ? 1 : -1 }; const along = Math.min(-0.9 * NM, (a.x - R.th.x) / R.d);
     const P = (al, sd) => ({ x: R.th.x + R.d * al + n.x * sd, y: R.th.y + n.y * sd });
     const side = Math.min(1.3 * NM, Math.abs(a.y - R.th.y));
-    a.legs = [{ p: P(along, side), alt: CCT_ALT - 300, name: 'base' }, { p: P(-0.9 * NM, 0), alt: CCT_ALT - 600, name: 'final', rep: 'FINAL' }, { final: true }];
+    a.legs = [{ p: P(along, side), alt: CCT_ALT - 300, name: 'base', rep: 'FINAL' }, { p: P(-0.9 * NM, 0), alt: CCT_ALT - 600, name: 'final' }, { final: true }];
   }
   function tfcMark(a, b) { (a.flags.tfcOn = a.flags.tfcOn || {})[b.cs] = sim.t; }
   const informed = (a, b) => !!(a.flags.tfcOn && a.flags.tfcOn[b.cs]) || a.flags.follow === b.cs || (b.flags.tfcOn && b.flags.tfcOn[a.cs] && a.flags.tfc);
@@ -665,6 +667,19 @@
       .sort((p, q) => timeToThr(q) - timeToThr(p))[0] || null;
   }
   // Annex 2 3.2.2.5: an aircraft on final has priority; a later aircraft shall not cut in front of it (emergencies first)
+  // VFR / circuit traffic the aircraft has not been told about (class D: VFR gets traffic information on VFR)
+  function cctTfc(a) {
+    if (!['air', 'app'].includes(a.st) || !(a.flags.cct || a.flags.joined)) return null;
+    return live().find((b) => b !== a && ['air', 'app'].includes(b.st) && (b.flags.cct || b.flags.joined) && !b.flags.airborne && RWY[b.rwy].s === RWY[a.rwy].s && dist(a, b) < 5 * NM
+      && (a.kind === 'VFRARR' || b.kind === 'VFRARR') && !informed(a, b)) || null;
+  }
+  // landing / touch and go clearance can be given from the downwind onwards when nobody is ahead and the runway is free
+  function cctClearable(a) {
+    if (a.flags.cll || !(a.flags.cct || a.flags.joined) || !['air', 'app'].includes(a.st)) return false;
+    const n = a.legs && a.legs[0] && a.legs[0].name;
+    const phase = a.st === 'app' || n === 'base' || n === 'final' || n === 'downwind' && a.flags.repDW && a.legs[1] && a.legs[1].name === 'base';
+    return phase && !aheadOf(a) && !rwyOccupant(RWY[a.rwy].s, a) && !live().some((b) => b !== a && b.flags.cll && ['app', 'air', 'land'].includes(b.st) && RWY[b.rwy].s === RWY[a.rwy].s);
+  }
   function checkPrio(a, n, b) {
     const s = RWY[a.rwy].s;
     if (n === 1) {
@@ -697,12 +712,13 @@
   const CCT_ALT = 3000;   // circuit altitude 3000 ft (aerodrome elevation 2125 ft)
   function circuitLegs(a, from) {
     const C = circuitPts(a);
-    const seq = { UP: [{ p: C.UP, alt: CCT_ALT, name: 'upwind' }, { p: C.CW, alt: CCT_ALT, name: 'crosswind' }, { p: C.DWT, alt: CCT_ALT, name: 'downwind', rep: 'DOWNWIND' }, { p: C.BASE, alt: CCT_ALT - 300, name: 'base', rep: 'BASE' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final', rep: 'FINAL' }, { final: true }],
-      DW: [{ p: C.DWM, alt: CCT_ALT, name: 'downwind', rep: 'DOWNWIND' }, { p: C.DWT, alt: CCT_ALT, name: 'downwind' }, { p: C.BASE, alt: CCT_ALT - 300, name: 'base', rep: 'BASE' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final', rep: 'FINAL' }, { final: true }],
-      BS: [{ p: C.BASE, alt: CCT_ALT - 200, name: 'base' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final', rep: 'FINAL' }, { final: true }],
+    // a leg's rep is spoken when its end point is reached, i.e. when the next leg starts
+    const seq = { UP: [{ p: C.UP, alt: CCT_ALT, name: 'upwind' }, { p: C.CW, alt: CCT_ALT, name: 'crosswind', rep: 'DOWNWIND' }, { p: C.DWT, alt: CCT_ALT, name: 'downwind', rep: 'BASE' }, { p: C.BASE, alt: CCT_ALT - 300, name: 'base', rep: 'FINAL' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final' }, { final: true }],
+      DW: [{ p: C.DWM, alt: CCT_ALT, name: 'downwind', rep: 'DOWNWIND' }, { p: C.DWT, alt: CCT_ALT, name: 'downwind', rep: 'BASE' }, { p: C.BASE, alt: CCT_ALT - 300, name: 'base', rep: 'FINAL' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final' }, { final: true }],
+      BS: [{ p: C.BASE, alt: CCT_ALT - 200, name: 'base', rep: 'FINAL' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final' }, { final: true }],
       ST: [{ p: { x: C.FIN.x + RWY[a.rwy].d * -1.5 * NM, y: C.FIN.y }, alt: CCT_ALT, name: 'long final' }, { p: C.FIN, alt: CCT_ALT - 500, name: 'final', rep: 'FINAL' }, { final: true }] };
     a.legs = seq[from].map((l) => Object.assign({}, l)); a.st = 'air'; a.flags.cct = true;
-    if (from === 'UP') { a.flags.botSeq = 0; a.flags.follow = null; a.flags.seqN = 0; a.flags.ext = 0; a.flags.tfcOn = {}; a.flags.cctN = (a.flags.cctN || 0) + 1; }
+    if (from === 'UP') { a.flags.cap = false; a.flags.repDW = 0; a.flags.botSeq = 0; a.flags.follow = null; a.flags.seqN = 0; a.flags.ext = 0; a.flags.tfcOn = {}; a.flags.cctN = (a.flags.cctN || 0) + 1; }
   }
   function joinCircuit(a, c) {
     a.flags.joined = true; a.flags.entCleared = true;
@@ -730,8 +746,8 @@
       if (L.p) {
         const rate = a.wake === 'L' ? 4 : 3; const d = dist(a, L.p); turnTo(a, hdgOf(L.p.x - a.x, L.p.y - a.y), dt, rate);
         if (d < Math.max(300, a.spd * KT * 6, (a.spd * KT) / (rate * Math.PI / 180) * 1.15)) {
-          if (L.rep === 'BASE' && !a.flags.repBase) L.rep = null;
-          if (L.rep) { const side = cctSide(a.rwy); pilotSay(a, `${tel(a.cs)}, ${L.rep === 'DOWNWIND' ? side + ' DOWNWIND RUNWAY ' + a.rwy : L.rep === 'BASE' ? side + ' BASE RUNWAY ' + a.rwy : L.rep}${L.rep === 'DOWNWIND' ? (a.flags.cct && a.circuits > 1 ? ', TOUCH AND GO' : ', FULL STOP') : ''}`); if (L.rep === 'FINAL' && !a.flags.cll) a.req = { k: 'LAND', t: sim.t, f: a.freq, n: 0, text: 'FINAL' }; }
+          // the base report is always made (circuit traffic reports downwind, base and final)
+          if (L.rep) { const side = cctSide(a.rwy); pilotSay(a, `${tel(a.cs)}, ${L.rep === 'DOWNWIND' ? side + ' DOWNWIND RUNWAY ' + a.rwy : L.rep === 'BASE' ? side + ' BASE RUNWAY ' + a.rwy : L.rep}${L.rep === 'DOWNWIND' ? (a.flags.cct && a.circuits > 1 ? ', TOUCH AND GO' : ', FULL STOP') : ''}`); if (L.rep === 'DOWNWIND') a.flags.repDW = sim.t; if (!a.flags.cll) a.req = { k: L.rep === 'FINAL' ? 'LAND' : 'CCT' + L.rep, t: sim.t, f: a.freq, n: 0, text: L.rep }; }
           if (L.report) pilotSay(a, `${call(a, a.freq === 'TWR' ? 'TWR' : a.freq)}, OVER ${L.name}, ${Math.round(a.alt / 100) * 100} FEET`.replace('FALCON APPROACH, ', ''));
           if (L.exit) { a.flags.exited = true; }
           if (L.hold) { a.flags.holding = true; L.hold = false; L.orbit = true; }
@@ -854,7 +870,7 @@
       }
       if (a.st === 'parked' && a.flags.parkedAt && sim.t - a.flags.parkedAt > 25) { a.st = 'gone'; a.times.gone = sim.t; }
       // unanswered call: say it again after 30 s
-      if (a.req && sim.t - a.req.t > 30 && a.req.n < 2 && (a.freq === 'GND' || a.freq === 'TWR') && !(a.lastCtl >= (a.req.t0 || a.req.t)) && !(a.botT >= (a.req.t0 || a.req.t))) { a.req.n++; a.req.t = sim.t; pilotSay(a, `${call(a, a.freq)}, ${a.req.k === 'LAND' ? 'FINAL RUNWAY ' + a.rwy : 'REQUEST ' + ({ SU: 'START UP', PB: 'PUSH BACK', TAXI: 'TAXI', TAXIIN: 'TAXI TO STAND', DEP: 'DEPARTURE', XR: 'CROSSING RUNWAY ' + (a.flags.crossR || ''), VFRIN: 'JOIN CLEARANCE', VFRJOIN: 'JOINING INSTRUCTIONS' })[a.req.k]}`); }
+      if (a.req && sim.t - a.req.t > 30 && a.req.n < 2 && (a.freq === 'GND' || a.freq === 'TWR') && !(a.lastCtl >= (a.req.t0 || a.req.t)) && !(a.botT >= (a.req.t0 || a.req.t))) { a.req.n++; a.req.t = sim.t; pilotSay(a, `${call(a, a.freq)}, ${a.req.k === 'LAND' ? 'FINAL RUNWAY ' + a.rwy : /^CCT(DOWNWIND|BASE)$/.test(a.req.k) ? cctSide(a.rwy) + ' ' + a.req.k.slice(3) + ' RUNWAY ' + a.rwy : !({ SU: 1, PB: 1, TAXI: 1, TAXIIN: 1, DEP: 1, XR: 1, VFRIN: 1, VFRJOIN: 1 })[a.req.k] ? String(a.req.text || '').replace(/^.*?, [^,]*?, /, '') : 'REQUEST ' + ({ SU: 'START UP', PB: 'PUSH BACK', TAXI: 'TAXI', TAXIIN: 'TAXI TO STAND', DEP: 'DEPARTURE', XR: 'CROSSING RUNWAY ' + (a.flags.crossR || ''), VFRIN: 'JOIN CLEARANCE', VFRJOIN: 'JOINING INSTRUCTIONS' })[a.req.k]}`); }
     }
   }
 
@@ -890,6 +906,9 @@
         const ifr = (a.flags.cct || a.flags.joined) && a.st === 'air' ? live().find((b) => b.kind === 'ARR' && b.st === 'app' && b.flags.dist < 4 * NM && dist(a, b) < 5 * NM && !informed(a, b)) : null;
         if (ah && !a.flags.botSeq && BOT_CCT) { a.flags.botSeq = sim.t; go([{ c: 'SEQ', a: ['2', ah.cs] }]); }
         else if (ifr && BOT_CCT) go([{ c: 'TFC', a: [ifr.cs] }]);
+        else if (BOT_CCT && cctTfc(a)) go([{ c: 'TFC', a: [cctTfc(a).cs] }]);
+        else if (BOT_CCT && cctClearable(a)) go([{ c: a.flags.cct && a.circuits > 1 && a.kind !== 'VFRARR' ? 'TGO' : 'CLL' }]);
+        else if (BOT_CCT && a.req && (/^CCT(DOWNWIND|BASE)$/.test(a.req.k) || a.req.k === 'LAND' && (a.flags.cct || a.flags.joined) && (a.flags.capT || 0) < a.req.t) && sim.t - a.req.t > 4) go([{ c: 'CONT' }]);
         else if (BOT_CCT && a.kind === 'ARR' && a.st === 'app' && a.flags.dist < 4 * NM && (() => { const v = live().find((b) => isVfr(b) && b.legs && b.legs[0] && ['base', 'final'].includes(b.legs[0].name) && dist(a, b) < 3 * NM && !informed(a, b)); if (v) { go([{ c: 'TFC', a: [v.cs] }]); return true; } return false; })()) {}
         else if (a.row.cctReq && a.st === 'app' && !a.flags.cctOk && a.req && a.req.k === 'LAND' && sim.t - a.req.t > 4) go([{ c: 'AJC' }]);
         else if (a.flags.awaitJDW && a.req && a.req.k === 'CCTJOIN' && sim.t - a.req.t > 4) go([{ c: 'JDW', a: [opsVfr()] }]);
@@ -1100,7 +1119,10 @@
       const m = new RegExp('\\b(?:' + names.map((n) => n.replace(/ /g, '\\s*')).join('|') + ')\\s*((?:\\d\\s*){1,5})').exec(s);
       if (m && m[1].replace(/\s/g, '') === num) return { a, rest: s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length) };
     }
-    for (const m of s.matchAll(/\b(\d{2,5})\b/g)) { const hit = live().filter((a) => !/^HZ/.test(a.cs) && a.cs.slice(3) === m[1]); if (hit.length === 1) return { a: hit[0], rest: s.replace(m[0], ' ') }; }
+    const m0 = /^\s*(?:[A-Z]+\s+){0,2}(\d{2,5})\b/.exec(s);   // e.g. "SAUDI A 1021 …": only a number at the start of the call
+    if (m0 && !/\b(QNH|SQUAWK|WIND|GROUND|TOWER|STAND|RUNWAY|FEET|KNOTS|HEADING|CONTACT)\s*$/.test(s.slice(0, m0.index + m0[0].length - m0[1].length))) {
+      const hit = live().filter((a) => !/^HZ/.test(a.cs) && a.cs.slice(3) === m0[1]); if (hit.length === 1) return { a: hit[0], rest: s.replace(m0[1], ' ') };
+    }
     return null;
   }
   function parseSpeech(raw) {
