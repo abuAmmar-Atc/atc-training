@@ -500,3 +500,7 @@ ${key(['METAR wind is true; tower/ATIS wind is magnetic.', '9999 = 10 km or more
   { id: 'M9', title: 'Abnormal and Emergency Situations', ar: 'الحالات غير الاعتيادية والطوارئ', ready: false, lessons: [
     { id: 'M9L1', title: 'Emergency phases and the alerting service' }, { id: 'M9L2', title: 'Radio failure and unlawful interference' }, { id: 'M9L3', title: 'Aircraft emergencies: the controller\'s actions' }] },
 ];
+
+// shared with the Arabic edition (b051-ar.js)
+export const FIG = { F_ICAO, F_AIRSPACE, F_ROW, F_SEMI, F_PHASES, F_STRIP, F_VERT, F_WAKE, F_ISA, F_ALT, F_CB, F_MICRO, F_METAR };
+export { fig as figure, key as keyBox };

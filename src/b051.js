@@ -1,6 +1,7 @@
 // 051 Institute (basic training lessons + in-page tests) — API under /api/lms/
 // Lessons and questions come from b051-content.js; answers never leave the server before an attempt is graded.
 import { MODULES, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
+import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
 
 export const LMS_TYPE = 'BASIC';
 const ALL_LESSONS = MODULES.flatMap((m) => m.lessons.map((l, i) => ({ ...l, module: m.id, idx: i })));
@@ -31,8 +32,9 @@ const publicContent = () => MODULES.map((m) => ({
   id: m.id, title: m.title, ar: m.ar, ready: !!m.ready, finalN: m.ready ? quizPool(m.id + 'F').n : 0,
   lessons: m.lessons.map((l) => ({
     id: l.id, title: l.title, min: l.min || 0, objectives: l.objectives || [], body: l.body || '',
+    ar: AR_LESSONS[l.id] || { title: AR_TITLES[l.id] || l.title, objectives: [], body: '' },
     quizN: l.bank ? Math.min(QUIZ_N, l.bank.length) : 0,
-    bank: (l.bank || []).map((q) => ({ key: `${l.id}.${q.id}`, q: q.q, o: q.o })),
+    bank: (l.bank || []).map((q) => { const k = `${l.id}.${q.id}`, a = AR_Q[k]; return { key: k, q: q.q, o: q.o, qa: a ? a[0] : '', oa: a ? a[1] : [] }; }),
   })),
 }));
 
@@ -72,7 +74,7 @@ export async function lms(req, env, url, p, u, h) {
     const ans = b.answers && typeof b.answers === 'object' ? b.answers : {};
     const keys = Object.keys(ans); const byKey = Object.fromEntries(pool.qs.map((q) => [q.key, q]));
     if (keys.length !== pool.n || new Set(keys).size !== keys.length || keys.some((k) => !byKey[k])) return err('أجب عن كل الأسئلة.');
-    const review = keys.map((k) => { const q = byKey[k]; const pick = Number(ans[k]); return { key: k, pick, a: q.a, ok: pick === q.a, why: q.why }; });
+    const review = keys.map((k) => { const q = byKey[k]; const pick = Number(ans[k]); return { key: k, pick, a: q.a, ok: pick === q.a, why: q.why, whyAr: AR_Q[k] ? AR_Q[k][2] : '' }; });
     const score = review.filter((x) => x.ok).length, total = pool.n, passed = score / total >= PASS - 1e-9 ? 1 : 0;
     await DB.prepare('INSERT INTO lms_attempts(user_id,course_id,module,quiz,score,total,passed,answers) VALUES(?,?,?,?,?,?,?,?)')
       .bind(u.id, cid, pool.module, quiz, score, total, passed, JSON.stringify(review.map((x) => [x.key, x.pick, x.ok ? 1 : 0]))).run();
