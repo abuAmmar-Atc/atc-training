@@ -28,7 +28,7 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const PROG = (/^\/(05\d)\//.exec(location.pathname) || [0, '051'])[1];
+const PROG = (/^\/(\d{3})\//.exec(location.pathname) || [0, '051'])[1];
 async function get(p) { const r = await fetch(`/api/lms/${PROG}/admin` + p); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'خطأ'); return d; }
 let META, REP, COLS;
 async function load() {

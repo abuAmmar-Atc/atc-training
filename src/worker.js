@@ -10,7 +10,7 @@ const TYPES = {
   APS:   { path: 'aps',            label: '054 — APS (مراقبة الاقتراب رادار)' },
   ACS:   { path: 'acs',            label: '054 — ACS (مراقبة المنطقة رادار)' },
   ACP:   { path: 'acp',            label: '055 — ACP (مراقبة المنطقة الإجرائية)' },
-  OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
+  OJTI:  { path: 'ojti',           label: '325 — OJTI (مدرب التدريب على رأس العمل)' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
 };
 const SESSION_HOURS = 12;
