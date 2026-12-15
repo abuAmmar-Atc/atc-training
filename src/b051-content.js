@@ -168,6 +168,126 @@ const F_METAR = svg(680, 200,
   `<text x="340" y="185" text-anchor="middle" fill="${GR}" font-size="12">Example: wind 330° true 12 kt · 10 km or more · 1–2 oktas at 4 000 ft · 24 °C / 5 °C · QNH 1018 · no significant change</text>`,
   'A METAR decoded');
 
+// ---- figures, modules 4–6 ----
+const F_GLOBE = svg(660, 300,
+  `<circle cx="170" cy="150" r="120" fill="${SKY}" stroke="${NAVY}" stroke-width="2"/>` +
+  [-60, -30, 30, 60].map((d) => { const y = 150 - 120 * Math.sin(d * Math.PI / 180); const rx = 120 * Math.cos(d * Math.PI / 180); return `<ellipse cx="170" cy="${y}" rx="${rx}" ry="${rx * 0.18}" fill="none" stroke="${GR}" stroke-width="1"/>`; }).join('') +
+  `<ellipse cx="170" cy="150" rx="120" ry="22" fill="none" stroke="${OR}" stroke-width="2.5"/>` +
+  [30, 70].map((rx) => `<ellipse cx="170" cy="150" rx="${rx}" ry="120" fill="none" stroke="${GR}" stroke-width="1"/>`).join('') +
+  `<line x1="170" y1="30" x2="170" y2="270" stroke="${BLUE}" stroke-width="2.5"/>` +
+  `<text x="170" y="22" text-anchor="middle" fill="${NAVY}" font-weight="600">North Pole 90°N</text><text x="170" y="292" text-anchor="middle" fill="${NAVY}" font-weight="600">South Pole 90°S</text>` +
+  `<circle cx="205" cy="112" r="5" fill="${OR}"/>` +
+  `<text x="340" y="60" fill="${OR}" font-weight="600">Equator = 0° latitude</text><text x="340" y="80" fill="${GR}" font-size="12">Latitude: 0°–90° North or South of the equator</text>` +
+  `<text x="340" y="120" fill="${BLUE}" font-weight="600">Greenwich meridian = 0° longitude</text><text x="340" y="140" fill="${GR}" font-size="12">Longitude: 0°–180° East or West of Greenwich</text>` +
+  `<text x="340" y="190" fill="${NAVY}" font-weight="600">Example — Riyadh (OERK)</text><text x="340" y="210" fill="${NAVY}" font-family="ui-monospace,Menlo,monospace">24°57′N 046°42′E</text>` +
+  `<text x="340" y="250" fill="${GR}" font-size="12">1 minute of latitude = 1 NM = 1 852 m</text>`,
+  'Latitude and longitude');
+
+const F_VAR = svg(640, 250, defs(NAVY) +
+  `<line x1="160" y1="220" x2="160" y2="40" stroke="${NAVY}" stroke-width="3" marker-end="url(#ah)"/><text x="150" y="32" text-anchor="end" fill="${NAVY}" font-weight="600">True North</text>` +
+  `<line x1="160" y1="220" x2="190" y2="42" stroke="${OR}" stroke-width="3"/><text x="196" y="40" fill="${OR}" font-weight="600">Magnetic North</text>` +
+  `<path d="M160,90 A130,130 0 0 1 182,92" fill="none" stroke="${GR}" stroke-width="1.5"/><text x="176" y="80" font-size="12" fill="${GR}">var</text>` +
+  `<line x1="160" y1="220" x2="320" y2="120" stroke="${BLUE}" stroke-width="3" marker-end="url(#ah)"/><text x="300" y="112" fill="${BLUE}" font-weight="600">track</text>` +
+  `<text x="360" y="70" fill="${NAVY}" font-weight="600">Variation = angle between true and</text><text x="360" y="88" fill="${NAVY}" font-weight="600">magnetic north at a place</text>` +
+  `<text x="360" y="125" fill="${GR}">Variation EAST: magnetic = true − var</text><text x="360" y="147" fill="${GR}">Variation WEST: magnetic = true + var</text>` +
+  `<text x="360" y="190" fill="${BLUE}">True 100°, var 3°E → magnetic 097°</text>`,
+  'True north, magnetic north and variation');
+
+const F_VOR = svg(660, 280, defs(BLUE) +
+  `<circle cx="180" cy="140" r="100" fill="none" stroke="${GR}" stroke-dasharray="4 4"/>` +
+  [[0, 'R360'], [90, 'R090'], [180, 'R180'], [270, 'R270']].map(([a, t]) => { const r = a * Math.PI / 180; const x = 180 + 115 * Math.sin(r), y = 140 - 115 * Math.cos(r);
+    return `<line x1="${180 + 12 * Math.sin(r)}" y1="${140 - 12 * Math.cos(r)}" x2="${x}" y2="${y}" stroke="${BLUE}" stroke-width="2" marker-end="url(#ah)"/><text x="${180 + 132 * Math.sin(r)}" y="${140 - 132 * Math.cos(r) + 4}" text-anchor="middle" font-weight="600" fill="${BLUE}">${t}</text>`; }).join('') +
+  `<polygon points="180,128 190,134 190,146 180,152 170,146 170,134" fill="#fff" stroke="${NAVY}" stroke-width="2"/>` +
+  plane(255, 140, -90, OR) + `<text x="255" y="170" text-anchor="middle" font-size="11" fill="${OR}">on R090,</text><text x="255" y="184" text-anchor="middle" font-size="11" fill="${OR}">east of VOR</text>` +
+  `<text x="360" y="50" fill="${NAVY}" font-weight="600">VOR: radials are magnetic bearings</text><text x="360" y="68" fill="${NAVY}" font-weight="600">FROM the station</text>` +
+  `<line x1="380" y1="230" x2="600" y2="230" stroke="${NAVY}" stroke-width="2"/><text x="380" y="250" fill="${GR}" font-size="12">DME station</text>` + plane(600, 120, 90, NAVY) +
+  `<line x1="390" y1="228" x2="590" y2="126" stroke="${OR}" stroke-width="2" stroke-dasharray="5 4"/><text x="400" y="150" fill="${OR}" font-weight="600">slant range (NM)</text>` +
+  `<line x1="600" y1="130" x2="600" y2="230" stroke="${GR}" stroke-dasharray="3 3"/><text x="608" y="185" fill="${GR}" font-size="12">height</text>`,
+  'VOR radials and DME slant range');
+
+const F_ILS = svg(680, 280,
+  `<text x="20" y="22" fill="${NAVY}" font-weight="600">Side view — glide path (vertical guidance)</text>` +
+  `<line x1="20" y1="120" x2="660" y2="120" stroke="${NAVY}" stroke-width="3"/><rect x="480" y="116" width="170" height="8" fill="${NAVY}"/>` +
+  `<line x1="30" y1="36" x2="520" y2="118" stroke="${OR}" stroke-width="3"/><text x="200" y="58" fill="${OR}" font-weight="600">≈ 3° glide path (UHF)</text>` +
+  plane(150, 54, 100, BLUE) +
+  `<text x="20" y="160" fill="${NAVY}" font-weight="600">Top view — localizer (lateral guidance)</text>` +
+  `<path d="M650,230 L60,190 L60,270 Z" fill="${SKY}" stroke="${BLUE}"/><line x1="60" y1="230" x2="650" y2="230" stroke="${BLUE}" stroke-width="2" stroke-dasharray="6 4"/>` +
+  `<rect x="480" y="222" width="170" height="16" fill="${NAVY}"/><text x="565" y="234" text-anchor="middle" fill="#fff" font-size="11">RWY</text>` +
+  `<text x="70" y="182" fill="${BLUE}" font-weight="600" font-size="12">extended centreline (VHF 108.10–111.95 MHz)</text>`,
+  'ILS: glide path and localizer');
+
+const F_PBN = svg(680, 250,
+  `<text x="20" y="22" fill="${NAVY}" font-weight="600">Conventional route — from beacon to beacon</text>` +
+  [[60, 100], [220, 50], [380, 110], [540, 55]].map(([x, y], i, a) => `<polygon points="${x},${y - 9} ${x + 9},${y - 4} ${x + 9},${y + 5} ${x},${y + 10} ${x - 9},${y + 5} ${x - 9},${y - 4}" fill="#fff" stroke="${NAVY}" stroke-width="2"/>` + (i ? `<line x1="${a[i - 1][0]}" y1="${a[i - 1][1]}" x2="${x}" y2="${y}" stroke="${GR}" stroke-width="2"/>` : '')).join('') +
+  `<text x="20" y="150" fill="${NAVY}" font-weight="600">PBN route — waypoints defined by coordinates</text>` +
+  `<line x1="60" y1="200" x2="620" y2="200" stroke="${BLUE}" stroke-width="3"/>` +
+  [60, 250, 440, 620].map((x, i) => `<path d="M${x},190 L${x + 10},200 L${x},210 L${x - 10},200 Z" fill="${OR}"/><text x="${x}" y="230" text-anchor="middle" font-size="12" fill="${GR}">WPT${i + 1}</text>`).join('') +
+  `<text x="640" y="205" fill="${BLUE}" font-size="12">shorter</text>`,
+  'Conventional route against a PBN route');
+
+const F_FORCES = svg(640, 260, defs() +
+  `<g transform="translate(320 140)"><path d="M-150,0 C-140,-14 120,-16 150,-4 L160,0 L150,6 C120,14 -140,14 -150,0 Z" fill="#dfe9f8" stroke="${NAVY}" stroke-width="2"/>` +
+  `<path d="M-20,-4 L40,-60 L70,-60 L30,-4 Z" fill="#cfe0f6" stroke="${NAVY}"/><path d="M-140,-4 L-160,-46 L-140,-46 L-115,-6 Z" fill="#cfe0f6" stroke="${NAVY}"/></g>` +
+  arrow(320, 120, 320, 30, OK) + `<text x="330" y="40" fill="${OK}" font-weight="700">LIFT</text>` +
+  arrow(320, 160, 320, 245, '#b42318') + `<text x="330" y="245" fill="#b42318" font-weight="700">WEIGHT</text>` +
+  arrow(480, 140, 600, 140, BLUE) + `<text x="560" y="128" fill="${BLUE}" font-weight="700">THRUST</text>` +
+  arrow(160, 140, 40, 140, OR) + `<text x="40" y="128" fill="${OR}" font-weight="700">DRAG</text>`,
+  'The four forces acting on an aeroplane');
+
+const F_AXES = svg(660, 240,
+  `<g transform="translate(200 120)"><path d="M0,-100 L10,-40 L90,10 L90,22 L10,6 L8,60 L32,78 L32,86 L0,78 L-32,86 L-32,78 L-8,60 L-10,6 L-90,22 L-90,10 L-10,-40 Z" fill="#dfe9f8" stroke="${NAVY}" stroke-width="2"/></g>` +
+  `<line x1="200" y1="10" x2="200" y2="230" stroke="${OR}" stroke-width="2" stroke-dasharray="6 4"/><line x1="70" y1="128" x2="330" y2="128" stroke="${BLUE}" stroke-width="2" stroke-dasharray="6 4"/><circle cx="200" cy="128" r="6" fill="${OK}"/>` +
+  `<text x="370" y="40" font-weight="700" fill="${OR}">Longitudinal axis → ROLL</text><text x="370" y="60" fill="${GR}">controlled by the ailerons</text>` +
+  `<text x="370" y="105" font-weight="700" fill="${BLUE}">Lateral axis → PITCH</text><text x="370" y="125" fill="${GR}">controlled by the elevator</text>` +
+  `<text x="370" y="170" font-weight="700" fill="${OK}">Normal (vertical) axis → YAW</text><text x="370" y="190" fill="${GR}">controlled by the rudder</text>`,
+  'The three axes of an aeroplane and their controls');
+
+const F_APPCAT = svg(660, 170,
+  [['A', '< 91 kt', 0, 91], ['B', '91–120 kt', 91, 121], ['C', '121–140 kt', 121, 141], ['D', '141–165 kt', 141, 166], ['E', '166–210 kt', 166, 211]].map(([c, t, a, b], i) => {
+    const x = 20 + (a / 211) * 620, w = ((b - a) / 211) * 620; const fills = ['#e8f0fa', '#dfe9f8', '#cfe0f6', '#b9d2f2', '#9fc0ea'];
+    return `<rect x="${x}" y="40" width="${w}" height="56" fill="${fills[i]}" stroke="#fff" stroke-width="2"/><text x="${x + w / 2}" y="68" text-anchor="middle" font-weight="700" font-size="18" fill="${NAVY}">${c}</text><text x="${x + w / 2}" y="88" text-anchor="middle" font-size="11" fill="${NAVY}">${t}</text>`; }).join('') +
+  `<text x="20" y="25" fill="${NAVY}" font-weight="600">Aircraft approach categories by speed at threshold (Vat)</text>` +
+  `<text x="20" y="125" fill="${GR}" font-size="12">Vat = 1.3 × stall speed in the landing configuration at maximum landing mass.</text>` +
+  `<text x="20" y="145" fill="${GR}" font-size="12">Typical: light piston A · turboprops B · A320 / B737 C · large jets C–D.</text>`,
+  'Aircraft approach categories');
+
+const F_PITOT = svg(660, 230, defs(GR) +
+  `<rect x="20" y="60" width="90" height="16" rx="8" fill="#dfe9f8" stroke="${NAVY}"/><text x="65" y="50" text-anchor="middle" font-weight="600" fill="${NAVY}">Pitot tube</text><text x="65" y="96" text-anchor="middle" font-size="11" fill="${GR}">total pressure</text>` +
+  `<circle cx="65" cy="170" r="12" fill="#dfe9f8" stroke="${NAVY}"/><text x="65" y="200" text-anchor="middle" font-weight="600" fill="${NAVY}">Static port</text><text x="65" y="215" text-anchor="middle" font-size="11" fill="${GR}">outside air pressure</text>` +
+  box(330, 30, 150, 46, 'Airspeed|indicator', '#fff') + box(330, 100, 150, 46, 'Altimeter', '#fff') + box(330, 170, 150, 46, 'Vertical speed|indicator', '#fff') +
+  `<path d="M110,68 L330,53" stroke="${OR}" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>` +
+  `<path d="M77,170 L250,170 L250,58 L330,58" stroke="${BLUE}" stroke-width="2.5" fill="none" marker-end="url(#ah)"/><path d="M250,123 L330,123" stroke="${BLUE}" stroke-width="2.5" fill="none" marker-end="url(#ah)"/><path d="M250,170 L250,193 L330,193" stroke="${BLUE}" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>` +
+  `<text x="500" y="57" font-size="12" fill="${GR}">pitot + static</text><text x="500" y="127" font-size="12" fill="${GR}">static only</text><text x="500" y="197" font-size="12" fill="${GR}">static only</text>`,
+  'The pitot-static system');
+
+const F_IPM = svg(680, 275, defs() +
+  box(20, 40, 120, 50, 'Senses|see · hear') + arrow(140, 65, 170, 65) +
+  box(170, 40, 120, 50, 'Perception|what is it?') + arrow(290, 65, 320, 65) +
+  box(320, 40, 120, 50, 'Decision|what to do?') + arrow(440, 65, 470, 65) +
+  box(470, 40, 120, 50, 'Action|speak · input') +
+  box(210, 126, 240, 52, 'Memory|short-term ≈ 7 ± 2 items · long-term', '#fff3e9', OR) +
+  arrow(270, 126, 240, 92, OR) + arrow(390, 92, 390, 126, OR) +
+  `<path d="M560,92 C580,268 60,268 70,94" fill="none" stroke="${GR}" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)"/><text x="330" y="268" text-anchor="middle" fill="${GR}" font-size="12">feedback: the result of the action is seen and heard again</text>` +
+  `<rect x="160" y="10" width="300" height="20" rx="10" fill="${SKY}"/><text x="310" y="24" text-anchor="middle" font-size="12" fill="${BLUE}" font-weight="600">Attention — limited, shared between tasks</text>`,
+  'A simple model of human information processing');
+
+const F_YD = svg(640, 250,
+  `<line x1="60" y1="210" x2="600" y2="210" stroke="${NAVY}" stroke-width="2"/><line x1="60" y1="20" x2="60" y2="210" stroke="${NAVY}" stroke-width="2"/>` +
+  `<text x="330" y="240" text-anchor="middle" fill="${GR}">Arousal / workload →</text><text x="22" y="115" fill="${GR}" transform="rotate(-90 22 115)" text-anchor="middle">Performance</text>` +
+  `<path d="M70,195 C200,10 460,10 590,195" fill="none" stroke="${OR}" stroke-width="3.5"/>` +
+  `<text x="115" y="180" fill="${BLUE}" font-weight="600">Too low</text><text x="115" y="196" fill="${GR}" font-size="12">boredom, complacency</text>` +
+  `<text x="330" y="40" text-anchor="middle" fill="${OK}" font-weight="600">Best: moderate arousal</text>` +
+  `<text x="415" y="180" fill="#b42318" font-weight="600">Too high</text><text x="415" y="196" fill="${GR}" font-size="12">stress, tunnel vision</text>`,
+  'Performance against arousal (the inverted U)');
+
+const F_CHEESE = svg(680, 230, defs('#b42318') +
+  [80, 220, 360, 500].map((x, i) => `<path d="M${x},40 L${x + 60},20 L${x + 60},190 L${x},210 Z" fill="#fff1c2" stroke="#c9a227" stroke-width="2"/>` +
+    [[30, 110], [40, 62], [22, 165]].map(([dx, y]) => `<ellipse cx="${x + dx}" cy="${y}" rx="9" ry="13" fill="#f7f9fc" stroke="#c9a227"/>`).join('')).join('') +
+  `<line x1="20" y1="110" x2="650" y2="110" stroke="#b42318" stroke-width="3" marker-end="url(#ah)"/>` +
+  `<text x="20" y="100" fill="#b42318" font-weight="600" font-size="12">hazard</text><text x="600" y="100" fill="#b42318" font-weight="600" font-size="12">incident</text>` +
+  ['procedures', 'training', 'equipment', 'the controller'].map((t, i) => `<text x="${110 + i * 140}" y="226" text-anchor="middle" font-size="12" fill="${GR}">${t}</text>`).join(''),
+  'Swiss-cheese model: holes in several defences line up');
+
 // ---------------- modules ----------------
 export const PASS = 0.8;      // pass mark for every quiz and module test
 export const QUIZ_N = 5;      // questions drawn per lesson quiz
@@ -486,13 +606,282 @@ ${key(['METAR wind is true; tower/ATIS wind is magnetic.', '9999 = 10 km or more
       },
     ],
   },
-  // ======================= MODULES 4–9 (outline, content in preparation) =======================
-  { id: 'M4', title: 'Navigation', ar: 'الملاحة', ready: false, lessons: [
-    { id: 'M4L1', title: 'The Earth, coordinates and charts' }, { id: 'M4L2', title: 'Radio navigation aids: VOR, DME, NDB, ILS' }, { id: 'M4L3', title: 'GNSS and performance-based navigation (PBN)' }] },
-  { id: 'M5', title: 'Aircraft', ar: 'الطائرات', ready: false, lessons: [
-    { id: 'M5L1', title: 'Principles of flight' }, { id: 'M5L2', title: 'Aircraft types and performance' }, { id: 'M5L3', title: 'Engines, instruments and systems' }] },
-  { id: 'M6', title: 'Human Factors', ar: 'العوامل البشرية', ready: false, lessons: [
-    { id: 'M6L1', title: 'Human performance and limitations' }, { id: 'M6L2', title: 'Stress, fatigue and workload' }, { id: 'M6L3', title: 'Teamwork, error and threat management' }] },
+  // ======================= MODULE 4 =======================
+  {
+    id: 'M4', title: 'Navigation', ar: 'الملاحة', ready: true,
+    lessons: [
+      {
+        id: 'M4L1', title: 'The Earth, coordinates and charts', min: 20,
+        objectives: ['Describe latitude and longitude', 'Convert between true and magnetic direction using variation', 'State the units used in aviation for distance, speed and time'],
+        body: `
+<h3>Position on the Earth</h3>
+<p>Every position is given by two angles:</p>
+<ul><li><b>Latitude</b> — the angle north or south of the <b>equator</b> (0°) up to 90° at each pole. Lines of equal latitude are <b>parallels</b>.</li>
+<li><b>Longitude</b> — the angle east or west of the <b>Greenwich (prime) meridian</b> (0°) up to 180°. Lines of equal longitude are <b>meridians</b>.</li></ul>
+<p>Each degree has 60 minutes. Positions in the AIP are written like <b>24°57′N 046°42′E</b>.</p>
+${fig('4.1', 'Latitude and longitude.', F_GLOBE)}
+<h3>Distance, speed and time</h3>
+<ul><li>One minute of latitude = <b>1 nautical mile (NM)</b> = <b>1 852 m</b>.</li><li>Speed is in <b>knots</b> (NM per hour).</li><li>Altitude and height are in <b>feet</b>; visibility in metres or kilometres.</li><li>All ATC times are in <b>UTC</b> (Saudi local time = UTC + 3).</li></ul>
+<h3>Great circles and rhumb lines</h3>
+<p>The <b>shortest distance</b> between two points on the Earth is along a <b>great circle</b> (a circle whose centre is the centre of the Earth). A <b>rhumb line</b> crosses every meridian at the same angle — it keeps a constant track but is longer.</p>
+<h3>True and magnetic direction</h3>
+<p>Maps are drawn to <b>true north</b>, but compasses point to <b>magnetic north</b>. The angle between them at a place is the <b>variation</b>.</p>
+${fig('4.2', 'Variation turns a true direction into a magnetic one.', F_VAR)}
+<ul><li>Variation <b>east</b>: magnetic = true − variation. Variation <b>west</b>: magnetic = true + variation ("east is least, west is best").</li><li>ATC uses <b>magnetic</b> directions: headings, runway numbers (runway 28 ≈ 280° magnetic) and tower winds. METAR winds are <b>true</b>.</li></ul>
+<h3>Charts</h3>
+<p>En-route charts normally use the <b>Lambert conformal</b> projection: angles are correct and a straight line is close to a great circle. Aerodrome, SID, STAR and approach charts are published in the AIP.</p>
+${key(['Latitude 0–90° N/S of the equator; longitude 0–180° E/W of Greenwich.', '1 minute of latitude = 1 NM = 1 852 m; speed in knots; time in UTC.', 'Great circle = shortest distance.', 'Variation east: subtract; variation west: add. ATC headings are magnetic.'])}`,
+        bank: [
+          { id: 'a', q: 'Latitude is measured:', o: ['East or west of Greenwich', 'North or south of the equator', 'From the magnetic pole', 'Along the runway centreline'], a: 1, why: 'Latitude is the angle north or south of the equator, from 0° to 90°.' },
+          { id: 'b', q: 'Longitude is measured from:', o: ['The equator', 'The Greenwich meridian', 'The North Pole', 'The International Date Line only'], a: 1, why: 'Longitude is measured 0°–180° east or west of the Greenwich (prime) meridian.' },
+          { id: 'c', q: 'One minute of latitude is equal to:', o: ['1 statute mile', '1 kilometre', '1 nautical mile', '10 nautical miles'], a: 2, why: 'One minute of latitude is one nautical mile (1 852 m).' },
+          { id: 'd', q: 'One nautical mile is:', o: ['1 000 m', '1 609 m', '1 852 m', '2 000 m'], a: 2, why: '1 NM = 1 852 m.' },
+          { id: 'e', q: 'The shortest distance between two points on the Earth is along a:', o: ['Rhumb line', 'Great circle', 'Parallel of latitude', 'Magnetic track'], a: 1, why: 'A great circle is the shortest path between two points on a sphere.' },
+          { id: 'f', q: 'True track 100°, variation 3° East. What is the magnetic track?', o: ['097°', '100°', '103°', '280°'], a: 0, why: 'With easterly variation, magnetic = true − variation: 100 − 3 = 097°.' },
+          { id: 'g', q: 'A speed of one knot is:', o: ['1 km per hour', '1 statute mile per hour', '1 nautical mile per hour', '1 metre per second'], a: 2, why: 'A knot is one nautical mile per hour.' },
+          { id: 'h', q: 'Which of these is normally given in TRUE degrees?', o: ['A radar heading from ATC', 'The runway number', 'The wind in a METAR', 'The wind given by the tower'], a: 2, why: 'METAR winds are true; ATC headings, runway numbers and tower winds are magnetic.' },
+        ],
+      },
+      {
+        id: 'M4L2', title: 'Radio navigation aids: VOR, DME, NDB, ILS', min: 25,
+        objectives: ['Describe what VOR, DME and NDB give the pilot', 'Explain VOR radials', 'Describe the parts of an ILS and the CAT I minima'],
+        body: `
+<h3>VOR — VHF omnidirectional range</h3>
+<p>A VOR transmits on VHF (<b>108.00–117.95 MHz</b>) and gives the aircraft its <b>magnetic bearing from the station</b>. Each bearing is a <b>radial</b>: an aircraft on <b>R090</b> is <b>east</b> of the VOR. Range is line-of-sight, so it increases with height.</p>
+<h3>DME — distance measuring equipment</h3>
+<p>DME works in the UHF band (about 960–1215 MHz). It gives the <b>slant range</b> in NM from the aircraft to the station — the straight line, not the ground distance. VOR and DME are often co-located (VOR/DME), giving bearing and distance from one point.</p>
+${fig('4.3', 'VOR radials (left) and DME slant range (right).', F_VOR)}
+<h3>NDB — non-directional beacon</h3>
+<p>An NDB transmits in the LF/MF band (<b>190–1750 kHz</b>). The aircraft's <b>ADF</b> needle points to the station. NDBs are simple and cheap but affected by thunderstorms, night effect and terrain, and are being withdrawn as GNSS spreads.</p>
+<h3>ILS — instrument landing system</h3>
+<ul><li><b>Localizer</b> — <b>lateral</b> guidance along the extended runway centreline (VHF, 108.10–111.95 MHz).</li><li><b>Glide path</b> — <b>vertical</b> guidance, normally about <b>3°</b> (UHF).</li><li><b>Range information</b> — a DME or marker beacons.</li></ul>
+${fig('4.4', 'The ILS gives a precise path to the runway.', F_ILS)}
+<p><b>CAT I</b> ILS: decision height not lower than <b>200 ft</b>, with visibility not less than 800 m or RVR not less than 550 m. CAT II and III allow lower minima with extra equipment and procedures.</p>
+<h3>What ATC must remember</h3>
+<ul><li>Clear the aircraft to intercept the localizer before the glide path, normally from below.</li><li>Protect the ILS critical and sensitive areas when low-visibility procedures are in force.</li><li>Report navaid failures to pilots without delay (and NOTAM them).</li></ul>
+${key(['VOR → magnetic radial FROM the station; on R090 you are east.', 'DME → slant range in NM.', 'NDB → ADF points to the station; LF/MF.', 'ILS = localizer (lateral) + glide path (≈3°, vertical); CAT I DH 200 ft.'])}`,
+        bank: [
+          { id: 'a', q: 'A VOR radial is:', o: ['A true bearing TO the station', 'A magnetic bearing FROM the station', 'A distance from the station', 'A height above the station'], a: 1, why: 'Radials are magnetic bearings from the VOR.' },
+          { id: 'b', q: 'An aircraft on the 090 radial of a VOR is:', o: ['North of the station', 'East of the station', 'South of the station', 'West of the station'], a: 1, why: 'R090 runs from the station towards magnetic east.' },
+          { id: 'c', q: 'DME gives the pilot:', o: ['Ground distance to the runway', 'Slant range to the station', 'Bearing to the station', 'Groundspeed only'], a: 1, why: 'DME measures slant range — the straight-line distance to the station.' },
+          { id: 'd', q: 'VOR operates in the:', o: ['LF band', 'MF band', 'VHF band', 'SHF band'], a: 2, why: 'VOR uses VHF, 108.00–117.95 MHz.' },
+          { id: 'e', q: 'An NDB is used with which aircraft instrument?', o: ['ADF', 'DME', 'ILS indicator', 'Altimeter'], a: 0, why: 'The automatic direction finder (ADF) points to an NDB.' },
+          { id: 'f', q: 'The ILS localizer provides:', o: ['Vertical guidance', 'Lateral guidance along the centreline', 'Distance to touchdown', 'Wind information'], a: 1, why: 'The localizer gives lateral (left/right) guidance; the glide path gives vertical guidance.' },
+          { id: 'g', q: 'A normal ILS glide path angle is about:', o: ['1°', '3°', '6°', '10°'], a: 1, why: 'Most glide paths are set at about 3°.' },
+          { id: 'h', q: 'The decision height for a CAT I ILS approach is not lower than:', o: ['50 ft', '100 ft', '200 ft', '500 ft'], a: 2, why: 'CAT I: DH not lower than 200 ft (60 m).' },
+        ],
+      },
+      {
+        id: 'M4L3', title: 'GNSS and performance-based navigation (PBN)', min: 20,
+        objectives: ['Name the main GNSS constellations and how a position is found', 'Distinguish RNAV and RNP specifications', 'Describe the effect of GNSS interference on ATC'],
+        body: `
+<h3>GNSS</h3>
+<p>Global Navigation Satellite Systems give position from satellite signals. The main constellations are <b>GPS</b> (USA), <b>GLONASS</b> (Russia), <b>Galileo</b> (European Union) and <b>BeiDou</b> (China). A receiver needs signals from at least <b>four satellites</b> for a three-dimensional position and time.</p>
+<p>Integrity is checked on board (<b>RAIM</b>) or improved by augmentation systems such as <b>SBAS</b>.</p>
+<h3>Area navigation (RNAV)</h3>
+<p>RNAV lets an aircraft fly any desired path between <b>waypoints</b> defined by coordinates, instead of from beacon to beacon. Routes become shorter, more flexible and need fewer ground aids.</p>
+${fig('4.5', 'A PBN route can be straighter than a conventional route.', F_PBN)}
+<h3>Performance-based navigation (PBN)</h3>
+<p>PBN describes routes and procedures by the <b>accuracy, integrity and functions</b> the aircraft must achieve. Each navigation specification has a number: the lateral accuracy in NM that must be kept for at least <b>95 %</b> of the flight time.</p>
+<ul><li><b>RNAV</b> specifications — e.g. RNAV 5 (en route), RNAV 1 (SIDs and STARs).</li><li><b>RNP</b> specifications — e.g. RNP 1, RNP APCH. RNP adds <b>on-board performance monitoring and alerting</b>: the aircraft warns the crew if it cannot keep the required accuracy.</li></ul>
+<p>Waypoints are <b>fly-by</b> (the aircraft turns before the waypoint) or <b>fly-over</b> (it crosses the waypoint, then turns).</p>
+<h3>GNSS interference</h3>
+<p>Jamming and spoofing are reported in several parts of the region. Pilots may report loss of GNSS, wrong positions or terrain warnings. ATC should expect requests for <b>radar vectors</b> or conventional procedures, check positions on surveillance, and report the event.</p>
+${key(['GNSS: GPS, GLONASS, Galileo, BeiDou; at least 4 satellites for a 3D fix.', 'RNAV = fly between waypoints; RNAV 1 = ±1 NM for 95 % of the time.', 'RNP = RNAV + on-board monitoring and alerting.', 'GNSS interference: expect vectors and report it.'])}`,
+        bank: [
+          { id: 'a', q: 'GPS is operated by:', o: ['The European Union', 'Russia', 'The United States', 'China'], a: 2, why: 'GPS is the US constellation; Galileo is European, GLONASS Russian, BeiDou Chinese.' },
+          { id: 'b', q: 'How many satellites are needed for a three-dimensional GNSS position?', o: ['2', '3', '4', '6'], a: 2, why: 'Four satellites solve latitude, longitude, altitude and receiver clock time.' },
+          { id: 'c', q: 'RNAV allows an aircraft to:', o: ['Land without a runway', 'Fly any desired path between waypoints', 'Fly only from beacon to beacon', 'Ignore ATC clearances'], a: 1, why: 'Area navigation lets the aircraft fly between waypoints defined by coordinates.' },
+          { id: 'd', q: 'The main difference between RNP and RNAV specifications is that RNP requires:', o: ['A VOR receiver', 'On-board performance monitoring and alerting', 'Two pilots', 'A radar transponder'], a: 1, why: 'RNP specifications include on-board performance monitoring and alerting.' },
+          { id: 'e', q: '"RNAV 1" means the aircraft must keep a lateral accuracy of:', o: ['±1 NM for at least 95 % of the flight time', '±1 km at all times', '±1 000 ft vertically', '±1° of track'], a: 0, why: 'The number is the lateral accuracy in NM kept for at least 95 % of the flight time.' },
+          { id: 'f', q: 'At a fly-by waypoint the aircraft:', o: ['Must pass directly over it before turning', 'Starts the turn before reaching it', 'Holds over it', 'Changes level'], a: 1, why: 'Fly-by waypoints allow turn anticipation; fly-over waypoints must be crossed first.' },
+          { id: 'g', q: 'A pilot reports loss of GNSS because of interference. ATC should expect to:', o: ['Close the airspace', 'Provide radar vectors or conventional procedures', 'Ignore the report', 'Change the QNH'], a: 1, why: 'The aircraft may lose RNAV capability, so vectors or conventional navigation may be needed.' },
+          { id: 'h', q: 'Galileo is a GNSS constellation of:', o: ['The United States', 'The European Union', 'Japan', 'India'], a: 1, why: 'Galileo is the European Union constellation.' },
+        ],
+      },
+    ],
+  },
+  // ======================= MODULE 5 =======================
+  {
+    id: 'M5', title: 'Aircraft', ar: 'الطائرات', ready: true,
+    lessons: [
+      {
+        id: 'M5L1', title: 'Principles of flight', min: 20,
+        objectives: ['Name the four forces acting on an aeroplane', 'Explain angle of attack and the stall', 'Match each flight control to its axis'],
+        body: `
+<h3>Four forces</h3>
+${fig('5.1', 'In steady level flight lift equals weight and thrust equals drag.', F_FORCES)}
+<ul><li><b>Lift</b> — produced by the wings as air flows over them; acts upwards.</li><li><b>Weight</b> — the force of gravity; acts downwards.</li><li><b>Thrust</b> — produced by the engines; acts forwards.</li><li><b>Drag</b> — resistance of the air; acts backwards.</li></ul>
+<h3>How a wing makes lift</h3>
+<p>A wing is shaped and set so that air flowing over the upper surface has <b>lower pressure</b> than the air below it. The pressure difference produces lift. Lift increases with <b>airspeed</b> (with the square of the speed), <b>air density</b>, <b>wing area</b> and <b>angle of attack</b>.</p>
+<h3>Angle of attack and the stall</h3>
+<p>The <b>angle of attack</b> is the angle between the wing and the oncoming airflow. Increasing it increases lift — until the <b>critical angle of attack</b> (about 15–16° for many wings). Beyond it the airflow separates from the upper surface and lift falls suddenly: the wing <b>stalls</b>. A stall depends on the angle of attack, not directly on speed, but it happens at higher speed when the aircraft is heavier or turning.</p>
+<p><b>Flaps and slats</b> increase lift at low speed, so the aircraft can approach and land more slowly. They also increase drag.</p>
+<h3>Axes and controls</h3>
+${fig('5.2', 'The three axes and the control that moves the aircraft around each one.', F_AXES)}
+<h3>Speeds</h3>
+<p>The pilot reads <b>indicated airspeed (IAS)</b>. <b>True airspeed (TAS)</b> is the real speed through the air. At the same IAS, TAS <b>increases with altitude</b> because the air is thinner. At high levels jets fly a <b>Mach number</b> — a fraction of the speed of sound (e.g. M0.80). ATC speed control uses IAS at low levels and Mach at high levels.</p>
+${key(['Lift, weight, thrust, drag.', 'Stall = critical angle of attack exceeded.', 'Ailerons → roll; elevator → pitch; rudder → yaw.', 'Same IAS → higher TAS at altitude; Mach at high levels.'])}`,
+        bank: [
+          { id: 'a', q: 'The four forces acting on an aeroplane in flight are:', o: ['Lift, weight, thrust and drag', 'Lift, pitch, roll and yaw', 'Speed, height, heading and time', 'Thrust, torque, power and mass'], a: 0, why: 'Lift opposes weight, thrust opposes drag.' },
+          { id: 'b', q: 'A wing stalls when:', o: ['The speed falls below 100 kt', 'The critical angle of attack is exceeded', 'The flaps are extended', 'The engines stop'], a: 1, why: 'A stall happens when the critical angle of attack is exceeded and the airflow separates.' },
+          { id: 'c', q: 'The ailerons control movement around the:', o: ['Lateral axis (pitch)', 'Normal axis (yaw)', 'Longitudinal axis (roll)', 'Vertical speed'], a: 2, why: 'Ailerons roll the aircraft around its longitudinal axis.' },
+          { id: 'd', q: 'The elevator controls:', o: ['Roll', 'Pitch', 'Yaw', 'Engine power'], a: 1, why: 'The elevator pitches the aircraft around its lateral axis.' },
+          { id: 'e', q: 'The rudder controls:', o: ['Roll', 'Pitch', 'Yaw', 'Lift'], a: 2, why: 'The rudder yaws the aircraft around its normal (vertical) axis.' },
+          { id: 'f', q: 'Extending flaps:', o: ['Reduces lift and drag', 'Increases lift at low speed', 'Increases the stall speed', 'Has no effect on drag'], a: 1, why: 'Flaps increase lift (and drag), allowing slower approach and landing speeds.' },
+          { id: 'g', q: 'At the same indicated airspeed, as altitude increases the true airspeed:', o: ['Decreases', 'Stays the same', 'Increases', 'Becomes zero'], a: 2, why: 'Air density falls with altitude, so TAS is higher than IAS.' },
+          { id: 'h', q: 'At high levels, jet speed is usually expressed as:', o: ['Groundspeed', 'Mach number', 'Kilometres per hour', 'Vertical speed'], a: 1, why: 'Jets fly a Mach number (fraction of the speed of sound) at high levels.' },
+        ],
+      },
+      {
+        id: 'M5L2', title: 'Aircraft types and performance', min: 20,
+        objectives: ['Use ICAO aircraft type designators', 'State the aircraft approach categories', 'Explain how mass, temperature and elevation affect performance'],
+        body: `
+<h3>Aircraft types</h3>
+<p>ICAO <b>Doc 8643</b> gives each type a designator of up to four characters, used in flight plans and on strips: <b>A320</b>, <b>B738</b> (Boeing 737-800), <b>B77W</b> (Boeing 777-300ER), <b>A388</b> (A380-800), <b>AT76</b> (ATR 72-600). It also gives the wake turbulence category.</p>
+<ul><li><b>Piston</b> aircraft — slow (100–200 kt), low levels; training and general aviation.</li><li><b>Turboprops</b> — about 250–300 kt, up to about FL250; regional flights.</li><li><b>Jets</b> — cruise around <b>M0.78–0.85</b>, normally FL300–FL410.</li><li><b>Helicopters</b> — slow, can hover, often VFR at low level.</li></ul>
+<h3>Approach categories</h3>
+${fig('5.3', 'Aircraft approach categories (ICAO Doc 8168).', F_APPCAT)}
+<p>The category decides the approach speeds, the size of the protected areas and the minima on instrument approach charts.</p>
+<h3>What changes performance</h3>
+<ul><li><b>Mass</b> — a heavy aircraft needs a longer take-off run, climbs more slowly and has higher approach speeds.</li><li><b>Temperature</b> — hot air is less dense: engines give less thrust and wings less lift. On hot days take-off runs are longer and climb rates lower. This is common in summer in the Kingdom.</li><li><b>Aerodrome elevation</b> — high aerodromes have thinner air, with the same effect. Hot and high together is the worst case.</li><li><b>Wind</b> — a headwind shortens the take-off and landing distance; a tailwind lengthens it.</li></ul>
+<h3>Why it matters to ATC</h3>
+<p>Different types climb, descend and fly at different speeds. When a fast jet follows a slow turboprop on the same route, the gap closes. Plan with realistic performance, use <b>speed control</b> early, and do not give a heavy aircraft on a hot day a climb rate it cannot achieve.</p>
+${key(['Type designators from Doc 8643 (A320, B738, B77W…).', 'Approach categories A–E by Vat; A320/B737 are category C.', 'Heavy, hot and high → longer take-off, weaker climb.', 'Mixed types need early speed control.'])}`,
+        bank: [
+          { id: 'a', q: 'ICAO aircraft type designators are listed in:', o: ['Doc 4444', 'Doc 8643', 'Annex 14', 'Doc 7030'], a: 1, why: 'Doc 8643 Aircraft Type Designators.' },
+          { id: 'b', q: 'Aircraft approach categories are based on:', o: ['Maximum take-off mass', 'Number of engines', 'Speed at the threshold (Vat)', 'Wingspan'], a: 2, why: 'Categories A–E are based on Vat, 1.3 × the landing-configuration stall speed.' },
+          { id: 'c', q: 'An aircraft with a Vat of 135 kt is approach category:', o: ['A', 'B', 'C', 'D'], a: 2, why: 'Category C covers 121–140 kt.' },
+          { id: 'd', q: 'On a very hot day, an aircraft will normally have:', o: ['A shorter take-off run', 'A longer take-off run and a lower climb rate', 'A higher climb rate', 'No change in performance'], a: 1, why: 'Hot air is less dense, reducing thrust and lift.' },
+          { id: 'e', q: 'Compared with a light aircraft of the same type, a heavy aircraft:', o: ['Climbs faster', 'Climbs more slowly', 'Has lower approach speeds', 'Needs a shorter runway'], a: 1, why: 'More mass means a slower climb, longer take-off run and higher approach speed.' },
+          { id: 'f', q: 'A typical cruise speed of a modern jet airliner is about:', o: ['M0.40', 'M0.60', 'M0.80', 'M1.20'], a: 2, why: 'Jet airliners cruise around M0.78–0.85.' },
+          { id: 'g', q: 'A fast jet follows a slow turboprop on the same route and level. The controller should:', o: ['Expect the gap to grow', 'Expect the gap to close and plan speed control or another level', 'Do nothing', 'Ask the turboprop to slow down'], a: 1, why: 'The faster aircraft will catch up, so separation must be planned early.' },
+          { id: 'h', q: 'A headwind on take-off:', o: ['Increases the take-off distance', 'Reduces the take-off distance', 'Has no effect', 'Reduces lift'], a: 1, why: 'A headwind lowers groundspeed for the same airspeed, so less runway is needed.' },
+        ],
+      },
+      {
+        id: 'M5L3', title: 'Engines, instruments and systems', min: 20,
+        objectives: ['Name the main engine types', 'Describe the pitot-static instruments', 'State what Mode A, Mode C and Mode S transmit'],
+        body: `
+<h3>Engines</h3>
+<ul><li><b>Piston</b> — like a car engine, driving a propeller.</li><li><b>Turboprop</b> — a gas turbine driving a propeller. Efficient at medium speeds and levels.</li><li><b>Turbofan (jet)</b> — a gas turbine with a large fan; most thrust comes from air passing around the core. Used by almost all airliners.</li><li><b>APU</b> — a small auxiliary engine giving electrical power and air on the ground and as a back-up.</li></ul>
+<h3>Flight instruments</h3>
+<p>The six basic instruments are: <b>airspeed indicator</b>, <b>attitude indicator</b> (pitch and bank), <b>altimeter</b>, <b>turn coordinator</b>, <b>heading indicator</b> and <b>vertical speed indicator</b>. Modern aircraft show them on screens (primary flight display).</p>
+${fig('5.4', 'Which instruments use the pitot and static pressures.', F_PITOT)}
+<p>A <b>blocked pitot tube</b> affects only the airspeed indicator. A <b>blocked static port</b> affects all three: airspeed indicator, altimeter and vertical speed indicator.</p>
+<h3>Navigation and flight management</h3>
+<p>The <b>flight management system (FMS)</b> stores the route and procedures and, with the <b>autopilot</b>, flies the aircraft along it. The crew enter ATC clearances into the FMS, so a late route change increases their workload — give it early and clearly.</p>
+<h3>Transponder</h3>
+<table class="t"><tr><th>Mode</th><th>What it transmits</th></tr><tr><td><b>A</b></td><td>The 4-digit SSR code</td></tr><tr><td><b>C</b></td><td>Pressure altitude (based on 1013.25 hPa)</td></tr><tr><td><b>S</b></td><td>A unique 24-bit address, aircraft identification and other data, selectively interrogated</td></tr></table>
+<p>The aircraft's <b>ACAS (TCAS)</b> uses transponder replies of nearby aircraft to give traffic and resolution advisories. Surveillance and ACAS are covered in Module 7.</p>
+${key(['Piston, turboprop, turbofan; APU for ground power.', 'Pitot + static → airspeed; static only → altimeter and VSI.', 'Mode A code · Mode C pressure altitude · Mode S address and data.', 'Give route changes early — the crew must reprogram the FMS.'])}`,
+        bank: [
+          { id: 'a', q: 'Almost all modern airliners are powered by:', o: ['Piston engines', 'Turbofan engines', 'Rocket engines', 'Electric motors only'], a: 1, why: 'Turbofans are the standard airliner engine.' },
+          { id: 'b', q: 'The APU is used mainly to:', o: ['Provide thrust for take-off', 'Provide electrical power and air on the ground', 'Steer the nose wheel', 'Transmit the SSR code'], a: 1, why: 'The auxiliary power unit supplies electrics and air when the main engines are off.' },
+          { id: 'c', q: 'Which instrument uses both pitot and static pressure?', o: ['Altimeter', 'Vertical speed indicator', 'Airspeed indicator', 'Heading indicator'], a: 2, why: 'The airspeed indicator compares pitot (total) and static pressure.' },
+          { id: 'd', q: 'A blocked static port affects:', o: ['Only the airspeed indicator', 'The airspeed indicator, altimeter and VSI', 'Only the compass', 'Only the attitude indicator'], a: 1, why: 'All three pitot-static instruments use static pressure.' },
+          { id: 'e', q: 'Mode C of the transponder transmits:', o: ['The SSR code', 'Pressure altitude', 'The aircraft registration', 'The destination'], a: 1, why: 'Mode C reports pressure altitude referenced to 1013.25 hPa.' },
+          { id: 'f', q: 'Mode A of the transponder transmits:', o: ['The 4-digit SSR code', 'Pressure altitude', 'Groundspeed', 'Fuel state'], a: 0, why: 'Mode A replies with the selected 4-digit code.' },
+          { id: 'g', q: 'The attitude indicator shows the aircraft\'s:', o: ['Speed', 'Pitch and bank', 'Altitude', 'Heading only'], a: 1, why: 'The attitude indicator shows pitch and bank relative to the horizon.' },
+          { id: 'h', q: 'Why should route changes be given to an airliner as early as possible?', o: ['Because the radio is slow', 'Because the crew must reprogram the flight management system', 'Because the APU must be started', 'Because the transponder must be reset'], a: 1, why: 'New clearances must be entered into the FMS, which takes time and attention.' },
+        ],
+      },
+    ],
+  },
+  // ======================= MODULE 6 =======================
+  {
+    id: 'M6', title: 'Human Factors', ar: 'العوامل البشرية', ready: true,
+    lessons: [
+      {
+        id: 'M6L1', title: 'Human performance and limitations', min: 20,
+        objectives: ['Describe the stages of human information processing', 'State the limits of attention and short-term memory', 'Describe the three levels of situational awareness'],
+        body: `
+<h3>Why human factors?</h3>
+<p>Equipment rarely fails; people make errors because of the way the human mind works. Knowing your own limits helps you build habits that catch errors before they matter.</p>
+<h3>Information processing</h3>
+${fig('6.1', 'Information flows from the senses to action, using memory and limited attention.', F_IPM)}
+<ul><li><b>Perception</b> gives meaning to what we see and hear. It is shaped by <b>expectation</b>: we tend to hear what we expect to hear. This is why a wrong read-back can be missed (<b>expectation bias</b>).</li>
+<li><b>Attention</b> is limited. We can focus on one demanding task at a time; dividing attention between many tasks reduces performance on each.</li>
+<li><b>Short-term (working) memory</b> holds about <b>7 ± 2 items</b> for only about 20 seconds unless they are rehearsed. Interruptions wipe it easily — use strips, labels and notes rather than memory.</li>
+<li><b>Long-term memory</b> stores knowledge and skills; well-practised procedures become almost automatic.</li></ul>
+<h3>Situational awareness (SA)</h3>
+<p>SA is knowing what is going on around you and what will happen next. It has three levels:</p>
+<ol><li><b>Perception</b> of the elements — the traffic, weather, equipment status.</li><li><b>Comprehension</b> of their meaning — which pairs are in conflict, what the pilot needs.</li><li><b>Projection</b> into the near future — where the traffic will be in 2, 5, 10 minutes.</li></ol>
+<p>Controllers call good SA "having the picture". It is built by scanning regularly, and lost through distraction, fatigue and high workload.</p>
+<h3>Vision and hearing</h3>
+<p>At night or in poor light, peripheral vision detects movement better than central vision. Radio noise, accents and similar call signs make hearing harder — always use full call signs when there is any risk of confusion.</p>
+${key(['Perception is shaped by expectation — listen to every read-back.', 'Short-term memory ≈ 7 ± 2 items, lost in about 20 s — write it down.', 'SA = perception, comprehension, projection.', 'Scan regularly to keep the picture.'])}`,
+        bank: [
+          { id: 'a', q: 'Short-term memory can hold about:', o: ['2 items', '7 ± 2 items', '20 items', 'An unlimited number of items'], a: 1, why: 'Working memory holds about 7 ± 2 items for a short time.' },
+          { id: 'b', q: 'Without rehearsal, information in short-term memory is lost in about:', o: ['2 seconds', '20 seconds', '20 minutes', '2 hours'], a: 1, why: 'Unrehearsed items fade in about 20 seconds — use strips and notes.' },
+          { id: 'c', q: 'A controller hears the read-back he expected, but the pilot actually read back a wrong level. This is an example of:', o: ['Expectation bias', 'Fatigue', 'Good situational awareness', 'A lapse in long-term memory'], a: 0, why: 'Perception is shaped by expectation, so errors in read-backs can be missed.' },
+          { id: 'd', q: 'The three levels of situational awareness are:', o: ['See, hear, speak', 'Perception, comprehension, projection', 'Plan, do, check', 'Strip, radar, radio'], a: 1, why: 'Endsley\'s three levels: perception, comprehension and projection.' },
+          { id: 'e', q: 'Working out where two aircraft will be in five minutes is which level of SA?', o: ['Perception', 'Comprehension', 'Projection', 'None'], a: 2, why: 'Projection is predicting the near future.' },
+          { id: 'f', q: 'Attention is best described as:', o: ['Unlimited', 'Limited and shared between tasks', 'Only used for vision', 'Not affected by workload'], a: 1, why: 'Attention is a limited resource; dividing it reduces performance on each task.' },
+          { id: 'g', q: 'Which practice best protects against short-term memory loss after an interruption?', o: ['Relying on memory', 'Updating strips or labels immediately', 'Speaking faster', 'Turning down the radio'], a: 1, why: 'External memory aids (strips, labels, notes) do not fade.' },
+          { id: 'h', q: 'At night, small moving lights are often detected better with:', o: ['Central vision', 'Peripheral vision', 'One eye closed', 'Coloured glasses'], a: 1, why: 'Peripheral vision is more sensitive to movement and low light.' },
+        ],
+      },
+      {
+        id: 'M6L2', title: 'Stress, fatigue and workload', min: 20,
+        objectives: ['Explain the relation between arousal and performance', 'Recognise the causes and signs of fatigue', 'Describe ways to manage stress and workload'],
+        body: `
+<h3>Arousal and performance</h3>
+<p>Performance is best at a <b>moderate</b> level of arousal. Too little and the controller becomes bored and complacent; too much and stress narrows attention ("tunnel vision") and errors increase.</p>
+${fig('6.2', 'The inverted U: performance against arousal.', F_YD)}
+<h3>Workload</h3>
+<p><b>High workload</b> — many aircraft, complex conflicts, bad weather, equipment problems — reduces the time to think and check. <b>Low workload</b> is also risky: after a busy period, or on a quiet night, vigilance drops and a single conflict can be missed. Keep scanning even when it is quiet.</p>
+<h3>Stress</h3>
+<ul><li><b>Acute stress</b> comes from the situation (an emergency, a near miss) and passes.</li><li><b>Chronic stress</b> builds over time (personal, financial or work problems) and lowers performance every day.</li></ul>
+<p>Signs: irritability, forgetting, fixating on one aircraft, poor sleep. Good responses: follow standard procedures, ask for help early (split a sector, call the supervisor), and talk about difficult events — critical incident stress management (CISM) exists for this.</p>
+<h3>Fatigue</h3>
+<p>Fatigue is a state of reduced mental and physical performance from lack of sleep, long duty, or working at the wrong time of the body clock. The <b>circadian low</b> is roughly <b>02:00–06:00</b> body-clock time: night shifts are hardest then.</p>
+<ul><li>Signs: slow reactions, missed calls, poor memory, microsleeps.</li><li>Countermeasures: enough sleep before duty, planned breaks, light and movement, sensible caffeine — but nothing replaces sleep.</li><li><b>Report fatigue</b> — being unfit for duty is a safety matter, not a weakness.</li></ul>
+${key(['Best performance at moderate arousal; both overload and underload are risky.', 'Acute vs chronic stress; ask for help early.', 'Circadian low ≈ 02:00–06:00.', 'Only sleep cures fatigue; report it.'])}`,
+        bank: [
+          { id: 'a', q: 'According to the inverted-U relationship, performance is best at:', o: ['Very low arousal', 'Moderate arousal', 'Very high arousal', 'Any level of arousal'], a: 1, why: 'Performance peaks at a moderate level of arousal.' },
+          { id: 'b', q: 'A main risk of very low workload is:', o: ['Tunnel vision', 'Loss of vigilance and complacency', 'Too many errors in phraseology', 'Overheating of equipment'], a: 1, why: 'Low workload lowers vigilance, so a conflict can be missed.' },
+          { id: 'c', q: 'Under very high stress, a controller may:', o: ['Notice everything', 'Fixate on one problem (tunnel vision)', 'Become bored', 'Work faster without errors'], a: 1, why: 'High arousal narrows attention.' },
+          { id: 'd', q: 'The circadian low, when alertness is lowest, is roughly:', o: ['08:00–10:00', '12:00–14:00', '18:00–20:00', '02:00–06:00'], a: 3, why: 'Body-clock alertness is lowest in the early morning hours.' },
+          { id: 'e', q: 'Which is the only real cure for fatigue?', o: ['Coffee', 'Loud music', 'Sleep', 'More work'], a: 2, why: 'Countermeasures help briefly, but only sleep restores performance.' },
+          { id: 'f', q: 'Stress from long-term personal problems is called:', o: ['Acute stress', 'Chronic stress', 'Positive stress', 'Workload'], a: 1, why: 'Chronic stress builds up over time; acute stress comes from an immediate situation.' },
+          { id: 'g', q: 'A controller feels traffic is becoming too much to handle safely. The best action is to:', o: ['Say nothing and work faster', 'Ask the supervisor for help or a sector split early', 'Stop answering calls', 'Leave the position immediately'], a: 1, why: 'Asking for help early is the correct workload-management action.' },
+          { id: 'h', q: 'A controller arrives for a night shift after very little sleep. He should:', o: ['Hide it and drink more coffee', 'Report that he may be unfit due to fatigue', 'Work the busiest sector', 'Skip his breaks'], a: 1, why: 'Fatigue is a safety matter and must be reported.' },
+        ],
+      },
+      {
+        id: 'M6L3', title: 'Teamwork, error and threat management', min: 20,
+        objectives: ['Classify errors as slips, lapses, mistakes or violations', 'Explain the Swiss-cheese model', 'Describe threat and error management and the purpose of TRM'],
+        body: `
+<h3>Types of human error</h3>
+<table class="t"><tr><th>Type</th><th>What happens</th><th>Example</th></tr>
+<tr><td><b>Slip</b></td><td>Right intention, wrong action</td><td>Saying "FL240" when you meant FL260</td></tr>
+<tr><td><b>Lapse</b></td><td>Forgetting a step</td><td>Forgetting to transfer an aircraft to the next sector</td></tr>
+<tr><td><b>Mistake</b></td><td>Wrong plan, carried out correctly</td><td>Choosing a level that is not separated from other traffic</td></tr>
+<tr><td><b>Violation</b></td><td>Deliberate departure from a rule</td><td>Knowingly using less than the separation minimum</td></tr></table>
+<h3>The Swiss-cheese model</h3>
+<p>An accident rarely has one cause. Every system has several layers of defence — procedures, training, equipment, the people at work — and each has weaknesses ("holes"). An incident happens when the holes in several layers line up.</p>
+${fig('6.3', 'Several defences, each with holes: an incident needs them to line up.', F_CHEESE)}
+<h3>Threat and error management (TEM)</h3>
+<ul><li><b>Threats</b> — events outside the controller's influence that increase complexity: bad weather, similar call signs, equipment outages, an unfamiliar pilot, high traffic.</li><li><b>Errors</b> — actions or inactions by the controller that lead away from what was intended.</li><li><b>Undesired states</b> — the result of an unmanaged threat or error, such as two aircraft on the same level with no separation.</li></ul>
+<p>Good controllers anticipate threats (e.g. warn both crews of similar call signs), catch their own errors (read-back checks, scanning), and recover from undesired states quickly.</p>
+<h3>Team resource management (TRM)</h3>
+<p>TRM trains controllers to use all the resources of the team: clear communication, structured <b>handover briefings</b>, cross-checking each other, speaking up when something looks wrong, and accepting a challenge from a colleague. A good team catches errors one person would miss.</p>
+${key(['Slip = wrong action; lapse = forgotten step; mistake = wrong plan; violation = deliberate.', 'Incidents need several defences to fail together.', 'TEM: anticipate threats, catch errors, recover from undesired states.', 'TRM: communicate, cross-check, speak up.'])}`,
+        bank: [
+          { id: 'a', q: 'A controller intends to say FL260 but says FL240. This is a:', o: ['Slip', 'Lapse', 'Mistake', 'Violation'], a: 0, why: 'The intention was right but the action was wrong — a slip.' },
+          { id: 'b', q: 'Forgetting to transfer an aircraft to the next frequency is a:', o: ['Slip', 'Lapse', 'Mistake', 'Violation'], a: 1, why: 'A lapse is a memory failure — a step is forgotten.' },
+          { id: 'c', q: 'A controller chooses a plan that does not provide separation and carries it out exactly. This is a:', o: ['Slip', 'Lapse', 'Mistake', 'Violation'], a: 2, why: 'A mistake is a wrong plan correctly carried out.' },
+          { id: 'd', q: 'A deliberate departure from a rule or procedure is a:', o: ['Slip', 'Lapse', 'Mistake', 'Violation'], a: 3, why: 'Violations are deliberate.' },
+          { id: 'e', q: 'The Swiss-cheese model shows that incidents usually happen when:', o: ['One person makes one error', 'Weaknesses in several defences line up', 'Equipment is new', 'Traffic is light'], a: 1, why: 'Several layers of defence must fail together for an incident to occur.' },
+          { id: 'f', q: 'In threat and error management, two aircraft with similar call signs on the frequency are a:', o: ['Threat', 'Error', 'Undesired state', 'Violation'], a: 0, why: 'A threat is an outside factor that increases complexity and must be managed.' },
+          { id: 'g', q: 'Two aircraft at the same level without separation, after an unnoticed error, is an example of:', o: ['A threat', 'An undesired state', 'Good TRM', 'A slip'], a: 1, why: 'An undesired state results from an unmanaged threat or error.' },
+          { id: 'h', q: 'The main purpose of TRM is to:', o: ['Increase sector capacity by itself', 'Use the whole team to communicate, cross-check and catch errors', 'Replace standard procedures', 'Reduce training time'], a: 1, why: 'Team resource management improves teamwork so the team catches errors one person would miss.' },
+        ],
+      },
+    ],
+  },
+  // ======================= MODULES 7–9 (outline, content in preparation) =======================
   { id: 'M7', title: 'Equipment and Systems', ar: 'المعدات والأنظمة', ready: false, lessons: [
     { id: 'M7L1', title: 'Voice communication systems' }, { id: 'M7L2', title: 'Surveillance: PSR, SSR, Mode S, ADS-B' }, { id: 'M7L3', title: 'ATC systems and safety nets' }] },
   { id: 'M8', title: 'Professional Environment', ar: 'بيئة العمل المهنية', ready: false, lessons: [
@@ -502,5 +891,5 @@ ${key(['METAR wind is true; tower/ATIS wind is magnetic.', '9999 = 10 km or more
 ];
 
 // shared with the Arabic edition (b051-ar.js)
-export const FIG = { F_ICAO, F_AIRSPACE, F_ROW, F_SEMI, F_PHASES, F_STRIP, F_VERT, F_WAKE, F_ISA, F_ALT, F_CB, F_MICRO, F_METAR };
+export const FIG = { F_ICAO, F_AIRSPACE, F_ROW, F_SEMI, F_PHASES, F_STRIP, F_VERT, F_WAKE, F_ISA, F_ALT, F_CB, F_MICRO, F_METAR, F_GLOBE, F_VAR, F_VOR, F_ILS, F_PBN, F_FORCES, F_AXES, F_APPCAT, F_PITOT, F_IPM, F_YD, F_CHEESE };
 export { fig as figure, key as keyBox };
