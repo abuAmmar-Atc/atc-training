@@ -5,7 +5,7 @@ import { MODULES as M051, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
 import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
 import { MODULES as M052 } from './b052-content.js';
 import { OUTLINE_053, OUTLINE_054, OUTLINE_055 } from './lms-outlines.js';
-import { MODULES as M325 } from './b325-content.js';
+import { MODULES as M325 } from './325/index.js';
 
 // programme → course types whose trainees may open it (path = /<programme>/)
 export const PROGRAMS = {
