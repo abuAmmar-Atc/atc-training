@@ -1,4 +1,4 @@
-/* SACA TWR — Aerodrome exercises AD 01 – AD 25, Falcon Intl OEGP (AD 01–10 centre objectives, AD 11–25 ICAO Doc 10056 competencies).
+/* SACA TWR — Aerodrome exercises AD 01 – AD 27, Falcon Intl OEGP (AD 01–10 centre objectives, AD 11–25 ICAO Doc 10056 competencies).
    Objectives: "TOWER EXERCISE OBJECTIVE" (ATC-UAS Center). AD 06 VFR arrival follows the
    "AD 06 VFR ARRIVAL SCENARIO" (HZ-ABG, 3 NM south of AMMAR, 4500 ft, stand 3-3).
 
@@ -374,6 +374,59 @@
         D('NAS235', 'A320', 'M', '3-9', 'OEJN', '5404', { t: 900, wx: true, appClr: true }),
         A('FAD122', 'A320', 'M', '28R', '3-17', 'OERK', '5424', { t: 1150 }),
         D('RJA713', 'A320', 'M', '3-8', 'OJAI', '5405', { t: 1200, wx: true, appClr: true }),
+      ] }),
+  );
+
+  /* ---------- AD 26 – AD 27: circuit traffic — sequence, traffic information and priority ----------
+     All departures use 28R. Arrivals use both runways (IFR and VFR). Circuits and VFR arrivals on 28L only (left-hand, south); no circuit and no VFR arrival on 28R. IFR arrivals use 28L and 28R.
+     Codes: SEQ 2 <cs> (NUMBER 2, FOLLOW …) · SEQ 1 · TFC <cs> (TRAFFIC type position) · EXT · ORB LEFT|RIGHT */
+  const CCT_LCL = ['Class D: VFR traffic receives traffic information only — tell it to look for the traffic and follow it (NUMBER 2, FOLLOW …, REPORT TRAFFIC IN SIGHT) or MAKE SHORT BASE.',
+    'Give IFR traffic on final information on VFR traffic on base / final.',
+    'Provide traffic information between circuit traffic, VFR arrivals and IFR traffic on final (Doc 4444 7.4.1.3).',
+    'Apply priority: emergency first, then the aircraft on final; a later aircraft shall not cut in front of an aircraft on final (Annex 2 3.2.2.5).',
+    'Use EXTEND DOWNWIND, ORBIT or SHORT BASE to fit the VFR traffic in the sequence.',
+    'Arrival on 28R requesting the circuit: approve (touch and go 28R, then join the 28L circuit), clear the touch and go after the read-back, then JOIN LEFT DOWNWIND 28L once airborne.',
+    'Separate departures on 28R from the circuit and from arrivals.'];
+  window.TWR_EX.push(
+    X({ id: 'AD 26', title: 'AD 26 · Circuit traffic: landing sequence and traffic information (RWY 28)', faults: 1, dur: 2100,
+      comp: ['C1 Situation awareness', 'C2 Traffic and capacity management', 'C3 Separation and conflict resolution', 'C4 Communication'],
+      brief: 'Two aircraft fly circuits on 28L. All departures use 28R; IFR arrivals land on 28L and 28R, VFR arrivals join the 28L circuit only (no circuit and no VFR arrival on 28R). Class D: VFR traffic receives traffic information only. Tell each VFR aircraft about the traffic and to follow it (NUMBER 2, FOLLOW …, REPORT TRAFFIC IN SIGHT) or to MAKE SHORT BASE, give IFR traffic on final information on the VFR traffic, and use EXTEND DOWNWIND or ORBIT when needed. A training DA42 on the ILS 28R asks to join the circuit: approve a first touch and go on 28R, then join it to the 28L left downwind once airborne. Measured: traffic information, sequence and priority.',
+      gnd: ['Taxi departures to 28R and circuit traffic to 28L.', 'Cross 28R for traffic vacating 28L.'].concat(GND_BASE),
+      lcl: CCT_LCL.concat(LCL_BASE),
+      traffic: [
+        { t: 20, cs: 'HZSAA', type: 'C172', wake: 'L', kind: 'CCT', stand: '4-2', circuits: 5, sq: '7001', rwy: '28L' },
+        { t: 70, cs: 'HZSAF', type: 'DA42', wake: 'L', kind: 'CCT', stand: '4-1', circuits: 4, sq: '7005', rwy: '28L' },
+        D('SVA1021', 'A320', 'M', '3-5', 'OEJN', '5401', { t: 110, rwy: '28R' }),
+        A('NAS231', 'A320', 'M', '28L', '3-15', 'OEDF', '5422', { t: 360 }),
+        { t: 400, cs: 'HZABG', type: 'C172', wake: 'L', kind: 'VFRARR', entry: 'AMMAR', from: 'OEPA', stand: '3-3', sq: '7021', rwy: '28L' },
+        A('SVA455', 'B77W', 'H', '28R', '3-12', 'OERK', '5421', { t: 520 }),
+        D('FAD121', 'A320', 'M', '2-3', 'OERK', '5402', { t: 600, rwy: '28R' }),
+        { t: 640, cs: 'HZSAE', type: 'P28A', wake: 'L', kind: 'VFRARR', entry: 'REEMA', from: 'OETB', stand: '4-3', sq: '7022', rwy: '28L' },
+        A('FAD122', 'A320', 'M', '28L', '3-17', 'OERK', '5424', { t: 820 }),
+        A('HZSAD', 'DA42', 'L', '28R', '4-5', 'OERK', '7006', { t: 740, cctReq: true, circuits: 2 }),
+        D('NAS235', 'A320', 'M', '3-9', 'OEJN', '5404', { t: 950, rwy: '28R' }),
+        A('SVA1123', 'A321', 'M', '28R', '2-8', 'OEJN', '5423', { t: 1100 }),
+        A('NAS233', 'A320', 'M', '28L', '3-16', 'OEDF', '5425', { t: 1300 }),
+      ] }),
+    X({ id: 'AD 27', title: 'AD 27 · Circuit priority: busy circuit, IFR finals and a PAN in the circuit', faults: 1, dur: 2100,
+      comp: ['C2 Traffic and capacity management', 'C3 Separation and conflict resolution', 'C6 Management of non-routine situations', 'C7 Problem solving and decision making'],
+      brief: 'Three aircraft in the circuit on 28L with IFR arrivals on both runways and departures on 28R. A circuit aircraft declares PAN (rough engine) and must land first: re-sequence the others (EXTEND DOWNWIND, ORBIT), tell everyone who they follow and keep IFR traffic on final informed. Wrong priority, missing sequence or traffic information and close spacing on final are recorded.',
+      gnd: ['Hold departures that would delay the PAN aircraft.'].concat(GND_BASE),
+      lcl: ['Acknowledge the PAN, alert the rescue and fire services and give it priority.'].concat(CCT_LCL, LCL_BASE),
+      events: [{ t: 760, type: 'PAN', cs: 'HZSAF', what: 'ROUGH RUNNING ENGINE', air: true }],
+      traffic: [
+        { t: 20, cs: 'HZSAA', type: 'C172', wake: 'L', kind: 'CCT', stand: '4-2', circuits: 5, sq: '7001', rwy: '28L' },
+        { t: 60, cs: 'HZSAF', type: 'DA42', wake: 'L', kind: 'CCT', stand: '4-1', circuits: 4, sq: '7005', rwy: '28L' },
+        { t: 100, cs: 'HZSAC', type: 'P28A', wake: 'L', kind: 'CCT', stand: '4-4', circuits: 4, sq: '7003', rwy: '28L' },
+        D('SVA1021', 'A320', 'M', '3-5', 'OEJN', '5401', { t: 140, rwy: '28R' }),
+        A('NAS231', 'A320', 'M', '28L', '3-15', 'OEDF', '5422', { t: 420 }),
+        A('SVA455', 'B77W', 'H', '28R', '3-12', 'OERK', '5421', { t: 560 }),
+        { t: 620, cs: 'HZABG', type: 'C172', wake: 'L', kind: 'VFRARR', entry: 'AMMAR', from: 'OEPA', stand: '3-3', sq: '7021', rwy: '28L' },
+        D('FAD121', 'A320', 'M', '2-3', 'OERK', '5402', { t: 700, rwy: '28R' }),
+        A('FAD122', 'A320', 'M', '28L', '3-17', 'OERK', '5424', { t: 900 }),
+        A('HZSAD', 'DA42', 'L', '28R', '4-5', 'OERK', '7006', { t: 980, cctReq: true, circuits: 2 }),
+        A('SVA1123', 'A321', 'M', '28R', '2-8', 'OEJN', '5423', { t: 1080 }),
+        D('NAS235', 'A320', 'M', '3-9', 'OEJN', '5404', { t: 1150, rwy: '28R' }),
       ] }),
   );
 })();
