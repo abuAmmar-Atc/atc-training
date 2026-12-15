@@ -385,11 +385,12 @@
     'Provide traffic information between circuit traffic, VFR arrivals and IFR traffic on final (Doc 4444 7.4.1.3).',
     'Apply priority: emergency first, then the aircraft on final; a later aircraft shall not cut in front of an aircraft on final (Annex 2 3.2.2.5).',
     'Use EXTEND DOWNWIND, ORBIT or SHORT BASE to fit the VFR traffic in the sequence.',
+    'Arrival on 28R requesting the circuit: approve (touch and go 28R, then join the 28L circuit), clear the touch and go after the read-back, then JOIN LEFT DOWNWIND 28L once airborne.',
     'Separate departures on 28R from the circuit and from arrivals.'];
   window.TWR_EX.push(
     X({ id: 'AD 26', title: 'AD 26 · Circuit traffic: landing sequence and traffic information (RWY 28)', faults: 1, dur: 2100,
       comp: ['C1 Situation awareness', 'C2 Traffic and capacity management', 'C3 Separation and conflict resolution', 'C4 Communication'],
-      brief: 'Two aircraft fly circuits on 28L. All departures use 28R; IFR arrivals land on 28L and 28R, VFR arrivals join the 28L circuit only (no circuit and no VFR arrival on 28R). Class D: VFR traffic receives traffic information only. Tell each VFR aircraft about the traffic and to follow it (NUMBER 2, FOLLOW …, REPORT TRAFFIC IN SIGHT) or to MAKE SHORT BASE, give IFR traffic on final information on the VFR traffic, and use EXTEND DOWNWIND or ORBIT when needed. Measured: traffic information, sequence and priority.',
+      brief: 'Two aircraft fly circuits on 28L. All departures use 28R; IFR arrivals land on 28L and 28R, VFR arrivals join the 28L circuit only (no circuit and no VFR arrival on 28R). Class D: VFR traffic receives traffic information only. Tell each VFR aircraft about the traffic and to follow it (NUMBER 2, FOLLOW …, REPORT TRAFFIC IN SIGHT) or to MAKE SHORT BASE, give IFR traffic on final information on the VFR traffic, and use EXTEND DOWNWIND or ORBIT when needed. A training DA42 on the ILS 28R asks to join the circuit: approve a first touch and go on 28R, then join it to the 28L left downwind once airborne. Measured: traffic information, sequence and priority.',
       gnd: ['Taxi departures to 28R and circuit traffic to 28L.', 'Cross 28R for traffic vacating 28L.'].concat(GND_BASE),
       lcl: CCT_LCL.concat(LCL_BASE),
       traffic: [
@@ -402,6 +403,7 @@
         D('FAD121', 'A320', 'M', '2-3', 'OERK', '5402', { t: 600, rwy: '28R' }),
         { t: 640, cs: 'HZSAE', type: 'P28A', wake: 'L', kind: 'VFRARR', entry: 'REEMA', from: 'OETB', stand: '4-3', sq: '7022', rwy: '28L' },
         A('FAD122', 'A320', 'M', '28L', '3-17', 'OERK', '5424', { t: 820 }),
+        A('HZSAD', 'DA42', 'L', '28R', '4-5', 'OERK', '7006', { t: 740, cctReq: true, circuits: 2 }),
         D('NAS235', 'A320', 'M', '3-9', 'OEJN', '5404', { t: 950, rwy: '28R' }),
         A('SVA1123', 'A321', 'M', '28R', '2-8', 'OEJN', '5423', { t: 1100 }),
         A('NAS233', 'A320', 'M', '28L', '3-16', 'OEDF', '5425', { t: 1300 }),
@@ -422,6 +424,7 @@
         { t: 620, cs: 'HZABG', type: 'C172', wake: 'L', kind: 'VFRARR', entry: 'AMMAR', from: 'OEPA', stand: '3-3', sq: '7021', rwy: '28L' },
         D('FAD121', 'A320', 'M', '2-3', 'OERK', '5402', { t: 700, rwy: '28R' }),
         A('FAD122', 'A320', 'M', '28L', '3-17', 'OERK', '5424', { t: 900 }),
+        A('HZSAD', 'DA42', 'L', '28R', '4-5', 'OERK', '7006', { t: 980, cctReq: true, circuits: 2 }),
         A('SVA1123', 'A321', 'M', '28R', '2-8', 'OEJN', '5423', { t: 1080 }),
         D('NAS235', 'A320', 'M', '3-9', 'OEJN', '5404', { t: 1150, rwy: '28R' }),
       ] }),
