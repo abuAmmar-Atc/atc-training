@@ -1,5 +1,3 @@
-// theory lesson programme of each course type (pages /051/ … /055/)
-const LMS_OF = { BASIC: '051', TWR: '052', APP: '053', APS: '054', ACS: '054', ACP: '055' };
 // SACA ATC Training Portal — front end (no build step)
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -7,6 +5,27 @@ let ME = null, COURSES = [], TYPES = {};
 const isStaff = () => ME && (ME.role === 'instructor' || ME.role === 'chief');
 const isChief = () => ME && ME.role === 'chief';
 
+// theory lesson programme of each course type (pages /051/ … /055/)
+const LMS_OF = { BASIC: '051', TWR: '052', APP: '053', APS: '054', ACS: '054', ACP: '055' };
+// the portal's programmes in display order: each has a theory page and/or a practical (simulator) page
+const PROGS = [
+  { n: '051', name: 'Foundation', ar: 'الدروس التأسيسية', type: 'BASIC', theory: '/051/', practical: null },
+  { n: '052', name: 'Aerodrome TWR', ar: 'مراقبة المطار', type: 'TWR', theory: '/052/', practical: '/twr/' },
+  { n: '053', name: 'APP', ar: 'مراقبة الاقتراب الإجرائية', type: 'APP', theory: '/053/', practical: '' },
+  { n: '054', name: 'APS', ar: 'مراقبة الاقتراب رادار', type: 'APS', theory: '/054/', practical: '/aps/' },
+  { n: '054', name: 'ACS', ar: 'مراقبة المنطقة رادار', type: 'ACS', theory: '/054/', practical: '/acs/' },
+  { n: '055', name: 'ACP', ar: 'مراقبة المنطقة الإجرائية', type: 'ACP', theory: '/055/', practical: '/acp/' },
+  { n: '', name: 'OJTI', ar: 'مدرب التدريب على رأس العمل', type: 'OJTI', theory: null, practical: '/ojti/' },
+  { n: '', name: 'OJTI Refresher', ar: 'الدورة التنشيطية', type: 'OJTIR', theory: null, practical: '/ojti-refresher/' },
+];
+const progOf = (type) => PROGS.find((p) => p.type === type);
+// a programme card: number and name on top, then the theory and practical buttons
+function progCard(p, sub, extra = '') {
+  const th = p.theory ? `<a class="btn" href="${p.theory}">النظري</a>` : '';
+  const pr = p.practical ? `<a class="btn ${p.theory ? 'ghost' : ''}" href="${p.practical}">${p.theory ? 'العملي' : 'فتح الصفحة'}</a>`
+    : p.practical === '' ? '<span class="btn ghost" aria-disabled="true" style="opacity:.55;cursor:default">العملي — قيد الإعداد</span>' : '';
+  return `<div class="course"><span class="type" dir="ltr" style="font-weight:700;font-size:15px;color:var(--navy,#0b2545)">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><span class="small muted">${esc(p.ar)}</span>${sub ? `<b>${esc(sub)}</b>` : ''}${th}${pr}${extra}</div>`;
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function api(path, opts = {}) {
   const r = await fetch('/api' + path, {
@@ -140,10 +159,12 @@ function viewHome() {
       <p class="small muted">ارجع إلى هذه الصفحة بعد الاعتماد.</p><button class="btn ghost" onclick="location.reload()">تحديث</button></div>`;
     return;
   }
-  const cards = COURSES.map((c) => `<div class="course"><span class="type">${esc(c.label)}</span><b>${esc(c.title)}</b>
-    ${c.status === 'approved' ? `<a class="btn" href="${c.path}">فتح الصفحة</a>${c.theory ? ` <a class="btn ghost" href="${c.theory}">الدروس النظرية ${esc(c.theory.slice(1, 4))}</a>` : ''}` : '<span class="badge warn">بانتظار اعتماد المدرب</span>'}</div>`).join('');
-  const instr = isStaff() ? `<div class="card"><h2>صفحات التدريب</h2><div class="grid">${Object.values(TYPES).map((t) =>
-    `<div class="course"><b>${esc(t.label)}</b><a class="btn" href="/${t.path}/">فتح</a></div>`).join('')}</div></div>` : '';
+  const order = PROGS.map((p) => p.type);
+  const mine = COURSES.slice().sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  const cards = mine.map((c) => { const p = progOf(c.type) || { n: '', name: c.type, ar: c.label, theory: null, practical: c.path };
+    return c.status === 'approved' ? progCard(p, c.title)
+      : `<div class="course"><span class="type" dir="ltr" style="font-weight:700">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><b>${esc(c.title)}</b><span class="badge warn">بانتظار اعتماد المدرب</span></div>`; }).join('');
+  const instr = isStaff() ? `<div class="card"><h2>صفحات التدريب</h2><div class="grid">${PROGS.map((p) => progCard(p)).join('')}</div></div>` : '';
   $app.innerHTML = `${instr}<div class="card"><h2>دوراتي</h2>${cards ? `<div class="grid">${cards}</div>` : '<p class="muted">لا توجد دورات بعد.</p>'}</div>
   <div class="card"><h3>تقاريري</h3><p class="small muted">تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.</p><button class="btn" onclick="myRecord()">عرض تقاريري</button></div>
   <div class="card"><h3>الانضمام إلى دورة أخرى</h3><form id="j" class="row"><input name="code" dir="ltr" placeholder="رمز الدورة" required><button class="btn" style="flex:0">إرسال الطلب</button></form><div id="m"></div></div>`;
@@ -171,8 +192,8 @@ const pane = () => document.getElementById('pane');
 const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
 function viewHomePages() {
-  pane().innerHTML = `<div class="grid">${Object.entries(TYPES).map(([k, t]) => `<div class="course"><b>${esc(t.label)}</b><a class="btn" href="/${t.path}/">فتح</a>
-    ${k === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : ''}${LMS_OF[k] ? `<a class="btn ghost" href="/${LMS_OF[k]}/admin">تقارير الدروس ${LMS_OF[k]}</a>` : ''}</div>`).join('')}</div>`;
+  pane().innerHTML = `<div class="grid">${PROGS.map((p) => progCard(p, '', (p.type === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : '')
+    + (p.theory ? `<a class="btn ghost" href="${p.theory}admin">تقارير النظري ${p.n}</a>` : ''))).join('')}</div>`;
 }
 
 function tabRequests() {
@@ -199,7 +220,8 @@ window.reject = async (uid, cid) => {
 };
 
 function tabCourses() {
-  const list = OV.courses.map((c) => `<div class="course" style="${c.archived ? 'opacity:.55' : ''}">
+  const ord = Object.keys(TYPES);
+  const list = OV.courses.slice().sort((x, y) => x.archived - y.archived || ord.indexOf(x.type) - ord.indexOf(y.type) || y.id - x.id).map((c) => `<div class="course" style="${c.archived ? 'opacity:.55' : ''}">
     <span class="type">${esc(TYPES[c.type].label)}</span><b>${esc(c.title)}</b>
     <span class="small muted">${esc(c.start_date || '')}${c.end_date ? ' — ' + esc(c.end_date) : ''}</span>
     <div>رمز التسجيل: <span class="code">${esc(c.join_code)}</span></div>

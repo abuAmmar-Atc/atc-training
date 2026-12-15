@@ -2,15 +2,16 @@
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
 
+// order = order shown in the portal (051 first, then each specialty with its theory and practical pages)
 const TYPES = {
-  APS:   { path: 'aps',            label: 'APS — مراقبة الاقتراب رادار' },
-  ACS:   { path: 'acs',            label: 'ACS — مراقبة المنطقة رادار' },
-  ACP:   { path: 'acp',            label: 'ACP — مراقبة المنطقة الإجرائية' },
-  TWR:   { path: 'twr',            label: 'TWR — مراقبة المطار (البرج)' },
+  BASIC: { path: '051',            label: '051 — الدروس التأسيسية (Foundation)' },
+  TWR:   { path: 'twr',            label: '052 — Aerodrome TWR (مراقبة المطار)' },
+  APP:   { path: '053',            label: '053 — APP (مراقبة الاقتراب الإجرائية)' },
+  APS:   { path: 'aps',            label: '054 — APS (مراقبة الاقتراب رادار)' },
+  ACS:   { path: 'acs',            label: '054 — ACS (مراقبة المنطقة رادار)' },
+  ACP:   { path: 'acp',            label: '055 — ACP (مراقبة المنطقة الإجرائية)' },
   OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
-  BASIC: { path: '051',            label: '051 — الدروس التأسيسية' },
-  APP:   { path: '053',            label: '053 — مراقبة الاقتراب الإجرائية (نظري)' },
 };
 const SESSION_HOURS = 12;
 const PW_ITER = 60000;       // permanent passwords
@@ -94,6 +95,8 @@ async function userCourses(env, uid) {
   const { results } = await env.DB.prepare(
     `SELECT c.id,c.type,c.title,c.start_date,c.end_date,e.status FROM enrollments e JOIN courses c ON c.id=e.course_id
      WHERE e.user_id=? AND c.archived=0 AND e.status IN ('pending','approved') ORDER BY c.id DESC`).bind(uid).all();
+  const order = Object.keys(TYPES);
+  results.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || b.id - a.id);
   return results.map((c) => {
     const th = THEORY_OF[c.type]; const path = '/' + TYPES[c.type].path + '/';
     return { ...c, path, label: TYPES[c.type].label, theory: th && `/${th}/` !== path ? `/${th}/` : '' };
