@@ -9,7 +9,7 @@ const TYPES = {
   TWR:   { path: 'twr',            label: 'TWR — مراقبة المطار (البرج)' },
   OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
-  BASIC: { path: '051',            label: '051 — الدروس التأسيسية (معهد المراقبة الجوية)' },
+  BASIC: { path: '051',            label: '051 — الدروس التأسيسية' },
 };
 const SESSION_HOURS = 12;
 const PW_ITER = 60000;       // permanent passwords
@@ -293,7 +293,7 @@ async function api(req, env, url) {
   // ----- OJTI Refresher exercises (answers per trainee and course) -----
   if (p.startsWith('/ojtir/')) return ojtir(req, env, url, p.slice(6), u);
 
-  // ----- 051 institute: lessons and in-page tests -----
+  // ----- 051 foundation: lessons and in-page tests -----
   if (p.startsWith('/lms/')) {
     if (!(await canAccess(env, u, 'BASIC'))) return err('لست مسجلاً في دورة 051 مفتوحة.', 403);
     return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope });

@@ -1,4 +1,4 @@
-// 051 Institute (basic training lessons + in-page tests) — API under /api/lms/
+// 051 foundation (basic training lessons + in-page tests) — API under /api/lms/
 // Lessons and questions come from b051-content.js; answers never leave the server before an attempt is graded.
 import { MODULES, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
 import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
@@ -48,8 +48,21 @@ async function progressOf(env, uid, cid) {
   return Object.fromEntries(results.map((r) => [r.quiz, { attempts: r.attempts, best: Math.round(100 * r.best), passed: !!r.passed, passed_at: r.passed_at }]));
 }
 
+// creates the results table on first use, so the page works even before schema.sql is re-run
+let READY = false;
+async function ensureTables(DB) {
+  if (READY) return;
+  await DB.batch([
+    DB.prepare("CREATE TABLE IF NOT EXISTS lms_attempts ( id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, course_id INTEGER NOT NULL, module TEXT NOT NULL, quiz TEXT NOT NULL, score INTEGER NOT NULL, total INTEGER NOT NULL, passed INTEGER NOT NULL DEFAULT 0, answers TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) )"),
+    DB.prepare('CREATE INDEX IF NOT EXISTS idx_lms_user ON lms_attempts(user_id, course_id, quiz)'),
+    DB.prepare('CREATE INDEX IF NOT EXISTS idx_lms_course ON lms_attempts(course_id)'),
+  ]);
+  READY = true;
+}
+
 export async function lms(req, env, url, p, u, h) {
   const { json, err, body, isStaff, scopeOf, inScope, sqlScope } = h; const DB = env.DB; const m = req.method; let r;
+  await ensureTables(DB);
   const staff = isStaff(u);
 
   if (p === '/course' && m === 'GET') {
