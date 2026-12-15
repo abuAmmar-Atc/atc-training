@@ -44,9 +44,24 @@
     s = s.replace(/\b(\d{2})([LRC])\b/g, (_, d, l) => [...d].map((c) => DW[c]).join(' ') + ' ' + ({ L: 'left', R: 'right', C: 'center' })[l]);
     s = s.replace(/(ALTITUDE|PASSING)\s+(\d{4,5})(\s+FEET)?/g, (_, w, n, f) => w + ' ' + thousands(+n) + (f || ''));
     s = s.replace(/\b(\d{4,5})\s+FEET/g, (_, n) => thousands(+n) + ' FEET');
+    s = icaoSpell(s);
     s = s.replace(/\b\d+\b/g, (n) => [...n].map((c) => DW[c]).join(' '));
     s = s.replace(/\bINFORMATION ([A-Z])\b/g, (_, l) => 'INFORMATION ' + NATO[l]);
     return s.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+  // ICAO spelling: airway designators (UL550 = uniform lima five five zero), navaid identifiers
+  // (TRF = tango romeo foxtrot) and aerodrome location indicators (OEJN = oscar echo juliett november)
+  const spellL = (w) => [...w].map((c) => (/\d/.test(c) ? DW[c] : NATO[c])).join(' ');
+  let AWYS = null, NAVS = null;
+  function icaoSpell(s) {
+    if (!AWYS) {
+      try { AWYS = typeof G !== 'undefined' && G.AWY ? Object.keys(G.AWY) : []; } catch (e) { AWYS = []; }
+      try { NAVS = typeof FIX !== 'undefined' ? Object.keys(FIX).filter((k) => /^[A-Z]{2,3}$/.test(k)) : []; } catch (e) { NAVS = []; }
+    }
+    s = s.replace(/\b(U?[ABGLMNRVW]|UP)(\d{1,3})\b/g, (w) => (AWYS.includes(w) ? ' ' + spellL(w) + ' ' : w));
+    if (NAVS.length) s = s.replace(new RegExp('\\b(' + NAVS.join('|') + ')\\b', 'g'), (w) => spellL(w));
+    s = s.replace(/\b((?:CLEARED|CLEARANCE|DESTINATION|ARRIVING|TO|FROM)\s+)([A-Z]{4})\b/g, (m, a, w) => (/^[OHLE][A-Z]{3}$/.test(w) && !/^(OVER|LEFT|HOLD|HIGH|LIMA|ECHO|HOTEL|LEVEL)$/.test(w) ? a + spellL(w) : m));
+    return s;
   }
   function thousands(n) {
     const th = Math.floor(n / 1000), h = Math.round((n % 1000) / 100);
@@ -345,7 +360,10 @@
       if (/NO SPEED RESTRICTION|RESUME NORMAL SPEED/.test(t)) k.push('SN');
       if (/STOP SQUAWK(?:ING)? (?:MODE )?C(?:HARLIE)?\b/.test(t)) k.push('STOPC');
       if (/CLEARED TO \w+/.test(t) && !/CLEARED TO LEAVE/.test(t)) k.push('CLR');
-      if (/LEAVE CONTROLLED AIRSPACE|\bTIBA\b/.test(t)) k.push('LCA');
+      if (/LEAVE CONTROLLED AIRSPACE|\bTIBA\b/.test(t) && !/ENTER CONTROLLED AIRSPACE/.test(t)) k.push('LCA');
+      if (/ENTER CONTROLLED AIRSPACE/.test(t)) k.push('ECA');
+      if (/\bTRAFFIC\s+\d{1,2}\s*O\W?\s*CLOCK/.test(t)) k.push('TI');
+      if (/\bIDENTIFIED\b.*?\b(?:PASSING\s+)?\d{3,5}\s*FEET\b|\bPASSING\s+\d{3,5}\s*FEET\b/.test(t)) k.push('MCV');
       if ((m = /\b(?:CONTACT|MONITOR)\s+(.+)/.exec(t))) {
         const rest = m[1];
         const u = Object.keys(UNITS).find((key) => rest.includes(UNITS[key].n) || rest.includes(UNITS[key].n.split(' ')[0] + ' ') && !/^(EAST|WEST|AL)$/.test(UNITS[key].n.split(' ')[0]));
@@ -371,6 +389,8 @@
       else if (IS_ACS && t === 'STOPC') p.push('STOP SQUAWK MODE C, WRONG INDICATION');
       else if (IS_ACS && t === 'LCA') p.push('CLEARED TO LEAVE CONTROLLED AIRSPACE DESCENDING, FOLLOW TIBA PROCEDURES, QNH ' + qnhOf(ac.ad));
       else if (IS_ACS && t === 'CLR') { const r = rowOf(cs); p.push('CLEARED TO ' + (r ? r.od.split('–')[1] : 'DESTINATION') + ' VIA ' + routeText(cs)); }
+      else if (IS_ACS && t === 'MCV' && typeof modeCTxt === 'function') p.push(modeCTxt(ac));
+      else if (IS_ACS && t === 'ECA') p.push('ENTER CONTROLLED AIRSPACE CLIMBING THROUGH 11500 FEET');
       else if (IS_ACS && t === 'RES') p.push('RESUME OWN NAVIGATION, REJOIN ROUTE');
       else if ((m = /^S(\d{2,3})$/.exec(t))) { const v = +m[1]; p.push((v < (ac.ias || ac.gs) - 5 ? 'REDUCE SPEED TO ' : v > (ac.ias || ac.gs) + 5 ? 'INCREASE SPEED TO ' : 'MAINTAIN ') + v + ' KNOTS'); }
       else if ((t === 'DCT' || t === 'HOLD') && tk[i + 1]) { const f = tk[++i]; if (!fixPos(f)) { bad.push(f); continue; } p.push(t === 'DCT' ? 'PROCEED DIRECT ' + f : 'HOLD AT ' + f + ' AS PUBLISHED'); }
@@ -411,7 +431,7 @@
     if (IS_ACS) {
       const mid = transmit(CFG.from, cs || '', txt, cmd);
       if (!cs) { radio(async () => { await sleep(900); await pilotSay('UNKNOWN', 'STATION CALLING SACA CONTROL, SAY AGAIN'); }); return; }
-      if (cmd) { autoPilotReply(mid, cs, cmd, txt); annotate(cs, cmd); }
+      if (cmd) { if (typeof tibaCheck === 'function') tibaCheck(cs, cmd); autoPilotReply(mid, cs, cmd, txt); annotate(cs, cmd); }
       else radio(async () => { await sleep(1500); await pilotSay(cs, (/TRAFFIC/.test(txt) ? 'LOOKING OUT, ' : /HOW (DO|D) YOU READ|HOW DO YOU|RADIO CHECK/.test(txt) ? 'READ YOU FIVE, ' : 'SAY AGAIN, ') + tel(cs)); });
       return;
     }
@@ -668,7 +688,7 @@
     const el = $('soloDiag'); if (!el) return;
     const out = window.speechSynthesis ? (voices.length ? `pilot voice ✓ (${voices.length})` : 'pilot voice: default') : 'pilot voice ✗ not supported';
     const mic = SR ? 'voice commands ✓' : 'voice commands ✗ (use Chrome/Edge, or Safari on iPhone)';
-    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212j`;
+    el.textContent = `${out} · ${mic} · ${unlocked ? 'audio ready' : 'tap anywhere once to enable audio'} · v1212k`;
   }
   ['click', 'touchend', 'pointerup', 'keyup'].forEach((ev) => document.addEventListener(ev, unlockSpeech, { capture: true, passive: true }));
   setInterval(diag, 2000);
@@ -762,6 +782,16 @@
     }
     return rt.filter((f) => f && fixPos(f));
   }
+  // estimated time over each fix (ACS clock HHMM), from the present position along the route at present ground speed
+  function etas(a, names) {
+    const o = {};
+    if (typeof fmtClock !== 'function' || typeof view === 'undefined' || !view) return o;
+    const gs = a.gs || a.tas || 0; if (gs < 60) return o;
+    let d = 0, p = a;
+    for (const n of names) { const q = fixPos(n); if (!q) continue; d += dist(p, q); p = q; o[n] = fmtClock(view.t + (d / gs) * 3600); }
+    return o;
+  }
+  const withEta = (names, E) => names.map((f) => (E[f] ? f + ' ' + E[f] : f));
   function routeOf(a) {
     const live = typeof S !== 'undefined' && S && S.ac ? S.ac.find((x) => x.cs === a.cs) : null;
     const src = live && live.route ? live : null;
@@ -791,12 +821,13 @@
     ctx.save();
     ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.fillStyle = 'rgba(120,220,255,.95)';
     ctx.font = '11px ui-monospace, monospace';
+    const E1 = etas(a, R.fixes), E2 = etas(a, R.plan);
     if (pts.length) {
       ctx.setLineDash([7, 5]); ctx.beginPath();
       let s0 = toScr(a); ctx.moveTo(s0.x, s0.y);
       for (const q of pts) { const s = toScr(q.p); ctx.lineTo(s.x, s.y); }
       ctx.stroke(); ctx.setLineDash([]);
-      pts.forEach((q, i) => { const s = toScr(q.p); ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.fillText((i + 1) + ' ' + q.n, s.x + 6, s.y - 6); });
+      pts.forEach((q, i) => { const s = toScr(q.p); ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill(); const up = i % 2 === 0, y0 = up ? s.y - 20 : s.y + 14; ctx.fillText((i + 1) + ' ' + q.n, s.x + 6, y0); if (E1[q.n]) ctx.fillText(E1[q.n], s.x + 6, y0 + 12); });
     }
     if (R.plan.length) {
       // flight-plan route (the aircraft is on a heading): amber, dotted
@@ -808,7 +839,7 @@
       ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(sf.x, sf.y);
       for (const q of fp.slice(1)) { const s = toScr(q.p); ctx.lineTo(s.x, s.y); }
       ctx.stroke(); ctx.setLineDash([]);
-      fp.forEach((q) => { const s = toScr(q.p); ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillText('FPL ' + q.n, s.x + 6, s.y + 12); });
+      fp.forEach((q, i) => { const s = toScr(q.p); ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); const up = i % 2 === 1, y0 = up ? s.y - 20 : s.y + 14; ctx.fillText('FPL ' + q.n, s.x + 6, y0); if (E2[q.n]) ctx.fillText(E2[q.n], s.x + 6, y0 + 12); });
       ctx.strokeStyle = 'rgba(120,220,255,.9)'; ctx.fillStyle = 'rgba(120,220,255,.95)';
     }
     if (!pts.length) {
@@ -831,8 +862,9 @@
         const c = document.getElementById('selCard'); const a = sel && view.ac.find((x) => x.cs === sel);
         if (c && a) {
           const R = routeOf(a);
-          const txt = (R.fixes.length ? R.fixes.join(' › ') : (R.ils ? 'ILS RWY ' + R.ils : 'Radar heading ' + String(Math.round(a.tHdg != null ? a.tHdg : a.hdg) % 360 || 360).padStart(3, '0'))) +
-            (R.plan.length ? ' · flight plan: ' + R.plan.join(' › ') : '') +
+          const E1 = etas(a, R.fixes), E2 = etas(a, R.plan);
+          const txt = (R.fixes.length ? withEta(R.fixes, E1).join(' › ') : (R.ils ? 'ILS RWY ' + R.ils : 'Radar heading ' + String(Math.round(a.tHdg != null ? a.tHdg : a.hdg) % 360 || 360).padStart(3, '0'))) +
+            (R.plan.length ? ' · flight plan: ' + withEta(R.plan, E2).join(' › ') : '') +
             (R.ils && R.fixes.length ? ' › ILS ' + R.ils : '') + (R.dest ? ' · dest ' + R.dest : '') + (R.exit ? ' · exit ' + R.exit : '');
           const d = document.createElement('div'); d.className = 'note'; d.id = 'routeLine'; d.style.cssText = 'color:#78dcff;margin:2px 0 6px';
           d.textContent = 'Route: ' + txt;
