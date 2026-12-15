@@ -384,7 +384,7 @@ async function readPdf(f) {
 }
 const digits = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const isId = (s) => /^[A-Z]{0,3}\d{4,15}$/i.test(digits(s).replace(/\s/g, ''));
-const isCode = (s) => /^(APS|ACS|TWR|OJTI|OJTIR)-[A-Z0-9]{4}$/i.test(String(s).trim());
+const isCode = (s) => /^(APS|ACS|ACP|TWR|OJTI|OJTIR)-[A-Z0-9]{4}$/i.test(String(s).trim());
 const isName = (s) => /[A-Za-z؀-ۿ]{2,}/.test(s) && String(s).trim().length >= 5 && !isCode(s);
 function toRecords(rows) {
   // 1) header row?
@@ -505,7 +505,7 @@ function perfSummary(log) {
   const avg = sc.length ? Math.round(sc.reduce((a, l) => a + l.r_score, 0) / sc.length) : null;
   return `<div class="grid" style="margin:8px 0">
     <div class="course"><span class="type">تمارين منجزة</span><b style="font-size:22px">${done.length}</b></div>
-    ${avg !== null ? `<div class="course"><span class="type">متوسط النتيجة الآلية (ACS)</span><b style="font-size:22px">${avg}/100</b><span class="small muted">PASS ${sc.filter((l) => l.r_pass).length} من ${sc.length}</span></div>` : ''}
+    ${avg !== null ? `<div class="course"><span class="type">متوسط النتيجة الآلية (ACS / ACP)</span><b style="font-size:22px">${avg}/100</b><span class="small muted">PASS ${sc.filter((l) => l.r_pass).length} من ${sc.length}</span></div>` : ''}
     <div class="course"><span class="type">تقييمات المدرب</span><b style="font-size:22px">${as.length}</b><span class="small muted">Satisfactory ${as.filter((l) => l.a_overall === 'S').length} · Not yet ${as.filter((l) => l.a_overall === 'NS').length}</span></div>
   </div>${Object.keys(tally).length ? `<div class="scroll"><table class="tbl"><tr><th>الكفاءة</th><th>S</th><th>NS</th></tr>${Object.keys(COMPS).filter((k) => tally[k]).map((k) => `<tr><td>${k} · ${COMPS[k]}</td><td>${tally[k].S}</td><td>${tally[k].NS ? `<b style="color:var(--bad)">${tally[k].NS}</b>` : 0}</td></tr>`).join('')}</table></div>` : ''}`;
 }
