@@ -120,7 +120,15 @@
   const NOVELTY = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Fred|Junior|Kathy|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   function loadVoices() { try { const all = speechSynthesis.getVoices().filter((v) => /^en[-_](US|GB|AU|IE|IN|ZA|NZ)/i.test(v.lang) && !NOVELTY.test(v.name)); const good = all.filter((v) => /enhanced|premium|natural|neural|siri|google|microsoft/i.test(v.name + ' ' + (v.voiceURI || ''))); voices = (good.length ? good : all).slice(0, 8); } catch (e) {} }
-  if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  let atcVoice = null;
+  function loadAtcVoice() {
+    try {
+      const en = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name));
+      const local = en.filter((v) => v.localService);
+      atcVoice = local.find((v) => /david|mark|guy|ryan|daniel|alex|george|james|male/i.test(v.name)) || local[0] || en.find((v) => /male/i.test(v.name)) || en[0] || null;
+    } catch (e) { atcVoice = null; }
+  }
+  if (window.speechSynthesis) { loadVoices(); loadAtcVoice(); speechSynthesis.onvoiceschanged = () => { loadVoices(); loadAtcVoice(); }; }
   let unlocked = false;
   const unlock = () => { if (unlocked || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); unlocked = true; } catch (e) {} };
   ['click', 'touchend', 'pointerup', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, true));
@@ -147,11 +155,17 @@
     return new Promise((res) => {
       if (muted || !window.speechSynthesis) { setTimeout(res, 600 + text.length * 35 / speed); return; }
       const u = new SpeechSynthesisUtterance(spoken(text));
-      const v = voices.length ? voices[hash(who) % voices.length] : null;
+      const isAtc = /^ATC-/.test(who);
+      if (isAtc && !atcVoice) loadAtcVoice();
+      const v = isAtc ? atcVoice : voices.length ? voices[hash(who) % voices.length] : null;
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-      u.rate = Math.min(2, vspeed * (IOS ? 1.08 : 1)); u.pitch = /^ATC-/.test(who) ? 0.85 : 0.95 + (hash(who) % 3) * 0.05;
-      let fin = false; const done = () => { if (!fin) { fin = true; res(); } };
-      u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+      u.rate = Math.min(2, vspeed * (IOS ? 1.08 : 1)); u.pitch = isAtc ? 1 : 0.95 + (hash(who) % 3) * 0.05;
+      let fin = false, started = false; const done = () => { if (!fin) { fin = true; res(); } };
+      // a voice that fails (or never starts) is retried once with the browser's default voice
+      const retry = () => { if (fin || started || u.__retry) return; const r = new SpeechSynthesisUtterance(u.text); r.__retry = true; r.lang = 'en-US'; r.rate = u.rate; r.onend = done; r.onerror = done; try { speechSynthesis.cancel(); speechSynthesis.speak(r); } catch (e) { done(); } };
+      u.onstart = () => { started = true; }; u.onend = done; u.onerror = (e) => { if (!started && e && e.error !== 'interrupted' && e.error !== 'canceled') retry(); else done(); };
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!started && !fin && speechSynthesis.speaking === false) retry(); }, 1500);
       setTimeout(done, 3000 + text.length * 110 / vspeed);
     });
   }
@@ -1468,7 +1482,7 @@
   $('avoice').onclick = () => { autoVoice = !autoVoice; try { localStorage.setItem('twr-autovoice', autoVoice ? '1' : '0'); } catch (e) {} $('avoice').textContent = autoVoice ? 'Auto ATC voice ON' : 'Auto ATC voice OFF'; };
   $('mute').onclick = () => { muted = !muted; try { localStorage.setItem('twr-mute', muted ? '1' : '0'); } catch (e) {} $('mute').textContent = muted ? 'Voice OFF' : 'Voice ON'; };
   $('vspeed').value = String(vspeed); $('vspeed').onchange = () => { vspeed = +$('vspeed').value; try { localStorage.setItem('voice-speed', vspeed); } catch (e) {} };
-  $('vtest').onclick = () => { unlock(); speak('Falcon Tower, Saudia 1021, holding point C runway 28R, ready for departure', 'TEST'); };
+  $('vtest').onclick = async () => { unlock(); await speak('Falcon Tower, Saudia 1021, holding point C runway 28R, ready for departure', 'TEST'); await speak('Saudia 1021, wind 280 degrees 10 knots, runway 28R cleared for take off', 'ATC-TWR'); };
   $('wx').addEventListener('click', (e) => { const b = e.target.closest('[data-insp]'); if (b && sim) inspect(b.dataset.insp, 'trainee'); });
   $('cmd').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return; const v = $('cmd').value.trim(); if (!v || !sim) return;
