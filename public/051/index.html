@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>051 — الدروس التأسيسية | SACA</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* An ATC institute reader: SACA navy band, white lesson sheet, orange only for what needs action. */
+:root{--navy:#0b2545;--blue:#1d4e89;--sky:#e8f0fa;--or:#ff6a13;--ok:#1f7a4d;--bad:#b42318;--line:#d9e1ec;--mut:#5b6b80;--bg:#f5f7fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#13243a;font:16px/1.65 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.top{background:var(--navy);color:#fff;padding:14px max(4vw,14px)}
+.top .in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}.logo{background:#fff;color:var(--navy);font-weight:700;border-radius:8px;padding:5px 9px;letter-spacing:1px}
+.brand b{font-size:17px}.brand small{display:block;opacity:.75;font-size:12px}
+.top a,.top button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:8px;padding:7px 11px;text-decoration:none;font-size:14px}
+.bar{max-width:1200px;margin:10px auto 0;display:flex;align-items:center;gap:10px;font-size:13px;opacity:.95}
+.bar .track{flex:1;height:8px;background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden}.bar .fill{height:100%;background:var(--or);width:0}
+.wrap{max-width:1200px;margin:0 auto;padding:18px max(4vw,14px);display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}.main{order:-1}.side{position:static!important;max-height:none!important}}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.mod{border-bottom:1px solid var(--line);padding:6px 4px 8px}.mod:last-child{border:0}
+.mod h4{margin:6px 6px 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px;color:var(--navy)}
+.mod h4 span{font-family:Inter;font-weight:500;color:var(--mut);font-size:12px}
+.it{display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;border-radius:8px;padding:7px 8px;font-size:14px;color:#13243a}
+.it:hover{background:var(--sky)}.it.on{background:var(--sky);font-weight:600}
+.it[disabled]{color:#9aa6b6;cursor:not-allowed;background:none}
+.dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff}
+.dot.ok{background:var(--ok);border-color:var(--ok)}.dot.lock{border-style:dashed}
+.it .en{font-family:Inter;direction:ltr;unicode-bidi:isolate}
+.soon{font-size:11px;background:#fff3e0;color:#b26a00;border-radius:9px;padding:1px 7px}
+.main{background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,34px);min-height:60vh}
+.lesson{direction:ltr;text-align:left;font-family:Inter,system-ui,sans-serif;font-size:16.5px;max-width:760px}
+.lesson h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:4px 0 8px;color:var(--navy)}
+.lesson h3{font-size:19px;color:var(--blue);margin:26px 0 8px}
+.lesson .kick{font-size:13px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.obj{background:var(--sky);border-radius:10px;padding:12px 16px;margin:14px 0}.obj b{color:var(--navy)}.obj ul{margin:6px 0 0;padding-left:20px}
+figure{margin:18px 0}.fig{background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto}.fig svg{width:100%;height:auto;min-width:520px;display:block}
+figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;display:block;overflow-x:auto}table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}table.t th{background:var(--sky);color:var(--navy)}
+.keys{border-left:4px solid var(--or);background:#fff8f2;border-radius:8px;padding:12px 16px;margin:24px 0 8px}.keys ul{margin:6px 0 0;padding-left:20px}
+.small{font-size:13px}
+.cta{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;direction:rtl}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:11px 18px;font-weight:600;min-height:44px}.btn.or{background:var(--or)}.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.q{direction:ltr;text-align:left;font-family:Inter;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.q .n{font-size:12px;color:var(--mut)}.q p{margin:2px 0 10px;font-weight:600}
+.q label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin:6px 0;cursor:pointer}
+.q label:hover{background:var(--sky)}.q input{margin-top:5px;accent-color:var(--blue)}
+.q label.right{border-color:var(--ok);background:#e7f6ee}.q label.wrong{border-color:var(--bad);background:#fdecea}
+.why{font-size:14px;color:#244;background:#f3f6fb;border-radius:8px;padding:8px 12px;margin-top:8px}
+.result{border-radius:12px;padding:16px 18px;margin:8px 0 14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.result.pass{background:#e7f6ee;color:var(--ok)}.result.fail{background:#fdecea;color:var(--bad)}.result .big{font:700 34px Inter}
+.msg{background:var(--sky);color:var(--blue);border-radius:9px;padding:10px 14px;margin:8px 0}
+.welcome h2{color:var(--navy);margin:0 0 6px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.card b{display:block;color:var(--navy)}.card .en{font-family:Inter;font-size:13px;color:var(--mut)}
+.meter{height:6px;background:var(--sky);border-radius:6px;margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ok)}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand"><span class="logo">SACA</span><div><b>051 — الدروس التأسيسية</b><small>ATC-UAS Training Center · معهد المراقبة الجوية</small></div></div>
+  <div style="display:flex;gap:8px;align-items:center"><span id="who" class="small" style="opacity:.85"></span><a href="/#/home">البوابة</a><a id="adm" href="/051/admin.html" hidden>تقارير المدرب</a></div>
+</div>
+<div class="bar"><span>التقدم</span><div class="track"><div class="fill" id="fill"></div></div><span id="pct" style="font-family:Inter">0%</span></div>
+</header>
+<div class="wrap">
+  <nav class="side" id="side" aria-label="الوحدات والدروس"></nav>
+  <main class="main" id="main"><p>جارٍ التحميل…</p></main>
+</div>
+<script>
+let D = null, CUR = null;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+async function api(path, b) {
+  const r = await fetch('/api/lms' + path, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : {});
+  if (r.status === 401) { location.href = '/#/login?next=/051/'; throw new Error('login'); }
+  const d = await r.json(); if (!r.ok) throw new Error(d.error || 'خطأ'); return d;
+}
+const passed = (q) => D.progress[q] && D.progress[q].passed;
+// sequence of every quiz in order: lessons, then the module test
+function sequence() { const s = []; for (const m of D.modules) { if (!m.ready) break; for (const l of m.lessons) s.push(l.id); s.push(m.id + 'F'); } return s; }
+function unlocked(q) { if (D.me.staff) return true; const s = sequence(); const i = s.indexOf(q); return i === 0 || (i > 0 && passed(s[i - 1])); }
+
+function side() {
+  $('#side').innerHTML = D.modules.map((m) => {
+    const done = m.lessons.filter((l) => passed(l.id)).length;
+    const items = m.lessons.map((l) => {
+      const ok = passed(l.id), open = m.ready && unlocked(l.id);
+      return `<button class="it ${CUR === l.id ? 'on' : ''}" ${open ? '' : 'disabled'} onclick="lesson('${l.id}')"><span class="dot ${ok ? 'ok' : open ? '' : 'lock'}">${ok ? '✓' : ''}</span><span class="en">${esc(l.id.replace('M', '').replace('L', '.'))} ${esc(l.title)}</span></button>`;
+    }).join('');
+    const fin = m.ready ? `<button class="it ${CUR === m.id + 'F' ? 'on' : ''}" ${unlocked(m.id + 'F') ? '' : 'disabled'} onclick="quiz('${m.id}F')"><span class="dot ${passed(m.id + 'F') ? 'ok' : unlocked(m.id + 'F') ? '' : 'lock'}">${passed(m.id + 'F') ? '✓' : ''}</span><b>اختبار الوحدة ${m.id.slice(1)}</b></button>` : '';
+    return `<div class="mod"><h4>${esc(m.id.slice(1))}. ${esc(m.ar)} <span>${m.ready ? `${done}/${m.lessons.length}` : '<span class="soon">قيد الإعداد</span>'}</span></h4>${items}${fin}</div>`;
+  }).join('');
+  const s = sequence(); const p = s.length ? Math.round(100 * s.filter(passed).length / s.length) : 0;
+  $('#fill').style.width = p + '%'; $('#pct').textContent = p + '%';
+}
+
+function home() {
+  CUR = null; side(); scrollTo(0, 0);
+  const s = sequence(); const next = s.find((q) => !passed(q));
+  $('#main').innerHTML = `<div class="welcome">
+    ${D.me.staff ? '<div class="msg">معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.</div>' : ''}
+    <h2>مرحباً ${esc(D.me.name)}</h2>
+    <p>هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP). اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${D.pass}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.</p>
+    <p class="small" style="color:var(--mut)">الدروس بالإنجليزية بمصطلحات ICAO. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.</p>
+    ${next ? `<button class="btn or" onclick="${/F$/.test(next) ? `quiz('${next}')` : `lesson('${next}')`}">${s.indexOf(next) === 0 ? 'ابدأ الدرس الأول' : 'تابع من حيث توقفت'}</button>` : '<div class="msg">أنهيت كل الوحدات المتاحة. أحسنت.</div>'}
+    <div class="grid">${D.modules.map((m) => { const n = m.lessons.length + 1; const d = m.ready ? m.lessons.filter((l) => passed(l.id)).length + (passed(m.id + 'F') ? 1 : 0) : 0;
+      return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(m.ar)}</b><span class="en">${esc(m.title)}</span>${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : '<div><span class="soon">قيد الإعداد</span></div>'}</div>`; }).join('')}</div></div>`;
+}
+
+function findLesson(id) { for (const m of D.modules) for (const l of m.lessons) if (l.id === id) return { m, l }; }
+window.lesson = (id) => {
+  const { m, l } = findLesson(id); CUR = id; side(); scrollTo(0, 0); history.replaceState(null, '', '#' + id);
+  $('#main').innerHTML = `<article class="lesson"><div class="kick">Module ${m.id.slice(1)} · ${esc(m.title)} · Lesson ${esc(id.split('L')[1])} · about ${l.min} min</div>
+    <h2>${esc(l.title)}</h2>
+    <div class="obj"><b>By the end of this lesson you will be able to:</b><ul>${l.objectives.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>
+    ${l.body}</article>
+    <div class="cta"><button class="btn or" onclick="quiz('${id}')">قرأت الدرس — ابدأ الاختبار (${l.quizN} أسئلة)</button>
+    ${passed(id) ? `<span class="small" style="color:var(--ok)">✓ اجتزت هذا الاختبار (${D.progress[id].best}%)</span>` : ''}</div>`;
+};
+
+let ACTIVE = null;
+window.quiz = (q) => {
+  if (!unlocked(q)) return;
+  CUR = q; side(); scrollTo(0, 0); history.replaceState(null, '', '#' + q);
+  let pool, n, title;
+  if (/F$/.test(q)) { const m = D.modules.find((x) => x.id === q.slice(0, -1)); pool = m.lessons.flatMap((l) => l.bank); n = m.finalN; title = `Module ${m.id.slice(1)} test — ${m.title}`; }
+  else { const { l } = findLesson(q); pool = l.bank; n = l.quizN; title = `Lesson quiz — ${l.title}`; }
+  ACTIVE = { q, items: shuffle(pool).slice(0, n).map((x) => ({ ...x, order: shuffle(x.o.map((t, i) => i)) })) };
+  $('#main').innerHTML = `<div class="lesson"><div class="kick">${/F$/.test(q) ? 'Module test' : 'Quiz'} · pass mark ${D.pass}%</div><h2>${esc(title)}</h2></div>
+    <form id="qf">${ACTIVE.items.map((x, i) => `<div class="q" data-k="${esc(x.key)}"><div class="n">Question ${i + 1} of ${n}</div><p>${esc(x.q)}</p>
+      ${x.order.map((oi) => `<label data-i="${oi}"><input type="radio" name="${esc(x.key)}" value="${oi}" required><span>${esc(x.o[oi])}</span></label>`).join('')}</div>`).join('')}
+    <div class="cta"><button class="btn or" id="sub">تسليم الإجابات</button>${/F$/.test(q) ? '' : `<button type="button" class="btn ghost" onclick="lesson('${q}')">رجوع إلى الدرس</button>`}<span id="qm" class="small"></span></div></form>`;
+  $('#qf').onsubmit = submit;
+};
+async function submit(e) {
+  e.preventDefault(); const answers = {};
+  for (const x of ACTIVE.items) { const c = document.querySelector(`input[name="${CSS.escape(x.key)}"]:checked`); if (!c) { $('#qm').textContent = 'أجب عن كل الأسئلة'; return; } answers[x.key] = +c.value; }
+  $('#sub').disabled = true;
+  let r; try { r = await api('/attempt', { quiz: ACTIVE.q, answers }); } catch (x) { $('#qm').textContent = x.message; $('#sub').disabled = false; return; }
+  D.progress = r.progress; side();
+  for (const v of r.review) {
+    const box = document.querySelector(`.q[data-k="${CSS.escape(v.key)}"]`);
+    box.querySelectorAll('input').forEach((i) => (i.disabled = true));
+    box.querySelector(`label[data-i="${v.a}"]`).classList.add('right');
+    if (!v.ok) box.querySelector(`label[data-i="${v.pick}"]`).classList.add('wrong');
+    box.insertAdjacentHTML('beforeend', `<div class="why">${v.ok ? '✓ ' : '✗ '}${esc(v.why)}</div>`);
+  }
+  const s = sequence(); const next = s[s.indexOf(ACTIVE.q) + 1];
+  const nextBtn = r.passed && next && D.modules.some((m) => m.ready && (m.id + 'F' === next || m.lessons.some((l) => l.id === next)))
+    ? `<button class="btn or" onclick="${/F$/.test(next) ? `quiz('${next}')` : `lesson('${next}')`}">${/F$/.test(next) ? 'إلى اختبار الوحدة' : 'الدرس التالي'}</button>` : '';
+  $('#qf').insertAdjacentHTML('afterbegin', `<div class="result ${r.passed ? 'pass' : 'fail'}"><span class="big">${r.pct}%</span>
+    <div><b>${r.passed ? 'ناجح' : 'لم تصل إلى درجة النجاح'}</b> — ${r.score} من ${r.total}<br><span class="small">${r.passed ? 'راجع الشرح تحت كل سؤال.' : 'راجع الدرس ثم أعد الاختبار؛ ستظهر أسئلة مختلفة.'}</span></div></div>`);
+  $('.cta').innerHTML = `${nextBtn}<button type="button" class="btn ghost" onclick="quiz('${ACTIVE.q}')">إعادة الاختبار</button>${/F$/.test(ACTIVE.q) ? '' : `<button type="button" class="btn ghost" onclick="lesson('${ACTIVE.q}')">رجوع إلى الدرس</button>`}<button type="button" class="btn ghost" onclick="home()">الصفحة الرئيسية</button>`;
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+(async () => {
+  try { D = await api('/course'); } catch (x) { if (x.message !== 'login') $('#main').innerHTML = `<div class="msg">${esc(x.message)}</div>`; return; }
+  $('#who').textContent = `${D.me.name} · ${D.course.title}`; $('#adm').hidden = !D.me.staff;
+  const h = location.hash.slice(1);
+  if (/^M\d+L\d+$/.test(h) && findLesson(h) && unlocked(h) && findLesson(h).m.ready) lesson(h);
+  else if (/^M\d+F$/.test(h) && unlocked(h) && D.modules.some((m) => m.id + 'F' === h && m.ready)) quiz(h);
+  else home();
+})();
+</script>
+</body>
+</html>

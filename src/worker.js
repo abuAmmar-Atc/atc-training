@@ -1,5 +1,6 @@
 // SACA ATC Training Portal — Cloudflare Worker (API + protected course pages)
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
+import { lms, lmsSummary } from './b051.js';
 
 const TYPES = {
   APS:   { path: 'aps',            label: 'APS — مراقبة الاقتراب رادار' },
@@ -8,6 +9,7 @@ const TYPES = {
   TWR:   { path: 'twr',            label: 'TWR — مراقبة المطار (البرج)' },
   OJTI:  { path: 'ojti',           label: 'OJTI — مدرب التدريب على رأس العمل' },
   OJTIR: { path: 'ojti-refresher', label: 'OJTI Refresher — الدورة التنشيطية' },
+  BASIC: { path: '051',            label: '051 — الدروس التأسيسية (معهد المراقبة الجوية)' },
 };
 const SESSION_HOURS = 12;
 const PW_ITER = 60000;       // permanent passwords
@@ -290,6 +292,12 @@ async function api(req, env, url) {
 
   // ----- OJTI Refresher exercises (answers per trainee and course) -----
   if (p.startsWith('/ojtir/')) return ojtir(req, env, url, p.slice(6), u);
+
+  // ----- 051 institute: lessons and in-page tests -----
+  if (p.startsWith('/lms/')) {
+    if (!(await canAccess(env, u, 'BASIC'))) return err('لست مسجلاً في دورة 051 مفتوحة.', 403);
+    return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope });
+  }
 
   // ----- staff (chief instructor + instructors) -----
   if (!p.startsWith('/admin/')) return err('غير موجود', 404);
@@ -593,8 +601,9 @@ async function admin(req, env, url, a, u) {
         FROM ojtir_answers a LEFT JOIN courses c ON c.id=a.course_id WHERE a.user_id=? GROUP BY a.course_id, a.ex ORDER BY a.course_id, a.ex`).bind(uid),
       DB.prepare('SELECT data FROM voice_profiles WHERE user_id=?').bind(uid),
     ]);
+    const lmsRes = await lmsSummary(env, uid);
     let voice = null; try { const d = vp.results[0] ? JSON.parse(vp.results[0].data) : null; if (d && d.stats) voice = { n: d.stats.n, ok: d.stats.ok, learned: Object.keys(d.alias || {}).length }; } catch {}
-    return json({ trainee: t, enrollments: enr.results, events: ev.results, log: log.results.map(logRow), ojtir: oj.results, voice });
+    return json({ trainee: t, enrollments: enr.results, events: ev.results, log: log.results.map(logRow), ojtir: oj.results, lms: lmsRes, voice });
   }
   if (m === 'GET' && a === '/log') {
     const { results } = await DB.prepare(`${LOG_SELECT}

@@ -11,3 +11,8 @@ CREATE TABLE IF NOT EXISTS course_instructors ( course_id INTEGER NOT NULL, user
 CREATE TABLE IF NOT EXISTS instructor_perms ( user_id INTEGER PRIMARY KEY, can_transfer INTEGER NOT NULL DEFAULT 0, can_roster INTEGER NOT NULL DEFAULT 1, can_courses INTEGER NOT NULL DEFAULT 0 );
 CREATE TABLE IF NOT EXISTS enrollment_events ( id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, course_id INTEGER, action TEXT NOT NULL, from_course INTEGER, by_user INTEGER, note TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) );
 CREATE INDEX IF NOT EXISTS idx_events_user ON enrollment_events(user_id);
+CREATE TABLE IF NOT EXISTS lms_attempts ( id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, course_id INTEGER NOT NULL, module TEXT NOT NULL, quiz TEXT NOT NULL, score INTEGER NOT NULL, total INTEGER NOT NULL, passed INTEGER NOT NULL DEFAULT 0, answers TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) );
+CREATE INDEX IF NOT EXISTS idx_lms_user ON lms_attempts(user_id, course_id, quiz);
+CREATE INDEX IF NOT EXISTS idx_lms_course ON lms_attempts(course_id);
+CREATE TABLE IF NOT EXISTS log_results ( log_id INTEGER PRIMARY KEY, score INTEGER, pass INTEGER, errors INTEGER, metrics TEXT, detail TEXT, sim_time TEXT );
+CREATE TABLE IF NOT EXISTS assessments ( log_id INTEGER PRIMARY KEY, by_user INTEGER, overall TEXT, comps TEXT, strengths TEXT, improve TEXT, plan TEXT, at TEXT );
