@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* An ATC institute reader: SACA navy band, white lesson sheet, orange only for what needs action. */
+/* A lesson reader: SACA navy band, white lesson sheet, orange only for what needs action. */
 :root{--navy:#0b2545;--blue:#1d4e89;--sky:#e8f0fa;--or:#ff6a13;--ok:#1f7a4d;--bad:#b42318;--line:#d9e1ec;--mut:#5b6b80;--bg:#f5f7fb}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:#13243a;font:16px/1.65 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
@@ -88,7 +88,7 @@ html[dir=ltr] .side .it{text-align:left}html[dir=ltr] .keys{border-left:4px soli
 <script>
 // ---------- language: one button switches the whole page (interface, lessons and questions) ----------
 const I18N = {
-  ar: { title: '051 — الدروس التأسيسية', sub: 'ATC-UAS Training Center · معهد المراقبة الجوية', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
+  ar: { title: '051 — الدروس التأسيسية', sub: 'ATC-UAS Training Center', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
     soon: 'قيد الإعداد', modTest: (n) => `اختبار الوحدة ${n}`, staff: 'معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.',
     hello: (n) => `مرحباً ${n}`, intro: (p) => `هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP). اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${p}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.`,
     note: 'غيّر لغة الدروس في أي وقت من الزر أعلى الصفحة. الاختبارات باللغة الإنجليزية، والمصطلحات الدولية (ICAO) تبقى بالإنجليزية. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.',
@@ -99,7 +99,7 @@ const I18N = {
     qNum: (i, n) => `السؤال ${i} من ${n}`, submit: 'تسليم الإجابات', back: 'رجوع إلى الدرس', answerAll: 'أجب عن كل الأسئلة',
     pass: 'ناجح', fail: 'لم تصل إلى درجة النجاح', of: (s, t) => `${s} من ${t}`, passHint: 'راجع الشرح تحت كل سؤال.', failHint: 'راجع الدرس ثم أعد الاختبار؛ ستظهر أسئلة مختلفة.',
     next: 'الدرس التالي', toTest: 'إلى اختبار الوحدة', retry: 'إعادة الاختبار', home: 'الصفحة الرئيسية' },
-  en: { title: '051 — Foundation Lessons', sub: 'ATC-UAS Training Center · ATC Institute', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
+  en: { title: '051 — Foundation Lessons', sub: 'ATC-UAS Training Center', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
     soon: 'Coming soon', modTest: (n) => `Module ${n} test`, staff: 'Instructor preview: every lesson is open and your results do not count for any course.',
     hello: (n) => `Welcome, ${n}`, intro: (p) => `These are the 051 foundation lessons before moving on to a specialisation (TWR · APS · ACS · ACP). Read each lesson, then answer its short quiz. The pass mark is <b>${p}%</b>, and the next lesson opens only after you pass. Each module ends with a module test.`,
     note: 'Switch the lesson language at any time with the button at the top. Tests are in English. You can retake any quiz; every attempt is recorded for your instructor.',

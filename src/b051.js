@@ -1,4 +1,4 @@
-// 051 Institute (basic training lessons + in-page tests) — API under /api/lms/
+// 051 foundation (basic training lessons + in-page tests) — API under /api/lms/
 // Lessons and questions come from b051-content.js; answers never leave the server before an attempt is graded.
 import { MODULES, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
 import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
