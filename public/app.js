@@ -11,7 +11,7 @@ const LMS_OF = { BASIC: '051', TWR: '052', APP: '053', APS: '054', ACS: '054', A
 const PROGS = [
   { n: '051', name: 'Foundation', ar: 'الدروس التأسيسية', type: 'BASIC', theory: '/051/', practical: null },
   { n: '052', name: 'Aerodrome TWR', ar: 'مراقبة المطار', type: 'TWR', theory: '/052/', practical: '/twr/' },
-  { n: '053', name: 'APP', ar: 'مراقبة الاقتراب الإجرائية', type: 'APP', theory: '/053/', practical: '' },
+  { n: '053', name: 'APP', ar: 'مراقبة الاقتراب الإجرائية', type: 'APP', theory: '/053/', practical: '/app/' },
   { n: '054', name: 'APS', ar: 'مراقبة الاقتراب رادار', type: 'APS', theory: '/054/', practical: '/aps/' },
   { n: '054', name: 'ACS', ar: 'مراقبة المنطقة رادار', type: 'ACS', theory: '/054/', practical: '/acs/' },
   { n: '055', name: 'ACP', ar: 'مراقبة المنطقة الإجرائية', type: 'ACP', theory: '/055/', practical: '/acp/' },
