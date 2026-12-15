@@ -111,9 +111,9 @@ const I18N = {
     pass: 'Passed', fail: 'Below the pass mark', of: (s, t) => `${s} of ${t}`, passHint: 'Read the explanation under each question.', failHint: 'Review the lesson and retake the quiz; you will get different questions.',
     next: 'Next lesson', toTest: 'Go to the module test', retry: 'Retake the quiz', home: 'Home' },
 };
-const PROG = (/^\/(05\d)\//.exec(location.pathname) || [0, '051'])[1];
-const PT = { ar: { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار — نظري', '053': 'مراقبة الاقتراب الإجرائية — نظري', '054': 'المراقبة بالرادار APS / ACS — نظري', '055': 'مراقبة المنطقة الإجرائية — نظري' }[PROG],
-  en: { '051': 'Foundation lessons', '052': 'Aerodrome Control (theory)', '053': 'Approach Control Procedural (theory)', '054': 'Surveillance Control APS / ACS (theory)', '055': 'Area Control Procedural (theory)' }[PROG] };
+const PROG = (/^\/(\d{3})\//.exec(location.pathname) || [0, '051'])[1];
+const PT = { ar: { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار — نظري', '053': 'مراقبة الاقتراب الإجرائية — نظري', '054': 'المراقبة بالرادار APS / ACS — نظري', '055': 'مراقبة المنطقة الإجرائية — نظري', '325': 'مدرب التدريب على رأس العمل OJTI — نظري' }[PROG],
+  en: { '051': 'Foundation lessons', '052': 'Aerodrome Control (theory)', '053': 'Approach Control Procedural (theory)', '054': 'Surveillance Control APS / ACS (theory)', '055': 'Area Control Procedural (theory)', '325': 'OJTI — On-the-Job Training Instructor (theory)' }[PROG] };
 let LANG = (() => { try { return localStorage.getItem('b051-lang') || 'ar'; } catch { return 'ar'; } })();
 const L = () => I18N[LANG];
 const AR = () => LANG === 'ar';

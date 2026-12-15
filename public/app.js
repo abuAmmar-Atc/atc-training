@@ -6,7 +6,7 @@ const isStaff = () => ME && (ME.role === 'instructor' || ME.role === 'chief');
 const isChief = () => ME && ME.role === 'chief';
 
 // theory lesson programme of each course type (pages /051/ … /055/)
-const LMS_OF = { BASIC: '051', TWR: '052', APP: '053', APS: '054', ACS: '054', ACP: '055' };
+const LMS_OF = { BASIC: '051', TWR: '052', APP: '053', APS: '054', ACS: '054', ACP: '055', OJTI: '325', OJTIR: '325' };
 // the portal's programmes in display order: each has a theory page and/or a practical (simulator) page
 const PROGS = [
   { n: '051', name: 'Foundation', ar: 'الدروس التأسيسية', type: 'BASIC', theory: '/051/', practical: null },
@@ -15,8 +15,8 @@ const PROGS = [
   { n: '054', name: 'APS', ar: 'مراقبة الاقتراب رادار', type: 'APS', theory: '/054/', practical: '/aps/' },
   { n: '054', name: 'ACS', ar: 'مراقبة المنطقة رادار', type: 'ACS', theory: '/054/', practical: '/acs/' },
   { n: '055', name: 'ACP', ar: 'مراقبة المنطقة الإجرائية', type: 'ACP', theory: '/055/', practical: '/acp/' },
-  { n: '', name: 'OJTI', ar: 'مدرب التدريب على رأس العمل', type: 'OJTI', theory: null, practical: '/ojti/' },
-  { n: '', name: 'OJTI Refresher', ar: 'الدورة التنشيطية', type: 'OJTIR', theory: null, practical: '/ojti-refresher/' },
+  { n: '325', name: 'OJTI', ar: 'مدرب التدريب على رأس العمل', type: 'OJTI', theory: '/325/', practical: '/ojti/' },
+  { n: '', name: 'OJTI Refresher', ar: 'الدورة التنشيطية', type: 'OJTIR', theory: '/325/', practical: '/ojti-refresher/' },
 ];
 const progOf = (type) => PROGS.find((p) => p.type === type);
 // a programme card: number and name on top, then the theory and practical buttons

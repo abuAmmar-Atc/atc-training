@@ -5,6 +5,7 @@ import { MODULES as M051, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
 import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
 import { MODULES as M052 } from './b052-content.js';
 import { OUTLINE_053, OUTLINE_054, OUTLINE_055 } from './lms-outlines.js';
+import { MODULES as M325 } from './b325-content.js';
 
 // programme → course types whose trainees may open it (path = /<programme>/)
 export const PROGRAMS = {
@@ -13,6 +14,7 @@ export const PROGRAMS = {
   '053': { title: 'Approach Control Procedural (theory)', ar: 'مراقبة الاقتراب الإجرائية — نظري', types: ['APP'], modules: OUTLINE_053 },
   '054': { title: 'Surveillance Control APS / ACS (theory)', ar: 'المراقبة بالرادار APS / ACS — نظري', types: ['APS', 'ACS'], modules: OUTLINE_054 },
   '055': { title: 'Area Control Procedural (theory)', ar: 'مراقبة المنطقة الإجرائية — نظري', types: ['ACP'], modules: OUTLINE_055 },
+  '325': { title: 'OJTI — On-the-Job Training Instructor (theory)', ar: 'مدرب التدريب على رأس العمل OJTI — نظري', types: ['OJTI', 'OJTIR'], tracks: false, modules: M325 },
 };
 export const THEORY_OF = Object.fromEntries(Object.entries(PROGRAMS).flatMap(([k, v]) => v.types.map((t) => [t, k])));
 
@@ -81,7 +83,7 @@ async function ensureTables(DB) {
 export async function lms(req, env, url, path, u, h) {
   const { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess } = h; const DB = env.DB; const m = req.method; let r;
   let prog = '051', p = path;
-  if ((r = path.match(/^\/(05\d)(\/.*)$/)) && PROGRAMS[r[1]]) { prog = r[1]; p = r[2]; }
+  if ((r = path.match(/^\/(\d{3})(\/.*)$/)) && PROGRAMS[r[1]]) { prog = r[1]; p = r[2]; }
   const P = PROGRAMS[prog]; const staff = isStaff(u);
   let ok = staff; for (const t of P.types) if (!ok && (await canAccess(env, u, t))) ok = true;
   if (!ok) return err(`لست مسجلاً في دورة مفتوحة لهذه الدروس (${prog}).`, 403);
@@ -89,7 +91,7 @@ export async function lms(req, env, url, path, u, h) {
 
   if (p === '/course' && m === 'GET') {
     const c = await lmsCourse(env, u.id, P.types); const cid = c ? c.id : 0;
-    const track = c && P.types.length > 1 ? c.type : '';
+    const track = c && P.tracks !== false && P.types.length > 1 ? c.type : '';
     const ix = indexOf(viewOf(prog, track));
     return json({ me: { name: u.name, emp_id: u.emp_id, staff }, program: { id: prog, title: P.title, ar: P.ar, track },
       course: c ? { id: c.id, title: c.title } : { id: 0, title: 'معاينة المدرب' },
@@ -99,7 +101,7 @@ export async function lms(req, env, url, path, u, h) {
   if (p === '/attempt' && m === 'POST') {
     const b = await body(req); const quiz = String(b.quiz || '');
     const c = await lmsCourse(env, u.id, P.types); const cid = c ? c.id : 0;
-    const ix = indexOf(viewOf(prog, c && P.types.length > 1 ? c.type : ''));
+    const ix = indexOf(viewOf(prog, c && P.tracks !== false && P.types.length > 1 ? c.type : ''));
     const pool = quizPool(ix, quiz); if (!pool) return err('اختبار غير معروف');
     if (!staff) {
       const pre = prerequisite(ix, quiz);
@@ -125,7 +127,7 @@ export async function lms(req, env, url, path, u, h) {
       (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status='approved') trainees
       FROM courses c WHERE c.type IN (${P.types.map(() => '?').join(',')}) AND ${sqlScope(scope, 'c.id')} ORDER BY c.archived, c.id DESC`).bind(...P.types).all();
     const modsFor = (track) => viewOf(prog, track).map((mm) => ({ id: mm.id, title: mm.title, ar: mm.ar, ready: !!mm.ready, lessons: mm.lessons.map((l) => ({ id: l.id, title: l.title })) }));
-    return json({ program: { id: prog, title: P.title, ar: P.ar }, courses: results.map((c) => ({ ...c, modules: modsFor(P.types.length > 1 ? c.type : '') })) });
+    return json({ program: { id: prog, title: P.title, ar: P.ar }, courses: results.map((c) => ({ ...c, modules: modsFor(P.tracks !== false && P.types.length > 1 ? c.type : '') })) });
   }
   if ((r = p.match(/^\/admin\/report\/(\d+)$/)) && m === 'GET') {
     const cid = +r[1]; if (!inScope(scope, cid)) return err('ليست من دوراتك', 403);
