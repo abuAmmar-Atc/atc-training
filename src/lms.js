@@ -1,20 +1,28 @@
 // Theory lessons + in-page tests for every programme (051 foundation, 052 aerodrome, 053 approach procedural,
 // 054 surveillance APS/ACS, 055 area procedural) — API under /api/lms/<programme>/
 // Answers never leave the server before an attempt is graded.
-import { MODULES as M051, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
+import { MODULES as M051_BASE, PASS, QUIZ_N, FINAL_N } from './b051-content.js';
 import { AR_LESSONS, AR_TITLES, AR_Q } from './b051-ar.js';
-import { MODULES as M052 } from './b052-content.js';
-import { OUTLINE_054, OUTLINE_055 } from './lms-outlines.js';
+import { MODULES as M052_BASE } from './b052-content.js';
+import { REST_051 } from './051/rest.js';
+import { REST_052 } from './052/rest.js';
+import { spread } from './lib/kit.js';
+import { MODULES as M055 } from './055/index.js';
+import { MODULES as M054 } from './054/index.js';
 import { MODULES as M053 } from './053/index.js';
 import { MODULES as M325 } from './325/index.js';
+// modules written later replace the outlines with the same id
+const withRest = (base, rest, seed) => { spread(rest, seed); return base.map((m) => rest.find((r) => r.id === m.id) || m); };
+const M051 = withRest(M051_BASE, REST_051, 2);
+const M052 = withRest(M052_BASE, REST_052, 3);
 
 // programme → course types whose trainees may open it (path = /<programme>/)
 export const PROGRAMS = {
   '051': { title: 'Foundation lessons', ar: 'الدروس التأسيسية', types: ['BASIC'], modules: M051 },
   '052': { title: 'Aerodrome Control (theory)', ar: 'مراقبة المطار — نظري', types: ['TWR'], modules: M052 },
   '053': { title: 'Approach Control Procedural (theory)', ar: 'مراقبة الاقتراب الإجرائية — نظري', types: ['APP'], modules: M053 },
-  '054': { title: 'Surveillance Control APS / ACS (theory)', ar: 'المراقبة بالرادار APS / ACS — نظري', types: ['APS', 'ACS'], modules: OUTLINE_054 },
-  '055': { title: 'Area Control Procedural (theory)', ar: 'مراقبة المنطقة الإجرائية — نظري', types: ['ACP'], modules: OUTLINE_055 },
+  '054': { title: 'Surveillance Control APS / ACS (theory)', ar: 'المراقبة بالرادار APS / ACS — نظري', types: ['APS', 'ACS'], modules: M054 },
+  '055': { title: 'Area Control Procedural (theory)', ar: 'مراقبة المنطقة الإجرائية — نظري', types: ['ACP'], modules: M055 },
   '325': { title: 'OJTI — On-the-Job Training Instructor (theory)', ar: 'مدرب التدريب على رأس العمل OJTI — نظري', types: ['OJTI', 'OJTIR'], tracks: false, modules: M325 },
 };
 export const THEORY_OF = Object.fromEntries(Object.entries(PROGRAMS).flatMap(([k, v]) => v.types.map((t) => [t, k])));
