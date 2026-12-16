@@ -206,6 +206,7 @@ function viewRegister() {
   <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
   <label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="consent" value="1" style="width:auto;margin-top:4px" required>
   <span>${tr('أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي.', 'I agree that my name, e-mail and training results are kept for training only. My data is not shared with anyone, my password is stored encrypted, and I can ask for my account to be deleted.')}</span></label>
+  <p class="small muted">ⓘ ${tr('لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.', 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.')}</p>
   <div id="m"></div><button class="btn full">${tr('إنشاء الحساب', 'Create account')}</button></form>
   <p class="center small"><a href="#/login">${tr('لدي حساب', 'I already have an account')}</a> · <a href="#/">${tr('الصفحة الرئيسية', 'Home page')}</a></p></div>`;
   const code = document.getElementById('code'), empw = document.getElementById('empw');
@@ -373,9 +374,12 @@ async function tabSite() {
   ${n.items.map((x) => `<tr><td>${x.kind === 'event' ? '<span class="badge warn">فعالية</span>' : '<span class="badge">خبر</span>'}</td><td class="small" dir="ltr">${esc(x.date)}</td>
   <td>${esc(x.title)}${x.url ? ` <a class="small" href="${esc(x.url)}" target="_blank" rel="noopener">↗</a>` : ''}${x.place ? `<div class="small muted">${esc(x.place)}</div>` : ''}</td>
   <td><button class="btn small bad" onclick="delNews(${x.id})">حذف</button></td></tr>`).join('') || '<tr><td colspan=4 class="muted">لا يوجد شيء منشور.</td></tr>'}</table></div></div>
-  <div class="card"><h2>رسائل «راسلنا» ${unread ? `<span class="badge warn">${unread} جديدة</span>` : ''}</h2><p class="small muted">تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. للرد اضغط على بريد المرسل.</p>
+  <div class="card"><h2>رسائل «راسلنا» ${unread ? `<span class="badge warn">${unread} جديدة</span>` : ''}</h2><p class="small muted">تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. اكتب ردك تحت الرسالة، فيصل إلى المرسل من عنوان المنصة <b dir="ltr">${esc((msgs.from || {}).address || '')}</b>، ويعود جوابه إلى البريد نفسه.</p>
   ${msgs.items.map((x) => `<div class="course" style="margin-bottom:8px;${x.seen ? 'opacity:.7' : ''}"><div class="small muted">${esc(x.at.slice(0, 16))} · ${esc(x.name)} · <a dir="ltr" href="mailto:${esc(x.email)}?subject=${encodeURIComponent('رد: ' + (x.subject || 'رسالتك'))}">${esc(x.email)}</a></div>
-  ${x.subject ? `<b>${esc(x.subject)}</b>` : ''}<div style="white-space:pre-wrap">${esc(x.message)}</div>${x.seen ? '' : `<button class="btn small ghost" style="align-self:flex-start" onclick="seenMsg(${x.id})">تمت القراءة</button>`}</div>`).join('') || '<p class="muted">لا توجد رسائل.</p>'}</div>
+  ${x.subject ? `<b>${esc(x.subject)}</b>` : ''}<div style="white-space:pre-wrap">${esc(x.message)}</div>
+  ${x.replies.map((r) => `<div class="small" style="border-inline-start:3px solid var(--ok);padding:4px 10px;background:#f3faf6;border-radius:6px"><b>ردّ المنصة</b> · ${esc(r.at.slice(0, 16))}${r.by_name ? ' · ' + esc(r.by_name) : ''}<div style="white-space:pre-wrap">${esc(r.body)}</div></div>`).join('')}
+  <textarea id="rp-${x.id}" rows="3" placeholder="اكتب ردك هنا" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit"></textarea>
+  <div class="actions"><button class="btn small" onclick="replyMsg(${x.id})">إرسال الرد</button>${x.seen ? '' : `<button class="btn small ghost" onclick="seenMsg(${x.id})">تمت القراءة</button>`}<span class="small" id="rpm-${x.id}"></span></div></div>`).join('') || '<p class="muted">لا توجد رسائل.</p>'}</div>
   <div class="card"><h2>التقييمات</h2><p>${r.summary.n ? `المتوسط <b>${r.summary.avg}</b> من 5 · ${r.summary.n} تقييم` : 'لا توجد تقييمات بعد.'}</p>
   <div class="scroll"><table class="tbl"><tr><th>التاريخ</th><th>النجوم</th><th>الملاحظة</th><th>الحساب</th></tr>${r.items.map((x) => `<tr><td class="small">${esc(x.at.slice(0, 16))}</td><td style="color:#d89a18">${'★'.repeat(x.stars)}</td><td>${esc(x.comment || '—')}</td><td class="small">${esc(x.name || 'زائر')}</td></tr>`).join('')}</table></div></div>`;
   document.getElementById('nf').onsubmit = async (e) => { e.preventDefault(); try { await api('/admin/site/news', { body: form(e.target) }); tabSite(); } catch (x) { msg(document.getElementById('nm'), x.message); } };
@@ -391,6 +395,11 @@ window.useStat = async (id, i) => { const x = BOT.items.find((y) => y.id === id)
 window.saveStat = async (e) => { e.preventDefault(); try { await api('/admin/site/stats', { body: { ...form(e.target), slot: e.target.dataset.slot } }); tabSite(); } catch (x) { alert(x.message); } };
 window.resetStat = async (slot) => { if (!confirm('إرجاع البطاقة إلى رقمها الأصلي؟')) return; await api('/admin/site/stats/reset', { body: { slot } }); tabSite(); };
 window.delNews = async (id) => { if (!confirm('حذف من الصفحة العامة؟')) return; await api('/admin/site/news/' + id, { method: 'DELETE' }); tabSite(); };
+window.replyMsg = async (id) => {
+  const t = document.getElementById('rp-' + id).value.trim(); const m = document.getElementById('rpm-' + id);
+  if (!t) return; if (!confirm('إرسال الرد إلى المرسل من بريد المنصة؟')) return;
+  m.textContent = '…'; try { await api(`/admin/site/messages/${id}/reply`, { body: { text: t } }); tabSite(); } catch (x) { m.textContent = errText(x.message); }
+};
 window.seenMsg = async (id) => { await api('/admin/site/messages/' + id + '/seen', { body: {} }); tabSite(); };
 function viewHomePages() {
   pane().innerHTML = `<div class="grid">${PROGS.map((p) => progCard(p, '', (p.type === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : '')
