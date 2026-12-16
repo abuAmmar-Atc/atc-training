@@ -30,6 +30,16 @@ export const THEORY_OF = Object.fromEntries(Object.entries(PROGRAMS).flatMap(([k
 // Arabic text: 051 keeps it in b051-ar.js; the other programmes keep it inside each lesson (l.ar)
 const arOf = (prog, l) => l.ar || (prog === '051' && AR_LESSONS[l.id]) || { title: (prog === '051' && AR_TITLES[l.id]) || l.arTitle || l.title, objectives: [], body: '' };
 
+// one lesson for the public home page samples (no quiz)
+export function sampleLesson(prog, id) {
+  const P = PROGRAMS[prog]; if (!P) return null;
+  for (const m of P.modules) for (const l of m.lessons) if (l.id === id) {
+    const ar = arOf(prog, l);
+    return { id: l.id, module: m.id, moduleTitle: m.title, moduleAr: m.ar, title: l.title, min: l.min || 0, objectives: l.objectives || [], body: l.body || '',
+      ar: { title: ar.title, objectives: ar.objectives || [], body: ar.body || '' } };
+  }
+  return null;
+}
 // the modules a viewer sees: 054 has common modules plus APS-only and ACS-only modules
 function viewOf(prog, track) {
   return PROGRAMS[prog].modules.filter((m) => !m.track || !track || m.track === track);

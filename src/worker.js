@@ -2,6 +2,7 @@
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
 import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
+import { site, siteAdmin } from './site.js';
 
 // order = order shown in the portal (051 first, then each specialty with its theory and practical pages)
 const TYPES = {
@@ -267,6 +268,9 @@ async function api(req, env, url) {
   const m = req.method;
   const DB = env.DB;
   await ensureAccounts(DB);
+
+  // ----- public home page (no sign-in) -----
+  if (p.startsWith('/public/')) return site(req, env, url, p.slice(7), { json, err, body, currentUser });
 
   // ----- public -----
   if (m === 'GET' && p === '/status') {
@@ -555,6 +559,7 @@ async function traineeInScope(env, scope, uid) {
 
 async function admin(req, env, url, a, u) {
   const DB = env.DB; const m = req.method;
+  if (a.startsWith('/site/')) return siteAdmin(req, env, url, a.slice(5), u, { json, err, body, isChief });
   const scope = await scopeOf(env, u); const perms = await permsOf(env, u);
   const body_ = () => body(req);
   let mm;
