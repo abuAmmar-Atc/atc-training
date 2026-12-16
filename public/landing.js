@@ -99,7 +99,8 @@
   ];
 
   // share links: the platform's address with a short text, in the page language
-  const shareUrl = () => location.origin + '/';
+  const SITE = 'https://atc-training.science';   // the platform's own address, whatever address the page was opened on
+  const shareUrl = () => SITE + '/';
   const shareLinks = (t) => { const u = encodeURIComponent(shareUrl()), x = encodeURIComponent(t.shareText), xu = encodeURIComponent(t.shareText + ' ' + shareUrl());
     return [['wa', 'WhatsApp', `https://wa.me/?text=${xu}`], ['x', 'X', `https://x.com/intent/post?text=${x}&url=${u}`], ['in', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
       ['tg', 'Telegram', `https://t.me/share/url?url=${u}&text=${x}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`], ['em', t.mail, `mailto:?subject=${encodeURIComponent(t.brand)}&body=${xu}`]]; };
