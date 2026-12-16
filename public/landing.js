@@ -132,8 +132,7 @@
 <section id="lp-news" class="lp-sec white"><div class="lp-in"><div class="lp-kick">${t.newsK}</div><h2>${t.newsT}</h2>
 <div class="lp-grid2"><div><h3 class="lp-h3">${t.newsH}</h3>${news}</div><div><h3 class="lp-h3">${t.evH}</h3>${events}</div></div></div></section>
 
-<section id="lp-learn" class="lp-sec"><div class="lp-in"><div class="lp-split"><div><div class="lp-kick">${t.learnK}</div><h2>${t.learnT}</h2></div><p class="lp-sub">${t.learnS}</p></div><div class="lp-grid3">${cat}</div>
-<p class="lp-notice">ⓘ ${t.notice}</p></div></section>
+<section id="lp-learn" class="lp-sec"><div class="lp-in"><div class="lp-split"><div><div class="lp-kick">${t.learnK}</div><h2>${t.learnT}</h2><p class="lp-notice">ⓘ ${t.notice}</p></div><p class="lp-sub">${t.learnS}</p></div><div class="lp-grid3">${cat}</div></div></section>
 
 <section id="lp-samples" class="lp-sec white"><div class="lp-in"><h2>${t.samT}</h2><p class="lp-sub">${t.samS}</p><div class="lp-grid3">${samples}</div></div></section>
 
