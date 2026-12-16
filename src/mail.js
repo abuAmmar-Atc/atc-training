@@ -25,21 +25,25 @@ function layout(title, lines, button, link, note) {
 <p style="font-size:12px;color:#5b6b7d;line-height:1.7;margin:0">${note}</p></div></div></body></html>`;
 }
 
+// each e-mail carries Arabic first, then English
+const EN = (t) => `<p dir="ltr" style="text-align:left;margin:0 0 12px;line-height:1.7;color:#33465e;font-family:Arial,sans-serif">${t}</p>`;
 export function verifyMail(name, link) {
   return {
-    subject: 'فعّل حسابك في منصة تدريب المراقبة الجوية',
-    html: layout('تأكيد البريد الإلكتروني', [`مرحباً ${esc(name)}،`, 'شكراً لتسجيلك. اضغط الزر لتأكيد بريدك وتفعيل حسابك.'],
-      'تفعيل الحساب', link, 'الرابط صالح 24 ساعة ولمرة واحدة. إذا لم تسجّل أنت في المنصة فتجاهل هذه الرسالة.'),
-    text: `مرحباً ${name}،\nلتأكيد بريدك وتفعيل حسابك افتح الرابط التالي (صالح 24 ساعة):\n${link}\nإذا لم تسجّل أنت فتجاهل هذه الرسالة.`,
+    subject: 'فعّل حسابك | Activate your account — ATC Training',
+    html: layout('تأكيد البريد الإلكتروني · Confirm your e-mail', [`مرحباً ${esc(name)}،`, 'شكراً لتسجيلك. اضغط الزر لتأكيد بريدك وتفعيل حسابك.',
+      EN(`Hello ${esc(name)}, thank you for registering. Press the button to confirm your e-mail and activate your account.`)],
+      'تفعيل الحساب · Activate', link, 'الرابط صالح 24 ساعة ولمرة واحدة. إذا لم تسجّل أنت في المنصة فتجاهل هذه الرسالة.<br><span dir="ltr">The link works once, for 24 hours. If you did not register, ignore this e-mail.</span>'),
+    text: `مرحباً ${name}،\nلتأكيد بريدك وتفعيل حسابك افتح الرابط التالي (صالح 24 ساعة):\n${link}\nإذا لم تسجّل أنت فتجاهل هذه الرسالة.\n\nHello ${name}, open this link to activate your account (valid 24 hours):\n${link}`,
   };
 }
 
 export function resetMail(name, link) {
   return {
-    subject: 'إعادة تعيين كلمة المرور',
-    html: layout('إعادة تعيين كلمة المرور', [`مرحباً ${esc(name)}،`, 'وصلنا طلب لإعادة تعيين كلمة مرور حسابك. اضغط الزر لاختيار كلمة مرور جديدة.'],
-      'اختيار كلمة مرور جديدة', link, 'الرابط صالح ساعة واحدة ولمرة واحدة. إذا لم تطلب ذلك فتجاهل الرسالة، وكلمة مرورك الحالية تبقى كما هي.'),
-    text: `مرحباً ${name}،\nلاختيار كلمة مرور جديدة افتح الرابط التالي (صالح ساعة واحدة):\n${link}\nإذا لم تطلب ذلك فتجاهل الرسالة.`,
+    subject: 'إعادة تعيين كلمة المرور | Reset your password — ATC Training',
+    html: layout('إعادة تعيين كلمة المرور · Password reset', [`مرحباً ${esc(name)}،`, 'وصلنا طلب لإعادة تعيين كلمة مرور حسابك. اضغط الزر لاختيار كلمة مرور جديدة.',
+      EN(`Hello ${esc(name)}, we received a request to reset your password. Press the button to choose a new one.`)],
+      'كلمة مرور جديدة · New password', link, 'الرابط صالح ساعة واحدة ولمرة واحدة. إذا لم تطلب ذلك فتجاهل الرسالة، وكلمة مرورك الحالية تبقى كما هي.<br><span dir="ltr">The link works once, for one hour. If you did not ask for this, ignore it: your password stays the same.</span>'),
+    text: `مرحباً ${name}،\nلاختيار كلمة مرور جديدة افتح الرابط التالي (صالح ساعة واحدة):\n${link}\nإذا لم تطلب ذلك فتجاهل الرسالة.\n\nHello ${name}, open this link to choose a new password (valid one hour):\n${link}`,
   };
 }
 

@@ -2,14 +2,48 @@
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 let ME = null, COURSES = [], TYPES = {}, ACCESS = {}, AUD = 'public';
+// one language for the whole site (Arabic or English), shared with the lesson pages
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+const tr = (ar, en) => (LANG === 'en' ? en : ar);
+function setLang(l) { LANG = l; try { localStorage.setItem('b051-lang', l); } catch {} document.documentElement.lang = l; document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl'; }
+window.onLangChange = () => { setLang((() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })()); };
+// server messages are written in Arabic; the English interface shows their English version
+const ERR_EN = {
+  'يلزم تسجيل الدخول': 'Please sign in', 'البريد أو الرقم أو كلمة المرور غير صحيحة': 'The e-mail, number or password is not correct',
+  'فعّل حسابك أولاً من الرابط المرسل إلى بريدك.': 'Activate your account first from the link sent to your e-mail.',
+  'لم يُعتمد هذا التسجيل. راجع المدرب.': 'This registration was not approved. Contact your instructor.', 'الحساب موقوف. راجع المدرب.': 'This account is suspended. Contact your instructor.',
+  'اكتب الاسم كاملاً': 'Write your full name', 'البريد الإلكتروني غير صحيح': 'The e-mail address is not valid', 'كلمة المرور 8 خانات على الأقل': 'The password needs at least 8 characters',
+  'وافق على سياسة حماية البيانات للمتابعة': 'Accept the data protection policy to continue',
+  'رمز الدورة غير صحيح أو التسجيل فيها مغلق. اتركه فارغاً للتسجيل بحساب عام.': 'The course code is wrong or registration is closed. Leave it empty to register a public account.',
+  'اكتب الرقم الوظيفي / رقم المتدرب للتسجيل في الدورة': 'Enter your staff / trainee number to join the course',
+  'الرقم غير صحيح (أرقام أو حروف إنجليزية، من 3 إلى 20 خانة)': 'The number is not valid (digits or English letters, 3 to 20 characters)',
+  'التسجيل بالبريد غير متاح بعد: خدمة البريد غير مهيأة.': 'E-mail registration is not available yet: the mail service is not set up.',
+  'هذا البريد مسجّل مسبقاً. ادخل به، أو اختر «نسيت كلمة المرور».': 'This e-mail is already registered. Sign in with it, or choose “Forgot your password”.',
+  'هذا الرقم مسجّل مسبقاً. إذا سجّلك المدرب فادخل برقمك وكلمة المرور المؤقتة، ثم أضف بريدك.': 'This number is already registered. If your instructor registered you, sign in with your number and temporary password, then add your e-mail.',
+  'رابط التفعيل غير صالح أو انتهت مدته. ادخل ببريدك واطلب رابطاً جديداً.': 'The activation link is not valid or has expired. Sign in with your e-mail and ask for a new link.',
+  'رابط إعادة التعيين غير صالح أو انتهت مدته. اطلب رابطاً جديداً.': 'The reset link is not valid or has expired. Ask for a new link.',
+  'اكتب بريدك الإلكتروني': 'Enter your e-mail', 'خدمة البريد غير مهيأة بعد. اطلب من المدرب كلمة مرور مؤقتة.': 'The mail service is not set up yet. Ask your instructor for a temporary password.',
+  'خدمة البريد غير مهيأة بعد. راجع المدرب.': 'The mail service is not set up yet. Contact your instructor.', 'تعذّر إرسال البريد الآن. حاول لاحقاً.': 'The e-mail could not be sent now. Please try later.',
+  'كلمة المرور غير صحيحة': 'The password is not correct', 'هذا هو بريدك الحالي': 'This is already your e-mail', 'هذا البريد مستخدم في حساب آخر': 'This e-mail is used by another account',
+  'أُرسل رابط قبل قليل. انتظر دقيقة ثم أعد المحاولة.': 'A link was sent a moment ago. Wait a minute and try again.',
+  'كلمة المرور الحالية غير صحيحة': 'The current password is not correct', 'كلمة المرور الجديدة 8 خانات على الأقل': 'The new password needs at least 8 characters',
+  'اختر كلمة مرور مختلفة عن الحالية': 'Choose a password different from the current one', 'رمز الدورة غير صحيح أو التسجيل فيها مغلق': 'The course code is wrong or registration is closed',
+  'تعذّر الاتصال': 'Could not connect',
+};
+const errText = (m) => (LANG === 'en' ? ERR_EN[m] || (/^محاولات كثيرة/.test(m) ? 'Too many attempts. Try again in 15 minutes or ask your instructor to reset your password.' : m) : m);
 const NEUTRAL = { short: 'ATC', name: 'منصة تدريب المراقبة الجوية', sub: 'ATC Training Portal' };
-function applyBrand(b) { b = b || NEUTRAL; const el = document.querySelector('.top .brand');
-  if (el) el.innerHTML = `<span class="logo">${esc(b.short)}</span><div><b>${esc(b.name)}</b><small>${esc(b.sub)}</small></div>`;
-  document.title = b.short === 'SACA' ? `${b.name} — SACA` : b.name; }
+let BRAND = NEUTRAL;
+function applyBrand(b) { BRAND = b || NEUTRAL; b = BRAND; const el = document.querySelector('.top .brand');
+  const name = LANG === 'en' ? (b.short === 'SACA' ? 'SACA ATC Training Portal' : 'ATC Training Platform') : b.name;
+  if (el) el.innerHTML = `<a href="#/welcome" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none"><span class="logo">${esc(b.short)}</span><div><b>${esc(name)}</b><small>${esc(b.sub)}</small></div></a>`;
+  document.title = name; }
 // live traffic: opens Flightradar24 over Saudi airspace in a new tab (an external site; no flight data is copied here)
 const FR24 = 'https://www.flightradar24.com/24.20,44.50/6';
-const liveCard = () => `<div class="card live"><div><h3>✈ تابع الحركة الجوية اللحظية</h3><p class="small muted" style="margin:0">شاهد الطائرات الآن فوق المملكة على موقع Flightradar24 (موقع خارجي يفتح في نافذة جديدة).</p></div>
-  <a class="btn" href="${FR24}" target="_blank" rel="noopener noreferrer">افتح Flightradar24 ↗</a></div>`;
+const liveCard = () => `<div class="card live"><div><h3>✈ ${tr('تابع الحركة الجوية اللحظية', 'Follow live air traffic')}</h3><p class="small muted" style="margin:0">${tr('شاهد الطائرات الآن فوق المملكة على موقع Flightradar24 (موقع خارجي يفتح في نافذة جديدة).', 'See the aircraft over Saudi Arabia now on Flightradar24 (an external site, in a new tab).')}</p></div>
+  <a class="btn" href="${FR24}" target="_blank" rel="noopener noreferrer">${tr('افتح Flightradar24 ↗', 'Open Flightradar24 ↗')}</a></div>`;
+// phones and tablets: the practical training works best on a computer
+const smallDevice = () => matchMedia('(pointer: coarse)').matches || innerWidth < 1024;
+const deviceNote = () => (smallDevice() ? `<div class="msg info">💻 ${tr('الدروس النظرية تعمل جيداً على الجوال والآيباد. أما التدريب العملي في المحاكيات فننصح به على الكمبيوتر: شاشة أكبر للرادار، ولوحة مفاتيح وفأرة للأوامر، وميكروفون وسماعة للأوامر الصوتية.', 'Theory lessons work well on a phone or iPad. For practical training in the simulators we recommend a computer: a larger radar screen, keyboard and mouse for commands, and a headset for voice commands.')}</div>` : '');
 const isStaff = () => ME && (ME.role === 'instructor' || ME.role === 'chief');
 const isChief = () => ME && ME.role === 'chief';
 
@@ -28,12 +62,14 @@ const PROGS = [
 ];
 const progOf = (type) => PROGS.find((p) => p.type === type);
 // a programme card: number and name on top, then the theory and practical buttons
-const LOCK = (t) => `<span class="btn ghost" aria-disabled="true" title="غير متاح لحسابك" style="opacity:.5;cursor:not-allowed">🔒 ${t}</span>`;
+const LOCK = (t) => `<span class="btn ghost" aria-disabled="true" title="${tr('غير متاح لحسابك', 'Not open to your account')}" style="opacity:.5;cursor:not-allowed">🔒 ${t}</span>`;
+const PROG_EN = { BASIC: 'Foundation lessons', TWR: 'Aerodrome control', APP: 'Approach control procedural', APS: 'Approach surveillance (radar)', ACS: 'Area surveillance (radar)', ACP: 'Area control procedural', OJTI: 'On-the-job training instructor', OJTIR: 'Refresher course' };
 function progCard(p, sub, extra = '', acc = null) {
-  const th = p.theory ? (acc && !acc.theory ? LOCK('النظري') : `<a class="btn" href="${p.theory}">النظري</a>`) : '';
-  const pr = p.practical ? (acc && !acc.practical ? LOCK(p.theory ? 'العملي' : 'فتح الصفحة') : `<a class="btn ${p.theory ? 'ghost' : ''}" href="${p.practical}">${p.theory ? 'العملي' : 'فتح الصفحة'}</a>`)
-    : p.practical === '' ? '<span class="btn ghost" aria-disabled="true" style="opacity:.55;cursor:default">العملي — قيد الإعداد</span>' : '';
-  return `<div class="course"><span class="type" dir="ltr" style="font-weight:700;font-size:15px;color:var(--navy,#0b2545)">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><span class="small muted">${esc(p.ar)}</span>${sub ? `<b>${esc(sub)}</b>` : ''}${th}${pr}${extra}</div>`;
+  const TH = tr('النظري', 'Theory'), PR = p.theory ? tr('العملي', 'Practical') : tr('فتح الصفحة', 'Open the page');
+  const th = p.theory ? (acc && !acc.theory ? LOCK(TH) : `<a class="btn" href="${p.theory}">${TH}</a>`) : '';
+  const pr = p.practical ? (acc && !acc.practical ? LOCK(PR) : `<a class="btn ${p.theory ? 'ghost' : ''}" href="${p.practical}">${PR}${smallDevice() ? ' 💻' : ''}</a>`)
+    : p.practical === '' ? `<span class="btn ghost" aria-disabled="true" style="opacity:.55;cursor:default">${tr('العملي — قيد الإعداد', 'Practical — in preparation')}</span>` : '';
+  return `<div class="course"><span class="type" dir="ltr" style="font-weight:700;font-size:15px;color:var(--navy,#0b2545)">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><span class="small muted">${esc(LANG === 'en' ? PROG_EN[p.type] || p.ar : p.ar)}</span>${sub ? `<b>${esc(sub)}</b>` : ''}${th}${pr}${extra}</div>`;
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function api(path, opts = {}) {
@@ -47,8 +83,8 @@ async function api(path, opts = {}) {
   if (!r.ok) { const e = new Error(data.error || 'تعذّر الاتصال'); e.status = r.status; e.data = data; throw e; }
   return data;
 }
-function msg(el, text, kind = 'err') { el.innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ''; }
-function openModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('modal').classList.remove('hidden'); }
+function msg(el, text, kind = 'err') { el.innerHTML = text ? `<div class="msg ${kind}">${esc(errText(text))}</div>` : ''; }
+function openModal(html) { document.getElementById('modal-body').innerHTML = html; const c = document.querySelector('#modal .modal-box > .btn'); if (c) c.textContent = tr('إغلاق', 'Close'); document.getElementById('modal').classList.remove('hidden'); }
 function closeModal() { document.getElementById('modal').classList.add('hidden'); }
 window.closeModal = closeModal;
 function form(el) { return Object.fromEntries(new FormData(el).entries()); }
@@ -62,11 +98,15 @@ async function loadMe() {
   catch { ME = null; COURSES = []; ACCESS = {}; AUD = 'public'; applyBrand(); }
 }
 function renderNav() {
-  if (!ME) { $nav.innerHTML = ''; return; }
-  $nav.innerHTML = `<span class="who">${esc(ME.name)} · <span dir="ltr">${esc(ME.email || ME.emp_id)}</span></span>
-    <a href="#/welcome">الصفحة الرئيسية</a>${isStaff() ? `<a href="#/admin">${isChief() ? 'لوحة رئيس المدربين' : 'لوحة المدرب'}</a>` : ''}
-    <a href="#/home">صفحاتي</a><a href="#/account">حسابي</a><button id="logout">خروج</button>`;
-  document.getElementById('logout').onclick = async () => { await api('/logout', { body: {} }); ME = null; go('/login'); };
+  const langBtn = `<button id="langbtn" lang="${LANG === 'en' ? 'ar' : 'en'}">🌐 ${LANG === 'en' ? 'عربي' : 'English'}</button>`;
+  if (!ME) { $nav.innerHTML = `<a href="#/">${tr('الصفحة الرئيسية', 'Home page')}</a>${langBtn}`; }
+  else {
+    $nav.innerHTML = `<span class="who">${esc(ME.name)} · <span dir="ltr">${esc(ME.email || ME.emp_id)}</span></span>
+    <a href="#/welcome">${tr('الصفحة الرئيسية', 'Home page')}</a>${isStaff() ? `<a href="#/admin">${isChief() ? tr('لوحة رئيس المدربين', 'Chief instructor panel') : tr('لوحة المدرب', 'Instructor panel')}</a>` : ''}
+    <a href="#/home">${tr('صفحاتي', 'My pages')}</a><a href="#/account">${tr('حسابي', 'My account')}</a>${langBtn}<button id="logout">${tr('خروج', 'Sign out')}</button>`;
+    document.getElementById('logout').onclick = async () => { await api('/logout', { body: {} }); ME = null; go('/login'); };
+  }
+  document.getElementById('langbtn').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); applyBrand(BRAND); route(); };
 }
 
 // the public home page replaces the portal header and main area while it is shown
@@ -78,7 +118,7 @@ async function showLanding() {
 }
 async function route() {
   const { path, q } = hashParts();
-  hideLanding();
+  setLang(LANG); hideLanding();
   if (!TYPES.APS) { const s = await api('/status'); TYPES = s.types; if (s.needsSetup) return viewSetup(); }
   // links from the e-mails work whether or not someone is signed in
   if (path === '/verify') return viewVerify(q.get('t'));
@@ -88,7 +128,7 @@ async function route() {
   if (!ME) return path === '/register' ? viewRegister() : path === '/recover' ? viewRecover() : path === '/forgot' ? viewForgot() : viewLogin(q.get('next'));
   if (ME.must_change) return viewPassword(true);
   if (path === '/password' || path === '/account') return viewAccount();
-  if (path === '/admin' && isStaff()) return viewAdmin(q.get('tab') || 'requests');
+  if (path === '/admin' && isStaff()) { document.documentElement.dir = 'rtl'; return viewAdmin(q.get('tab') || 'requests'); }
   if (path === '/login' || path === '/register' || path === '/') return afterLogin(q.get('next'));
   return viewHome();
 }
@@ -132,14 +172,14 @@ function viewRecover() {
 // a test server returns the e-mail link instead of sending it
 const devLink = (d) => (d && d.dev_link ? `<p class="small msg info" dir="ltr" style="word-break:break-all">Test server — e-mail link: <a href="${esc(d.dev_link)}">${esc(d.dev_link)}</a></p>` : '');
 function viewLogin(next) {
-  $app.innerHTML = `<div class="card narrow"><h1>تسجيل الدخول</h1>
-  <form id="f"><label>البريد الإلكتروني أو الرقم الوظيفي</label><input name="login" dir="ltr" autocomplete="username" required>
-  <label>كلمة المرور</label><input name="password" type="password" dir="ltr" autocomplete="current-password" required>
-  <div id="m"></div><button class="btn full">دخول</button></form>
-  <p class="center small"><a href="#/forgot">نسيت كلمة المرور؟</a></p>
-  <p class="center small">ليس لديك حساب؟ <a href="#/register">سجّل ببريدك</a></p>
-  <p class="center small muted">إذا سجّلك المدرب، ادخل برقمك وكلمة المرور المؤقتة، ثم أضف بريدك.</p>
-  <p class="center small"><a href="#/">← الصفحة الرئيسية</a></p></div>`;
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('تسجيل الدخول', 'Sign in')}</h1>
+  <form id="f"><label>${tr('البريد الإلكتروني أو الرقم الوظيفي', 'E-mail or staff / trainee number')}</label><input name="login" dir="ltr" autocomplete="username" required>
+  <label>${tr('كلمة المرور', 'Password')}</label><input name="password" type="password" dir="ltr" autocomplete="current-password" required>
+  <div id="m"></div><button class="btn full">${tr('دخول', 'Sign in')}</button></form>
+  <p class="center small"><a href="#/forgot">${tr('نسيت كلمة المرور؟', 'Forgot your password?')}</a></p>
+  <p class="center small">${tr('ليس لديك حساب؟', 'No account yet?')} <a href="#/register">${tr('سجّل ببريدك', 'Register with your e-mail')}</a></p>
+  <p class="center small muted">${tr('إذا سجّلك المدرب، ادخل برقمك وكلمة المرور المؤقتة، ثم أضف بريدك.', 'If your instructor registered you, sign in with your number and the temporary password, then add your e-mail.')}</p>
+  <p class="center small"><a href="#/">${tr('← الصفحة الرئيسية', '← Home page')}</a></p></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const m = document.getElementById('m');
     try { const d = await api('/login', { body: form(e.target) }); ME = d.user; COURSES = d.courses; ACCESS = d.access || {}; AUD = d.audience || 'public'; applyBrand(d.brand); renderNav();
@@ -147,132 +187,132 @@ function viewLogin(next) {
     catch (x) {
       msg(m, x.message);
       if (x.data && x.data.unverified) {
-        m.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost small" id="rs">أرسل رابط التفعيل مرة أخرى</button>');
-        document.getElementById('rs').onclick = async () => { try { const d = await api('/resend', { body: { email: x.data.email } }); msg(m, 'إذا كان الحساب بانتظار التفعيل فقد أُرسل رابط جديد إلى بريدك.', 'ok'); m.insertAdjacentHTML('beforeend', devLink(d)); } catch (y) { msg(m, y.message); } };
+        m.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost small" id="rs">${tr('أرسل رابط التفعيل مرة أخرى', 'Send the activation link again')}</button>`);
+        document.getElementById('rs').onclick = async () => { try { const d = await api('/resend', { body: { email: x.data.email } }); msg(m, tr('إذا كان الحساب بانتظار التفعيل فقد أُرسل رابط جديد إلى بريدك.', 'If the account is waiting for activation, a new link was sent to your e-mail.'), 'ok'); m.insertAdjacentHTML('beforeend', devLink(d)); } catch (y) { msg(m, y.message); } };
       }
     }
   };
 }
 function viewRegister() {
-  $app.innerHTML = `<div class="card narrow"><h1>إنشاء حساب</h1>
-  <p class="muted small">سجّل ببريدك الإلكتروني، وسيصلك رابط لتفعيل الحساب. إن كان لديك رمز دورة من المدرب فاكتبه لتنضم إلى دورتك.</p>
-  <form id="f"><label>الاسم الكامل</label><input name="name" autocomplete="name" required>
-  <label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" autocomplete="email" required>
-  <label>رمز الدورة <span class="muted small">(اختياري — من المدرب)</span></label><input name="code" id="code" dir="ltr" placeholder="ACS-XXXX">
-  <div id="empw" hidden><label>الرقم الوظيفي / رقم المتدرب</label><input name="emp_id" dir="ltr"></div>
-  <label>كلمة المرور (8 خانات على الأقل)</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
-  <label>تأكيد كلمة المرور</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('إنشاء حساب', 'Create an account')}</h1>
+  <p class="muted small">${tr('سجّل ببريدك الإلكتروني، وسيصلك رابط لتفعيل الحساب. إن كان لديك رمز دورة من المدرب فاكتبه لتنضم إلى دورتك.', 'Register with your e-mail; you will receive a link to activate the account. If your instructor gave you a course code, enter it to join your course.')}</p>
+  <form id="f"><label>${tr('الاسم الكامل', 'Full name')}</label><input name="name" autocomplete="name" required>
+  <label>${tr('البريد الإلكتروني', 'E-mail')}</label><input name="email" type="email" dir="ltr" autocomplete="email" required>
+  <label>${tr('رمز الدورة', 'Course code')} <span class="muted small">${tr('(اختياري — من المدرب)', '(optional — from your instructor)')}</span></label><input name="code" id="code" dir="ltr" placeholder="ACS-XXXX">
+  <div id="empw" hidden><label>${tr('الرقم الوظيفي / رقم المتدرب', 'Staff / trainee number')}</label><input name="emp_id" dir="ltr"></div>
+  <label>${tr('كلمة المرور (8 خانات على الأقل)', 'Password (at least 8 characters)')}</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
+  <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
   <label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="consent" value="1" style="width:auto;margin-top:4px" required>
-  <span>أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي.</span></label>
-  <div id="m"></div><button class="btn full">إنشاء الحساب</button></form>
-  <p class="center small"><a href="#/login">لدي حساب</a> · <a href="#/">الصفحة الرئيسية</a></p></div>`;
+  <span>${tr('أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي.', 'I agree that my name, e-mail and training results are kept for training only. My data is not shared with anyone, my password is stored encrypted, and I can ask for my account to be deleted.')}</span></label>
+  <div id="m"></div><button class="btn full">${tr('إنشاء الحساب', 'Create account')}</button></form>
+  <p class="center small"><a href="#/login">${tr('لدي حساب', 'I already have an account')}</a> · <a href="#/">${tr('الصفحة الرئيسية', 'Home page')}</a></p></div>`;
   const code = document.getElementById('code'), empw = document.getElementById('empw');
   code.oninput = () => { empw.hidden = !code.value.trim(); empw.querySelector('input').required = !empw.hidden; };
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = form(e.target); const m = document.getElementById('m');
-    if (b.password !== b.confirm) return msg(m, 'كلمتا المرور غير متطابقتين');
+    if (b.password !== b.confirm) return msg(m, tr('كلمتا المرور غير متطابقتين', 'The two passwords do not match'));
     try { const d = await api('/register', { body: b }); checkMail(d.email, d.course, d); } catch (x) { msg(m, x.message); }
   };
 }
 function checkMail(email, course, d) {
-  $app.innerHTML = `<div class="card narrow center"><h1>تحقق من بريدك</h1>
-  <p>أرسلنا رابط التفعيل إلى<br><b dir="ltr">${esc(email)}</b></p>
-  <p class="small muted">افتح الرسالة واضغط «تفعيل الحساب». الرابط صالح 24 ساعة. إن لم تجدها فابحث في مجلد الرسائل غير المرغوبة.</p>
-  ${course ? `<p class="small msg info">بعد التفعيل يصل طلبك للانضمام إلى <b>${esc(course)}</b> إلى المدرب لاعتماده.</p>` : ''}
-  ${devLink(d)}<div id="m"></div><button class="btn ghost" id="rs">لم تصلني الرسالة — أعد الإرسال</button>
-  <p class="small"><a href="#/login">إلى تسجيل الدخول</a></p></div>`;
-  document.getElementById('rs').onclick = async () => { const m = document.getElementById('m'); try { const r = await api('/resend', { body: { email } }); msg(m, 'أُرسل رابط جديد (إذا مرّت دقيقة ونصف على السابق).', 'ok'); m.insertAdjacentHTML('beforeend', devLink(r)); } catch (x) { msg(m, x.message); } };
+  $app.innerHTML = `<div class="card narrow center"><h1>${tr('تحقق من بريدك', 'Check your e-mail')}</h1>
+  <p>${tr('أرسلنا رابط التفعيل إلى', 'We sent the activation link to')}<br><b dir="ltr">${esc(email)}</b></p>
+  <p class="small muted">${tr('افتح الرسالة واضغط «تفعيل الحساب». الرابط صالح 24 ساعة. إن لم تجدها فابحث في مجلد الرسائل غير المرغوبة.', 'Open the message and press “Activate”. The link works for 24 hours. If you cannot find it, look in your spam folder.')}</p>
+  ${course ? `<p class="small msg info">${tr('بعد التفعيل يصل طلبك للانضمام إلى', 'After activation, your request to join')} <b>${esc(course)}</b> ${tr('إلى المدرب لاعتماده.', 'goes to the instructor for approval.')}</p>` : ''}
+  ${devLink(d)}<div id="m"></div><button class="btn ghost" id="rs">${tr('لم تصلني الرسالة — أعد الإرسال', 'No e-mail? Send it again')}</button>
+  <p class="small"><a href="#/login">${tr('إلى تسجيل الدخول', 'Go to sign in')}</a></p></div>`;
+  document.getElementById('rs').onclick = async () => { const m = document.getElementById('m'); try { const r = await api('/resend', { body: { email } }); msg(m, tr('أُرسل رابط جديد (إذا مرّت دقيقة ونصف على السابق).', 'A new link was sent (if 90 seconds have passed since the last one).'), 'ok'); m.insertAdjacentHTML('beforeend', devLink(r)); } catch (x) { msg(m, x.message); } };
 }
 async function viewVerify(t) {
-  $app.innerHTML = '<div class="card narrow center"><p class="muted">جارٍ تفعيل الحساب…</p></div>';
+  $app.innerHTML = `<div class="card narrow center"><p class="muted">${tr('جارٍ تفعيل الحساب…', 'Activating your account…')}</p></div>`;
   try {
     const d = await api('/verify', { body: { token: t } }); history.replaceState(null, '', '#/home');
     await loadMe(); renderNav();
-    $app.innerHTML = `<div class="card narrow center"><h1>✓ تم تفعيل حسابك</h1><p class="muted">تأكّد بريدك الإلكتروني${d.signed_in ? ' ودخلت إلى حسابك' : ''}.</p>
-    <a class="btn" href="#/home">${d.signed_in ? 'ابدأ التعلّم' : 'تسجيل الدخول'}</a></div>`;
-  } catch (x) { $app.innerHTML = `<div class="card narrow center"><h1>تعذّر التفعيل</h1><div class="msg err">${esc(x.message)}</div><a class="btn ghost" href="#/login">تسجيل الدخول</a></div>`; }
+    $app.innerHTML = `<div class="card narrow center"><h1>✓ ${tr('تم تفعيل حسابك', 'Your account is active')}</h1><p class="muted">${d.signed_in ? tr('تأكّد بريدك الإلكتروني ودخلت إلى حسابك.', 'Your e-mail is confirmed and you are signed in.') : tr('تأكّد بريدك الإلكتروني.', 'Your e-mail is confirmed.')}</p>
+    <a class="btn" href="#/home">${d.signed_in ? tr('ابدأ التعلّم', 'Start learning') : tr('تسجيل الدخول', 'Sign in')}</a></div>`;
+  } catch (x) { $app.innerHTML = `<div class="card narrow center"><h1>${tr('تعذّر التفعيل', 'Activation failed')}</h1><div class="msg err">${esc(x.message)}</div><a class="btn ghost" href="#/login">${tr('تسجيل الدخول', 'Sign in')}</a></div>`; }
 }
 function viewForgot() {
-  $app.innerHTML = `<div class="card narrow"><h1>نسيت كلمة المرور</h1>
-  <p class="muted small">اكتب بريدك المسجّل، وسنرسل إليه رابطاً لاختيار كلمة مرور جديدة. الرابط صالح ساعة واحدة.</p>
-  <form id="f"><label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" autocomplete="email" required>
-  <div id="m"></div><button class="btn full">أرسل الرابط</button></form>
-  <p class="center small muted">ليس لحسابك بريد؟ اطلب من المدرب كلمة مرور مؤقتة.</p>
-  <p class="center small"><a href="#/login">رجوع</a> · <a href="#/recover">استعادة رئيس المدربين</a></p></div>`;
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('نسيت كلمة المرور', 'Forgot your password')}</h1>
+  <p class="muted small">${tr('اكتب بريدك المسجّل، وسنرسل إليه رابطاً لاختيار كلمة مرور جديدة. الرابط صالح ساعة واحدة.', 'Enter your registered e-mail and we will send you a link to choose a new password. The link works for one hour.')}</p>
+  <form id="f"><label>${tr('البريد الإلكتروني', 'E-mail')}</label><input name="email" type="email" dir="ltr" autocomplete="email" required>
+  <div id="m"></div><button class="btn full">${tr('أرسل الرابط', 'Send the link')}</button></form>
+  <p class="center small muted">${tr('ليس لحسابك بريد؟ اطلب من المدرب كلمة مرور مؤقتة.', 'No e-mail on your account? Ask your instructor for a temporary password.')}</p>
+  <p class="center small"><a href="#/login">${tr('رجوع', 'Back')}</a> · <a href="#/recover">${tr('استعادة رئيس المدربين', 'Chief instructor recovery')}</a></p></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const m = document.getElementById('m');
-    try { const d = await api('/forgot', { body: form(e.target) }); msg(m, 'إذا كان البريد مسجّلاً لدينا فقد أُرسل إليه رابط إعادة التعيين.', 'ok'); m.insertAdjacentHTML('beforeend', devLink(d)); }
+    try { const d = await api('/forgot', { body: form(e.target) }); msg(m, tr('إذا كان البريد مسجّلاً لدينا فقد أُرسل إليه رابط إعادة التعيين.', 'If this e-mail is registered, a reset link was sent to it.'), 'ok'); m.insertAdjacentHTML('beforeend', devLink(d)); }
     catch (x) { msg(m, x.message); }
   };
 }
 function viewReset(t) {
-  $app.innerHTML = `<div class="card narrow"><h1>كلمة مرور جديدة</h1>
-  <form id="f"><label>كلمة المرور الجديدة (8 خانات على الأقل)</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
-  <label>تأكيد كلمة المرور</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
-  <div id="m"></div><button class="btn full">حفظ</button></form></div>`;
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('كلمة مرور جديدة', 'New password')}</h1>
+  <form id="f"><label>${tr('كلمة المرور الجديدة (8 خانات على الأقل)', 'New password (at least 8 characters)')}</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
+  <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
+  <div id="m"></div><button class="btn full">${tr('حفظ', 'Save')}</button></form></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = form(e.target); const m = document.getElementById('m');
-    if (b.password !== b.confirm) return msg(m, 'كلمتا المرور غير متطابقتين');
+    if (b.password !== b.confirm) return msg(m, tr('كلمتا المرور غير متطابقتين', 'The two passwords do not match'));
     try { await api('/reset', { body: { token: t, password: b.password } }); history.replaceState(null, '', '#/login');
-      $app.innerHTML = '<div class="card narrow center"><h1>✓ تم تغيير كلمة المرور</h1><p class="muted">خرجت من كل الأجهزة. ادخل بكلمة المرور الجديدة.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>'; }
+      $app.innerHTML = `<div class="card narrow center"><h1>✓ ${tr('تم تغيير كلمة المرور', 'Password changed')}</h1><p class="muted">${tr('خرجت من كل الأجهزة. ادخل بكلمة المرور الجديدة.', 'You were signed out of every device. Sign in with the new password.')}</p><a class="btn" href="#/login">${tr('تسجيل الدخول', 'Sign in')}</a></div>`; }
     catch (x) { msg(m, x.message); }
   };
 }
 // account page: e-mail (add or change, confirmed by a link) and password
 function viewAccount() {
-  const st = ME.email ? (ME.email_verified ? '<span class="badge ok">مؤكَّد</span>' : '<span class="badge warn">بانتظار التأكيد</span>') : '<span class="badge warn">لا يوجد</span>';
-  $app.innerHTML = `<div class="card narrow"><h1>حسابي</h1><p class="small muted">${esc(ME.name)} · <span dir="ltr">${esc(ME.emp_id)}</span> · ${AUD === 'saca' ? 'حساب متدرب SACA' : 'حساب عام'}</p>
-  <h3>البريد الإلكتروني ${st}</h3><p class="small" dir="ltr">${esc(ME.email || '—')}</p>
-  <p class="small muted">${ME.email ? 'لتغييره' : 'أضف بريدك لتدخل به ولتستعيد كلمة المرور إذا نسيتها'}: اكتب البريد وكلمة مرورك، وسيصلك رابط تأكيد. لا يتغير البريد قبل فتح الرابط.</p>
-  <form id="e"><input name="email" type="email" dir="ltr" placeholder="name@example.com" required><input name="password" type="password" dir="ltr" placeholder="كلمة المرور الحالية" style="margin-top:8px" required>
-  <div id="em"></div><button class="btn full">أرسل رابط التأكيد</button></form></div><div id="pw"></div>`;
+  const st = ME.email ? (ME.email_verified ? `<span class="badge ok">${tr('مؤكَّد', 'confirmed')}</span>` : `<span class="badge warn">${tr('بانتظار التأكيد', 'awaiting confirmation')}</span>`) : `<span class="badge warn">${tr('لا يوجد', 'none')}</span>`;
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('حسابي', 'My account')}</h1><p class="small muted">${esc(ME.name)} · <span dir="ltr">${esc(ME.emp_id)}</span> · ${AUD === 'saca' ? tr('حساب متدرب SACA', 'SACA trainee account') : tr('حساب عام', 'Public account')}</p>
+  <h3>${tr('البريد الإلكتروني', 'E-mail')} ${st}</h3><p class="small" dir="ltr">${esc(ME.email || '—')}</p>
+  <p class="small muted">${ME.email ? tr('لتغييره', 'To change it') : tr('أضف بريدك لتدخل به ولتستعيد كلمة المرور إذا نسيتها', 'Add your e-mail to sign in with it and to recover a forgotten password')}: ${tr('اكتب البريد وكلمة مرورك، وسيصلك رابط تأكيد. لا يتغير البريد قبل فتح الرابط.', 'enter the e-mail and your password, and you will receive a confirmation link. Nothing changes before you open it.')}</p>
+  <form id="e"><input name="email" type="email" dir="ltr" placeholder="name@example.com" required><input name="password" type="password" dir="ltr" placeholder="${tr('كلمة المرور الحالية', 'Current password')}" style="margin-top:8px" required>
+  <div id="em"></div><button class="btn full">${tr('أرسل رابط التأكيد', 'Send confirmation link')}</button></form></div><div id="pw"></div>`;
   document.getElementById('e').onsubmit = async (ev) => {
     ev.preventDefault(); const m = document.getElementById('em');
-    try { const d = await api('/email', { body: form(ev.target) }); msg(m, `أُرسل رابط التأكيد إلى ${d.email}. افتحه لإتمام التغيير.`, 'ok'); m.insertAdjacentHTML('beforeend', devLink(d)); }
+    try { const d = await api('/email', { body: form(ev.target) }); msg(m, tr(`أُرسل رابط التأكيد إلى ${d.email}. افتحه لإتمام التغيير.`, `A confirmation link was sent to ${d.email}. Open it to complete the change.`), 'ok'); m.insertAdjacentHTML('beforeend', devLink(d)); }
     catch (x) { msg(m, x.message); }
   };
   viewPassword(false, document.getElementById('pw'));
 }
 function viewPassword(forced, into) {
-  (into || $app).innerHTML = `<div class="card narrow"><h1>${forced ? 'غيّر كلمة المرور المؤقتة' : 'تغيير كلمة المرور'}</h1>
-  ${forced ? '<p class="msg info">سجّلك المدرب بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك للمتابعة.</p>' : ''}
-  <form id="f"><label>كلمة المرور الحالية${forced ? ' (المؤقتة)' : ''}</label><input name="current" type="password" dir="ltr" required>
-  <label>كلمة المرور الجديدة (8 خانات على الأقل)</label><input name="new" type="password" dir="ltr" autocomplete="new-password" required>
-  <label>تأكيد كلمة المرور الجديدة</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
-  <div id="m"></div><button class="btn full">حفظ</button></form></div>`;
+  (into || $app).innerHTML = `<div class="card narrow"><h1>${forced ? tr('غيّر كلمة المرور المؤقتة', 'Change your temporary password') : tr('تغيير كلمة المرور', 'Change password')}</h1>
+  ${forced ? `<p class="msg info">${tr('سجّلك المدرب بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك للمتابعة.', 'Your instructor registered you with a temporary password. Choose your own password to continue.')}</p>` : ''}
+  <form id="f"><label>${tr('كلمة المرور الحالية', 'Current password')}${forced ? tr(' (المؤقتة)', ' (temporary)') : ''}</label><input name="current" type="password" dir="ltr" required>
+  <label>${tr('كلمة المرور الجديدة (8 خانات على الأقل)', 'New password (at least 8 characters)')}</label><input name="new" type="password" dir="ltr" autocomplete="new-password" required>
+  <label>${tr('تأكيد كلمة المرور الجديدة', 'Confirm the new password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
+  <div id="m"></div><button class="btn full">${tr('حفظ', 'Save')}</button></form></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = form(e.target); const m = document.getElementById('m');
-    if (b.new !== b.confirm) return msg(m, 'كلمتا المرور غير متطابقتين');
-    try { await api('/password', { body: b }); await loadMe(); if (forced) afterLogin(); else msg(m, 'تم تغيير كلمة المرور', 'ok'); }
+    if (b.new !== b.confirm) return msg(m, tr('كلمتا المرور غير متطابقتين', 'The two passwords do not match'));
+    try { await api('/password', { body: b }); await loadMe(); if (forced) afterLogin(); else msg(m, tr('تم تغيير كلمة المرور', 'Password changed'), 'ok'); }
     catch (x) { msg(m, x.message); }
   };
 }
 function viewHome() {
   if (ME.status === 'pending') {
     const req = COURSES.find((c) => c.status === 'pending');
-    $app.innerHTML = `<div class="card narrow center"><h1>حسابك بانتظار اعتماد المدرب</h1>
-      <p class="muted">${req ? `طلبك للانضمام إلى <b>${esc(req.title)}</b> وصل إلى المدرب.` : 'سُجّلت بدون رمز دورة صحيح، فحسابك خارج الدورات حتى يعتمدك المدرب ويضيفك إلى دورتك.'}</p>
-      <p class="small muted">ارجع إلى هذه الصفحة بعد الاعتماد.</p><button class="btn ghost" onclick="location.reload()">تحديث</button></div>`;
+    $app.innerHTML = `<div class="card narrow center"><h1>${tr('حسابك بانتظار اعتماد المدرب', 'Your account is waiting for instructor approval')}</h1>
+      <p class="muted">${req ? tr(`طلبك للانضمام إلى <b>${esc(req.title)}</b> وصل إلى المدرب.`, `Your request to join <b>${esc(req.title)}</b> has reached the instructor.`) : tr('سُجّلت بدون رمز دورة صحيح، فحسابك خارج الدورات حتى يعتمدك المدرب ويضيفك إلى دورتك.', 'You registered without a valid course code, so your account is outside the courses until the instructor adds you.')}</p>
+      <p class="small muted">${tr('ارجع إلى هذه الصفحة بعد الاعتماد.', 'Come back to this page after approval.')}</p><button class="btn ghost" onclick="location.reload()">${tr('تحديث', 'Refresh')}</button></div>`;
     return;
   }
   const order = PROGS.map((p) => p.type);
-  const mailNote = !ME.email_verified ? `<div class="msg info">${ME.email ? 'أكّد بريدك من الرابط المرسل إليك' : 'أضف بريدك الإلكتروني'} لتدخل به ولتستعيد كلمة المرور بنفسك إذا نسيتها، ولتُفتح لك الدروس العامة. <a href="#/account">حسابي</a></div>` : '';
+  const mailNote = !ME.email_verified ? `<div class="msg info">${ME.email ? tr('أكّد بريدك من الرابط المرسل إليك', 'Confirm your e-mail from the link we sent') : tr('أضف بريدك الإلكتروني', 'Add your e-mail')} ${tr('لتدخل به ولتستعيد كلمة المرور بنفسك إذا نسيتها، ولتُفتح لك الدروس العامة.', 'to sign in with it, recover your password yourself, and open the public lessons.')} <a href="#/account">${tr('حسابي', 'My account')}</a></div>` : '';
   const pub = AUD === 'public' && !isStaff();
   const mine = COURSES.slice().sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   const cards = mine.map((c) => { const p = progOf(c.type) || { n: '', name: c.type, ar: c.label, theory: null, practical: c.path };
     return c.status === 'approved' ? progCard(p, c.title)
-      : `<div class="course"><span class="type" dir="ltr" style="font-weight:700">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><b>${esc(c.title)}</b><span class="badge warn">بانتظار اعتماد المدرب</span></div>`; }).join('');
-  const instr = isStaff() ? `<div class="card"><h2>صفحات التدريب</h2><div class="grid">${PROGS.map((p) => progCard(p)).join('')}</div></div>` : '';
+      : `<div class="course"><span class="type" dir="ltr" style="font-weight:700">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><b>${esc(c.title)}</b><span class="badge warn">${tr('بانتظار اعتماد المدرب', 'waiting for instructor approval')}</span></div>`; }).join('');
+  const instr = isStaff() ? `<div class="card"><h2>${tr('صفحات التدريب', 'Training pages')}</h2><div class="grid">${PROGS.map((p) => progCard(p)).join('')}</div></div>` : '';
   // trainees: every programme is shown; only the pages this account may open are links, the rest are locked
   const open = (p) => { const a = ACCESS[p.type] || {}; return a.theory || a.practical; };
-  const all = pub ? `<div class="card"><h2>الدروس المتاحة لك</h2><p class="small muted">دروس نظرية مبنية على معايير ICAO، مع اختبار قصير بعد كل درس.</p><div class="grid">${PROGS.filter((p) => open(p) && p.type !== 'OJTIR').map((p) => progCard({ ...p, practical: null }, '', '', ACCESS[p.type])).join('') || '<p class="muted">تُفتح الدروس بعد تأكيد بريدك.</p>'}</div></div>`
-    : !isStaff() && ME.status === 'active' ? `<div class="card"><h2>صفحات التدريب</h2><p class="small muted">تظهر لك كل صفحات البوابة للاطلاع. 🔒 = غير متاحة لحسابك.</p><div class="grid">${PROGS.map((p) => progCard(p, '', '', ACCESS[p.type] || { theory: false, practical: false })).join('')}</div></div>` : '';
-  $app.innerHTML = `${mailNote}${instr}${pub ? all : `<div class="card"><h2>دوراتي</h2>${cards ? `<div class="grid">${cards}</div>` : '<p class="muted">لا توجد دورات بعد.</p>'}</div>${all}`}${liveCard()}
-  <div class="card"><h3>تقاريري</h3><p class="small muted">تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.</p><button class="btn" onclick="myRecord()">عرض تقاريري</button></div>
-  <div class="card"><h3>${pub ? 'لديك رمز دورة من المدرب؟' : 'الانضمام إلى دورة أخرى'}</h3><form id="j" class="row"><input name="code" dir="ltr" placeholder="رمز الدورة" required><button class="btn" style="flex:0">إرسال الطلب</button></form><div id="m"></div></div>`;
+  const all = pub ? `<div class="card"><h2>${tr('الدروس المتاحة لك', 'Lessons open to you')}</h2><p class="small muted">${tr('دروس نظرية مبنية على معايير ICAO، مع اختبار قصير بعد كل درس.', 'ICAO-based theory lessons, with a short quiz after each lesson.')}</p><div class="grid">${PROGS.filter((p) => open(p) && p.type !== 'OJTIR').map((p) => progCard({ ...p, practical: null }, '', '', ACCESS[p.type])).join('') || `<p class="muted">${tr('تُفتح الدروس بعد تأكيد بريدك.', 'The lessons open once your e-mail is confirmed.')}</p>`}</div></div>`
+    : !isStaff() && ME.status === 'active' ? `<div class="card"><h2>${tr('صفحات التدريب', 'Training pages')}</h2><p class="small muted">${tr('تظهر لك كل صفحات البوابة للاطلاع. 🔒 = غير متاحة لحسابك.', 'Every page of the portal is listed. 🔒 = not open to your account.')}</p><div class="grid">${PROGS.map((p) => progCard(p, '', '', ACCESS[p.type] || { theory: false, practical: false })).join('')}</div></div>` : '';
+  $app.innerHTML = `${mailNote}${instr}${pub ? all : `<div class="card"><h2>${tr('دوراتي', 'My courses')}</h2>${cards ? `<div class="grid">${cards}</div>` : `<p class="muted">${tr('لا توجد دورات بعد.', 'No courses yet.')}</p>`}</div>${all}`}${deviceNote()}${liveCard()}
+  <div class="card"><h3>${tr('تقاريري', 'My reports')}</h3><p class="small muted">${tr('تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.', 'Your exercises, their automatic results, and your instructor’s assessment of each.')}</p><button class="btn" onclick="myRecord()">${tr('عرض تقاريري', 'Open my reports')}</button></div>
+  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><form id="j" class="row"><input name="code" dir="ltr" placeholder="${tr('رمز الدورة', 'Course code')}" required><button class="btn" style="flex:0">${tr('إرسال الطلب', 'Send request')}</button></form><div id="m"></div></div>`;
   document.getElementById('j').onsubmit = async (e) => {
     e.preventDefault();
-    try { const d = await api('/join', { body: form(e.target) }); await loadMe(); viewHome(); msg(document.getElementById('m'), `أُرسل طلب الانضمام إلى ${d.course}`, 'ok'); }
+    try { const d = await api('/join', { body: form(e.target) }); await loadMe(); viewHome(); msg(document.getElementById('m'), tr(`أُرسل طلب الانضمام إلى ${d.course}`, `Your request to join ${d.course} was sent`), 'ok'); }
     catch (x) { msg(document.getElementById('m'), x.message); }
   };
 }
@@ -821,7 +861,7 @@ window.exportLog = () => {
 };
 window.myRecord = async () => {
   const { log } = await api('/my-record');
-  openModal(`<h2>تقاريري</h2>${perfSummary(log)}${logTable(log, false)}`);
+  openModal(`<h2>${tr('تقاريري', 'My reports')}</h2>${perfSummary(log)}${logTable(log, false)}`);
 };
 
 window.addEventListener('hashchange', route);
