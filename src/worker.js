@@ -4,6 +4,7 @@ import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
 import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
 import { site, siteAdmin } from './site.js';
 import { runBot } from './bot.js';
+import { countVisit } from './visits.js';
 
 // order = order shown in the portal (051 first, then each specialty with its theory and practical pages)
 const TYPES = {
@@ -24,7 +25,9 @@ const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TEMP_ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
+    // page openings are counted in the background (chief instructor's panel only)
+    if (ctx && req.method === 'GET') ctx.waitUntil(countVisit(req, env, new URL(req.url)));
     try { return await handle(req, env); }
     catch (e) { return json({ error: 'خطأ في الخادم', detail: String(e && e.message || e) }, 500); }
   },

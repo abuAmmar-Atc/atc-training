@@ -34,7 +34,7 @@
       conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
       fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
       notice: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
-      shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
+      privacy: 'سياسة الخصوصية', shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
       shareText: 'منصة تدريب المراقبة الجوية: دروس بمعايير ICAO بالعربية والإنجليزية، ودروس نموذجية مجانية.',
       foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
       date: 'ar-SA-u-ca-gregory-nu-latn',
@@ -65,7 +65,7 @@
       conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
       fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
       notice: 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.',
-      shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
+      privacy: 'Privacy policy', shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
       shareText: 'ATC Training Platform: ICAO-based lessons in Arabic and English, with free sample lessons.',
       foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
       date: 'en-GB',
@@ -149,7 +149,7 @@
 
 ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="lp-cta-t"><h2>${t.ctaT}</h2><p>${t.ctaS}</p>
 <ol>${t.steps.map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol><a class="lp-btn gold big" href="#/register">${t.regBtn}</a></div>
-<div class="lp-privacy" id="lp-privacy"><h3>${t.privT}</h3><ul>${t.priv.map((x) => `<li>${x}</li>`).join('')}</ul></div></div></section>`}
+<div class="lp-privacy" id="lp-privacy"><h3>${t.privT}</h3><ul>${t.priv.map((x) => `<li>${x}</li>`).join('')}</ul><a href="/privacy/" style="color:#F2B33D">${t.privacy} ←</a></div></div></section>`}
 
 <section id="lp-contact" class="lp-sec white"><div class="lp-in lp-grid2">
 <div class="lp-card"><div class="lp-kick">${t.rateK}</div><h2>${t.rateT}</h2><div class="lp-rate-sum" id="lp-rsum">${rsum}</div>
@@ -168,7 +168,7 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 <div class="lp-qr"><img src="/qr.svg" width="150" height="150" alt="${t.qrT}: atc-training.science"><div><b>${t.qrT}</b><p>${t.qrS}</p>
 <a class="lp-sh copy" href="/qr-atc-training.png" download="atc-training-qr.png">⬇ ${t.qrDl}</a></div></div></div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
     root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const x = document.getElementById('lp-' + b.dataset.to); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     document.getElementById('lp-lang').onclick = () => { setLang(en ? 'ar' : 'en'); const y = scrollY; window.renderLanding(root, me, api).then(() => scrollTo(0, y)); if (window.onLangChange) window.onLangChange(); };

@@ -205,7 +205,7 @@ function viewRegister() {
   <label>${tr('كلمة المرور (8 خانات على الأقل)', 'Password (at least 8 characters)')}</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
   <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
   <label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="consent" value="1" style="width:auto;margin-top:4px" required>
-  <span>${tr('أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي.', 'I agree that my name, e-mail and training results are kept for training only. My data is not shared with anyone, my password is stored encrypted, and I can ask for my account to be deleted.')}</span></label>
+  <span>${tr('أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي. <a href="/privacy/" target="_blank">سياسة الخصوصية</a>', 'I agree that my name, e-mail and training results are kept for training only. My data is not shared with anyone, my password is stored encrypted, and I can ask for my account to be deleted. <a href="/privacy/" target="_blank">Privacy policy</a>')}</span></label>
   <p class="small muted">ⓘ ${tr('لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.', 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.')}</p>
   <div id="m"></div><button class="btn full">${tr('إنشاء الحساب', 'Create account')}</button></form>
   <p class="center small"><a href="#/login">${tr('لدي حساب', 'I already have an account')}</a> · <a href="#/">${tr('الصفحة الرئيسية', 'Home page')}</a></p></div>`;
@@ -338,7 +338,16 @@ const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
 // public home page (chief instructor): news and events, messages from «راسلنا», ratings
 async function tabSite() {
-  const [n, msgs, r, bot, st] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats')]);
+  const [n, msgs, r, bot, st, vs] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats'), api('/admin/site/visits')]);
+  // visitors: visible to the chief instructor only
+  const AREA = { home: 'الصفحة الرئيسية والبوابة', sample: 'الدروس النموذجية', lessons: 'الدروس النظرية', practical: 'التدريب العملي', privacy: 'سياسة الخصوصية' };
+  const tile = (label, x) => `<div class="course" style="gap:2px"><span class="small muted">${label}</span><b style="font-size:24px">${(x.visitors || 0).toLocaleString('en')}</b><span class="small muted">${tr('زائر', 'visitors')} · ${(x.views || 0).toLocaleString('en')} ${tr('مشاهدة', 'views')}</span></div>`;
+  const maxV = Math.max(1, ...vs.days.map((d) => d.visitors));
+  const visitsCard = `<div class="card"><h2>الزيارات <span class="badge">تظهر لك فقط</span></h2>
+  <p class="small muted">تُعدّ فتحات الصفحات فقط، ويُحسب الزائر مرة واحدة في اليوم، دون ملفات تعريف (كوكيز) ودون حفظ أي بيانات شخصية. لا تُعدّ زيارات محركات البحث والبرامج الآلية.${vs.all.since ? ` العدّ بدأ في <span dir="ltr">${esc(vs.all.since)}</span>.` : ''}</p>
+  <div class="grid">${tile('اليوم', vs.today)}${tile('أمس', vs.yesterday)}${tile('آخر 7 أيام', vs.d7)}${tile('آخر 30 يوماً', vs.d30)}${tile('منذ البداية', vs.all)}</div>
+  <div class="row" style="margin-top:14px;align-items:flex-start"><div><h3>آخر 14 يوماً</h3>${vs.days.length ? `<table class="tbl"><tr><th>اليوم</th><th>الزوار</th><th>المشاهدات</th><th></th></tr>${vs.days.map((d) => `<tr><td class="small" dir="ltr">${esc(d.day)}</td><td>${d.visitors}</td><td>${d.views}</td><td style="width:40%"><div style="height:8px;border-radius:6px;background:var(--blue);width:${Math.round(100 * d.visitors / maxV)}%"></div></td></tr>`).join('')}</table>` : '<p class="muted">لا توجد زيارات بعد.</p>'}</div>
+  <div><h3>الأقسام (آخر 30 يوماً)</h3>${vs.areas.length ? `<table class="tbl"><tr><th>القسم</th><th>الزوار</th><th>المشاهدات</th></tr>${vs.areas.map((x) => `<tr><td>${AREA[x.area] || esc(x.area)}</td><td>${x.visitors}</td><td>${x.views}</td></tr>`).join('')}</table>` : '<p class="muted">لا توجد زيارات بعد.</p>'}</div></div></div>`;
   window.BOT = bot;
   const runOf = (id) => bot.runs.find((x) => x.source === id);
   const srcName = (id) => (bot.sources.find((x) => x.id === id) || {}).name || id;
@@ -364,7 +373,7 @@ async function tabSite() {
   <div class="actions"><button class="btn small">حفظ</button><button type="button" class="btn small ghost" onclick="resetStat(${x.slot})">الأصلي</button></div></form>`).join('')}</div></div>`;
   const today = new Date().toISOString().slice(0, 10);
   const unread = msgs.items.filter((x) => !x.seen).length;
-  pane().innerHTML = botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
+  pane().innerHTML = visitsCard + botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
   <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
   <label>العنوان</label><input name="title" required maxlength="160"><label>ملخص قصير (اختياري)</label><input name="summary" maxlength="400">
   <div class="row"><div><label>الرابط (اختياري)</label><input name="url" dir="ltr" placeholder="https://"></div><div><label>المكان (للفعاليات)</label><input name="place" maxlength="120"></div></div>
