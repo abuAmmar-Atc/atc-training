@@ -3,7 +3,8 @@
 // On a local test server (localhost) no e-mail is sent: the link is returned to the page instead, for testing.
 
 export const BRAND = {
-  saca: { short: 'SACA', name: 'بوابة تدريب المراقبة الجوية', sub: 'ATC-UAS Training Center' },
+  // course trainees and public accounts now see the same neutral identity (the platform is not affiliated with any official body)
+  saca: { short: 'ATC', name: 'منصة تدريب المراقبة الجوية', sub: 'ATC Training Portal' },
   public: { short: 'ATC', name: 'منصة تدريب المراقبة الجوية', sub: 'ATC Training Portal' },
 };
 
