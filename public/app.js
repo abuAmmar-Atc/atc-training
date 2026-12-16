@@ -295,13 +295,37 @@ const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
 // public home page (chief instructor): news and events, messages from «راسلنا», ratings
 async function tabSite() {
-  const [n, msgs, r] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings')]);
+  const [n, msgs, r, bot, st] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats')]);
+  window.BOT = bot;
+  const runOf = (id) => bot.runs.find((x) => x.source === id);
+  const srcName = (id) => (bot.sources.find((x) => x.id === id) || {}).name || id;
+  const botCard = `<div class="card"><h2>بوت الأخبار ${bot.items.length ? `<span class="badge warn">${bot.items.length} بانتظار الاعتماد</span>` : ''}</h2>
+  <p class="small muted">يزور المصادر الرسمية كل يوم الساعة 6 صباحاً، ويجهّز لكل خبر جديد عنواناً وملخصاً بالعربية مع رابط المصدر. لا يُنشر شيء قبل اعتمادك، ويمكنك تعديل العنوان والملخص قبل النشر.${bot.ai ? '' : ' <b>تنبيه:</b> خدمة الذكاء الاصطناعي غير متاحة هنا، فتظهر العناوين الأصلية دون ملخص.'}</p>
+  <div class="scroll"><table class="tbl"><tr><th>المصدر</th><th>آخر تشغيل</th><th>الرابط المقروء</th><th></th></tr>${bot.sources.map((x) => { const rr = runOf(x.id); return `<tr><td>${esc(x.name)}</td>
+  <td class="small">${rr ? (rr.ok ? `<span class="badge ok">نجح</span> ${rr.found} جديد` : `<span class="badge bad">تعذّر</span> ${esc(rr.note)}`) + `<div class="muted">${esc(rr.at.slice(0, 16))}</div>` : '<span class="muted">لم يعمل بعد</span>'}</td>
+  <td><input dir="ltr" class="small" style="min-width:220px" id="src-${x.id}" value="${esc(x.url)}"></td>
+  <td class="actions"><button class="btn small ghost" onclick="saveSrc('${x.id}')">حفظ الرابط</button><button class="btn small" onclick="runBot('${x.id}')">تشغيل الآن</button></td></tr>`; }).join('')}</table></div>
+  <div class="actions" style="margin:10px 0"><button class="btn" onclick="runBot('')">تشغيل البوت لكل المصادر الآن</button><span id="botm" class="small"></span></div>
+  ${bot.items.map((x) => `<div class="course" style="margin-bottom:10px"><div class="small muted">${esc(srcName(x.source))} · ${esc(x.date || '')} · <a href="${esc(x.url)}" target="_blank" rel="noopener">الخبر الأصلي ↗</a></div>
+  <div class="small muted" dir="auto">${esc(x.title_src || '')}</div>
+  <label class="small">العنوان</label><input id="bt-${x.id}" value="${esc(x.title_ar || '')}">
+  <label class="small">الملخص</label><textarea id="bs-${x.id}" rows="2" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit">${esc(x.summary_ar || '')}</textarea>
+  ${x.stats.length ? `<div class="small" style="background:var(--sky);border-radius:8px;padding:8px 10px"><b>إحصاءات وجدها البوت:</b>${x.stats.map((t, i) => `<div style="margin-top:6px"><b dir="ltr">${esc(t.value)}</b> — ${esc(t.label_ar)}
+  <div class="muted" dir="auto">«${esc(t.quote)}»</div><select id="sl-${x.id}-${i}" style="width:auto;padding:4px"><option value="1">البطاقة 1</option><option value="2">البطاقة 2</option><option value="3">البطاقة 3</option><option value="4">البطاقة 4</option></select>
+  <button class="btn small ghost" onclick="useStat(${x.id},${i})">ضعها في البطاقة</button></div>`).join('')}</div>` : ''}
+  <div class="actions" style="margin-top:8px"><button class="btn small ok" onclick="botAct(${x.id},'publish')">نشر في الأخبار</button><button class="btn small ghost" onclick="botAct(${x.id},'dismiss')">تجاهل</button></div></div>`).join('') || '<p class="muted">لا توجد أخبار بانتظار الاعتماد.</p>'}</div>`;
+  const statsCard = `<div class="card"><h2>بطاقات «الطيران بالأرقام»</h2><p class="small muted">الأرقام الأربعة في الصفحة العامة. عدّلها يدوياً، أو ضع فيها رقماً وجده البوت بعد التحقق منه في المصدر.</p>
+  <div class="grid">${st.items.map((x) => `<form class="course" data-slot="${x.slot}" onsubmit="saveStat(event)"><b>البطاقة ${x.slot}</b>
+  <input name="value" value="${esc(x.value)}" placeholder="الرقم" required><input name="label" value="${esc(x.label)}" placeholder="ماذا يعدّ" required>
+  <input name="note" value="${esc(x.note || '')}" placeholder="المصدر والسنة"><input name="url" dir="ltr" value="${esc(x.url || '')}" placeholder="رابط المصدر https://">
+  <div class="actions"><button class="btn small">حفظ</button><button type="button" class="btn small ghost" onclick="resetStat(${x.slot})">الأصلي</button></div></form>`).join('')}</div></div>`;
   const today = new Date().toISOString().slice(0, 10);
   const unread = msgs.items.filter((x) => !x.seen).length;
-  pane().innerHTML = `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
+  pane().innerHTML = botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
   <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
   <label>العنوان</label><input name="title" required maxlength="160"><label>ملخص قصير (اختياري)</label><input name="summary" maxlength="400">
   <div class="row"><div><label>الرابط (اختياري)</label><input name="url" dir="ltr" placeholder="https://"></div><div><label>المكان (للفعاليات)</label><input name="place" maxlength="120"></div></div>
+  <label>المصدر (اختياري)</label><input name="source" maxlength="120" placeholder="مثل: الهيئة العامة للطيران المدني">
   <div id="nm"></div><button class="btn" style="margin-top:10px">نشر</button></form>
   <div class="scroll" style="margin-top:14px"><table class="tbl"><tr><th>النوع</th><th>التاريخ</th><th>العنوان</th><th></th></tr>
   ${n.items.map((x) => `<tr><td>${x.kind === 'event' ? '<span class="badge warn">فعالية</span>' : '<span class="badge">خبر</span>'}</td><td class="small" dir="ltr">${esc(x.date)}</td>
@@ -314,6 +338,16 @@ async function tabSite() {
   <div class="scroll"><table class="tbl"><tr><th>التاريخ</th><th>النجوم</th><th>الملاحظة</th><th>الحساب</th></tr>${r.items.map((x) => `<tr><td class="small">${esc(x.at.slice(0, 16))}</td><td style="color:#d89a18">${'★'.repeat(x.stars)}</td><td>${esc(x.comment || '—')}</td><td class="small">${esc(x.name || 'زائر')}</td></tr>`).join('')}</table></div></div>`;
   document.getElementById('nf').onsubmit = async (e) => { e.preventDefault(); try { await api('/admin/site/news', { body: form(e.target) }); tabSite(); } catch (x) { msg(document.getElementById('nm'), x.message); } };
 }
+window.runBot = async (src) => { const m = document.getElementById('botm'); m.textContent = 'يعمل… قد يستغرق دقيقة'; try { const d = await api('/admin/site/bot/run', { body: { source: src } });
+  m.textContent = d.report.map((x) => (x.ok ? `✓ ${x.source}: ${x.found} جديد` : `✗ ${x.source}: ${x.error}`)).join(' · '); setTimeout(tabSite, 1500); } catch (x) { m.textContent = x.message; } };
+window.saveSrc = async (id) => { try { await api('/admin/site/bot/source', { body: { id, url: document.getElementById('src-' + id).value.trim() } }); tabSite(); } catch (x) { alert(x.message); } };
+window.botAct = async (id, act) => { try { await api(`/admin/site/bot/${id}/${act}`, { body: act === 'publish' ? { title: document.getElementById('bt-' + id).value, summary: document.getElementById('bs-' + id).value } : {} }); tabSite(); } catch (x) { alert(x.message); } };
+window.useStat = async (id, i) => { const x = BOT.items.find((y) => y.id === id); const t = x.stats[i]; const slot = document.getElementById(`sl-${id}-${i}`).value;
+  const src = (BOT.sources.find((y) => y.id === x.source) || {}).name || '';
+  if (!confirm(`وضع «${t.value} — ${t.label_ar}» في البطاقة ${slot}؟ تحقّق من الرقم في المصدر أولاً.`)) return;
+  try { await api('/admin/site/stats', { body: { slot, value: t.value, label: t.label_ar, note: `${src}${x.date ? ' · ' + x.date.slice(0, 4) : ''}`, url: x.url } }); tabSite(); } catch (y) { alert(y.message); } };
+window.saveStat = async (e) => { e.preventDefault(); try { await api('/admin/site/stats', { body: { ...form(e.target), slot: e.target.dataset.slot } }); tabSite(); } catch (x) { alert(x.message); } };
+window.resetStat = async (slot) => { if (!confirm('إرجاع البطاقة إلى رقمها الأصلي؟')) return; await api('/admin/site/stats/reset', { body: { slot } }); tabSite(); };
 window.delNews = async (id) => { if (!confirm('حذف من الصفحة العامة؟')) return; await api('/admin/site/news/' + id, { method: 'DELETE' }); tabSite(); };
 window.seenMsg = async (id) => { await api('/admin/site/messages/' + id + '/seen', { body: {} }); tabSite(); };
 function viewHomePages() {

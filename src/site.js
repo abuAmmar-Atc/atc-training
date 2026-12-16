@@ -2,6 +2,19 @@
 // Only ICAO-generic content is shown here; programmes built on SACA local material (052, 053) are listed without their lessons.
 import { PROGRAMS, sampleLesson } from './lms.js';
 import { sendMail, contactMail } from './mail.js';
+import { ensureBot, runBot, sourcesOf, SOURCES } from './bot.js';
+
+// the four statistics cards on the home page; the chief instructor can update them (also from a statistic the bot found)
+const DEFAULT_STATS = [
+  { slot: 1, value: '140.9 مليون', label: 'مسافر عبر مطارات المملكة', note: 'نمو 9.6% · الهيئة العامة للطيران المدني', url: '' },
+  { slot: 2, value: '979,800', label: 'رحلة وصول ومغادرة في المملكة', note: 'نمو 8.3% · الهيئة العامة للإحصاء', url: '' },
+  { slot: 3, value: '2,338', label: 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', note: 'خدمات الملاحة الجوية السعودية', url: '' },
+  { slot: 4, value: '38.9 مليون', label: 'رحلة حول العالم، ونحو 4.97 مليار مسافر', note: 'الاتحاد الدولي للنقل الجوي IATA', url: '' },
+];
+async function statsOf(DB) {
+  const rows = Object.fromEntries((await DB.prepare('SELECT * FROM site_stats').all()).results.map((r) => [r.slot, r]));
+  return DEFAULT_STATS.map((d) => rows[d.slot] || d);
+}
 
 const PUBLIC_PROGS = ['051', '054', '055', '325'];
 // free sample lessons on the home page: [programme, lesson id, minutes, Arabic subtitle]
@@ -21,7 +34,11 @@ async function ensure(DB) {
       subject TEXT, message TEXT NOT NULL, ip TEXT, seen INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
     DB.prepare(`CREATE TABLE IF NOT EXISTS site_ratings ( id INTEGER PRIMARY KEY AUTOINCREMENT, stars INTEGER NOT NULL, comment TEXT,
       user_id INTEGER, ip TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
+    DB.prepare(`CREATE TABLE IF NOT EXISTS site_stats ( slot INTEGER PRIMARY KEY, value TEXT NOT NULL, label TEXT NOT NULL, note TEXT, url TEXT,
+      updated TEXT NOT NULL DEFAULT (datetime('now')) )`),
   ]);
+  const cols = (await DB.prepare('PRAGMA table_info(site_news)').all()).results.map((c) => c.name);
+  if (!cols.includes('source')) await DB.prepare('ALTER TABLE site_news ADD COLUMN source TEXT').run();
   ready = true;
 }
 const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -44,9 +61,9 @@ export async function site(req, env, url, p, h) {
     const catalog = Object.entries(PROGRAMS).map(([id, P]) => ({ id, title: P.title, ar: P.ar, modules: P.modules.length,
       lessons: P.modules.reduce((n, mm) => n + mm.lessons.length, 0), open: PUBLIC_PROGS.includes(id) })).sort((x, y) => x.id.localeCompare(y.id));
     const samples = SAMPLES.map(([prog, id, sub]) => { const l = sampleLesson(prog, id); return l && { prog, id, sub, title: l.title, ar: l.ar.title, min: l.min, module: l.module }; }).filter(Boolean);
-    const news = (await DB.prepare("SELECT id,title,summary,url,date FROM site_news WHERE kind='news' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
-    const events = (await DB.prepare("SELECT id,title,summary,url,date,place FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
-    return json({ catalog, samples, news, events, rating: await rating(DB) });
+    const news = (await DB.prepare("SELECT id,title,summary,url,date,source FROM site_news WHERE kind='news' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
+    const events = (await DB.prepare("SELECT id,title,summary,url,date,place,source FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
+    return json({ catalog, samples, news, events, stats: await statsOf(DB), rating: await rating(DB) });
   }
   if (m === 'GET' && p === '/sample') {
     const prog = url.searchParams.get('p'), id = url.searchParams.get('l');
@@ -93,13 +110,57 @@ export async function siteAdmin(req, env, url, a, u, h) {
     const title = clip(b.title, 160), date = okDate(b.date);
     if (title.length < 3) return err('اكتب العنوان');
     if (!date) return err('اختر التاريخ');
-    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,created_by) VALUES(?,?,?,?,?,?,?)')
-      .bind(kind, title, clip(b.summary, 400) || null, okUrl(b.url) || null, date, clip(b.place, 120) || null, u.id).run();
+    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,source,created_by) VALUES(?,?,?,?,?,?,?,?)')
+      .bind(kind, title, clip(b.summary, 400) || null, okUrl(b.url) || null, date, clip(b.place, 120) || null, clip(b.source, 120) || null, u.id).run();
     return json({ ok: true });
   }
   if ((mm = a.match(/^\/news\/(\d+)$/)) && m === 'DELETE') { await DB.prepare('DELETE FROM site_news WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
   if (m === 'GET' && a === '/messages') return json({ items: (await DB.prepare('SELECT id,name,email,subject,message,seen,at FROM site_messages ORDER BY id DESC LIMIT 300').all()).results });
   if ((mm = a.match(/^\/messages\/(\d+)\/seen$/)) && m === 'POST') { await DB.prepare('UPDATE site_messages SET seen=1 WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
+  // ----- statistics cards -----
+  if (m === 'GET' && a === '/stats') return json({ items: await statsOf(DB) });
+  if (m === 'POST' && a === '/stats') {
+    const b = await body(req); const slot = +b.slot;
+    if (![1, 2, 3, 4].includes(slot)) return err('اختر البطاقة');
+    const value = clip(b.value, 40), label = clip(b.label, 120);
+    if (!value || !label) return err('اكتب الرقم ووصفه');
+    await DB.prepare(`INSERT INTO site_stats(slot,value,label,note,url,updated) VALUES(?,?,?,?,?,datetime('now'))
+      ON CONFLICT(slot) DO UPDATE SET value=excluded.value,label=excluded.label,note=excluded.note,url=excluded.url,updated=excluded.updated`)
+      .bind(slot, value, label, clip(b.note, 160) || null, okUrl(b.url) || null).run();
+    return json({ ok: true });
+  }
+  if (m === 'POST' && a === '/stats/reset') { await DB.prepare('DELETE FROM site_stats WHERE slot=?').bind(+((await body(req)).slot)).run(); return json({ ok: true }); }
+
+  // ----- news bot: review queue -----
+  if (m === 'GET' && a === '/bot') {
+    await ensureBot(DB);
+    const items = (await DB.prepare("SELECT * FROM bot_items WHERE status='pending' ORDER BY date DESC, id DESC LIMIT 100").all()).results
+      .map((x) => ({ ...x, stats: JSON.parse(x.stats || '[]') }));
+    const runs = (await DB.prepare('SELECT r.* FROM bot_runs r JOIN (SELECT source, MAX(id) id FROM bot_runs GROUP BY source) l ON l.id=r.id').all()).results;
+    return json({ items, runs, sources: (await sourcesOf(DB)).map(({ id, name, url, custom, type }) => ({ id, name, url, custom, type })), ai: !!env.AI });
+  }
+  if (m === 'POST' && a === '/bot/run') { const b = await body(req); return json({ ok: true, report: await runBot(env, b.source || '') }); }
+  if (m === 'POST' && a === '/bot/source') {
+    const b = await body(req); await ensureBot(DB);
+    if (!SOURCES.some((x) => x.id === b.id)) return err('مصدر غير معروف');
+    if (!b.url) { await DB.prepare('DELETE FROM bot_sources WHERE id=?').bind(b.id).run(); return json({ ok: true }); }
+    const url2 = okUrl(b.url); if (!url2) return err('الرابط غير صحيح');
+    await DB.prepare('INSERT INTO bot_sources(id,url) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url').bind(b.id, url2).run();
+    return json({ ok: true });
+  }
+  if ((mm = a.match(/^\/bot\/(\d+)\/(publish|dismiss)$/)) && m === 'POST') {
+    await ensureBot(DB);
+    const it = await DB.prepare("SELECT * FROM bot_items WHERE id=? AND status='pending'").bind(+mm[1]).first();
+    if (!it) return err('غير موجود', 404);
+    if (mm[2] === 'publish') {
+      const b = await body(req); const src = SOURCES.find((x) => x.id === it.source);
+      const title = clip(b.title || it.title_ar, 160); if (title.length < 3) return err('اكتب العنوان');
+      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,created_by) VALUES('news',?,?,?,?,?,?)")
+        .bind(title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source, u.id).run();
+    }
+    await DB.prepare('UPDATE bot_items SET status=? WHERE id=?').bind(mm[2] === 'publish' ? 'published' : 'dismissed', it.id).run();
+    return json({ ok: true });
+  }
   if (m === 'GET' && a === '/ratings') {
     const items = (await DB.prepare('SELECT r.stars,r.comment,r.at,x.name FROM site_ratings r LEFT JOIN users x ON x.id=r.user_id ORDER BY r.id DESC LIMIT 300').all()).results;
     return json({ items, summary: await rating(DB) });

@@ -31,7 +31,11 @@
       <div class="tag ${c.open ? 'open' : ''}">${c.open ? 'متاح لكل حساب مسجّل' : 'لمتدربي الدورات'}</div></div>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(PROG_AR[s.prog] || '')} · ${s.min || 15} دقيقة</div>
       <h3>${esc(s.ar)}</h3><div class="en" dir="ltr">${esc(s.title)}</div><p>${esc(s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">اقرأ الدرس مجاناً ←</a></div></article>`).join('');
-    const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(AR_DATE(x.date))}${ev && x.place ? ' · ' + esc(x.place) : ''}</div><b>${esc(x.title)}</b>${x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? 'التفاصيل' : 'اقرأ الخبر'} ↗</a>` : ''}</li>`;
+    const STATS0 = [['140.9 مليون', 'مسافر عبر مطارات المملكة', 'نمو 9.6% · الهيئة العامة للطيران المدني'], ['979,800', 'رحلة وصول ومغادرة في المملكة', 'نمو 8.3% · الهيئة العامة للإحصاء'],
+      ['2,338', 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', 'خدمات الملاحة الجوية السعودية'], ['38.9 مليون', 'رحلة حول العالم، ونحو 4.97 مليار مسافر', 'الاتحاد الدولي للنقل الجوي IATA']]
+      .map(([value, label, note]) => ({ value, label, note }));
+    const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(x.value)}</b><span>${esc(x.label)}</span><small>${esc(x.note || '')}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">المصدر ↗</a>` : ''}</small></div>`).join('');
+    const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(AR_DATE(x.date))}${ev && x.place ? ' · ' + esc(x.place) : ''}</div><b>${esc(x.title)}</b>${x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x.source ? `<div class="src">المصدر: ${esc(x.source)}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? 'التفاصيل' : x.source ? 'اقرأ الخبر في موقع المصدر' : 'اقرأ الخبر'} ↗</a>` : ''}</li>`;
     const news = D.news.length ? `<ul class="lp-news">${D.news.map((x) => item(x, false)).join('')}</ul>` : '<p class="lp-empty">لا توجد أخبار منشورة حالياً.</p>';
     const events = D.events.length ? `<ul class="lp-news">${D.events.map((x) => item(x, true)).join('')}</ul>` : '<p class="lp-empty">لا توجد فعاليات قادمة حالياً.</p>';
     const auth = signed ? `<a class="lp-btn gold" href="#/home">صفحاتي</a>`
@@ -46,12 +50,8 @@
 <div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">تعلّم معنا</button>${signed ? '' : '<a class="lp-btn line big" href="#/register">سجّل هنا</a>'}</div></div>
 <div class="lp-hero-art">${RADAR}</div></div></section>
 
-<section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>الطيران بالأرقام</h2><p class="lp-sub">أرقام رسمية لعام 2025، وخلف كل رقم منها مراقبون جويون.</p>
-<div class="lp-grid4">
-<div class="lp-stat"><b>140.9 مليون</b><span>مسافر عبر مطارات المملكة</span><small>نمو 9.6% · الهيئة العامة للطيران المدني</small></div>
-<div class="lp-stat"><b>979,800</b><span>رحلة وصول ومغادرة في المملكة</span><small>نمو 8.3% · الهيئة العامة للإحصاء</small></div>
-<div class="lp-stat"><b>2,338</b><span>رحلة في يوم واحد، رقم قياسي في موسم حج 1446</span><small>خدمات الملاحة الجوية السعودية</small></div>
-<div class="lp-stat"><b>38.9 مليون</b><span>رحلة حول العالم، ونحو 4.97 مليار مسافر</span><small>الاتحاد الدولي للنقل الجوي IATA</small></div></div>
+<section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>الطيران بالأرقام</h2><p class="lp-sub">أرقام رسمية من مصادرها، وخلف كل رقم منها مراقبون جويون.</p>
+<div class="lp-grid4">${stats}</div>
 <div class="lp-band"><span><b>20</b> برج مراقبة</span><span><b>2</b> مركزان إقليميان بـ <b>15</b> قطاعاً</span><span><b>10</b> مراكز اقتراب</span><span><b>+1,200</b> جهاز ملاحة</span><small>منظومة الملاحة الجوية في المملكة · الهيئة العامة للطيران المدني</small></div>
 </div></section>
 
