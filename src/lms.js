@@ -103,7 +103,8 @@ export async function lms(req, env, url, path, u, h) {
     const track = c && P.tracks !== false && P.types.length > 1 ? c.type : '';
     const ix = indexOf(viewOf(prog, track));
     return json({ me: { name: u.name, emp_id: u.emp_id, staff }, program: { id: prog, title: P.title, ar: P.ar, track },
-      course: c ? { id: c.id, title: c.title } : { id: 0, title: 'معاينة المدرب' },
+      brand: h.brandOf ? await h.brandOf(u) : null,
+      course: c ? { id: c.id, title: c.title } : { id: 0, title: staff ? 'معاينة المدرب' : 'تعلّم ذاتي' },
       pass: Math.round(PASS * 100), modules: publicContent(prog, ix), progress: await progressOf(env, u.id, cid, prog) });
   }
 

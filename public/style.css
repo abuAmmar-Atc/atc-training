@@ -41,3 +41,4 @@ input[dir=ltr]{text-align:left}
 .modal.hidden{display:none}.modal-box{background:#fff;border-radius:12px;padding:18px;max-width:720px;width:100%;max-height:85vh;overflow:auto}
 .temp{font-family:ui-monospace,monospace;font-size:22px;direction:ltr;background:#fff3e0;padding:6px 12px;border-radius:8px;display:inline-block}
 .tbl td input{min-width:130px}
+.card.live{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-color:#f3c9a8;background:#fffaf5}

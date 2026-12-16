@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS users ( id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'trainee', pw TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', source TEXT NOT NULL DEFAULT 'self', fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0, last_login TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')) );
+CREATE TABLE IF NOT EXISTS users ( id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id TEXT UNIQUE NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'trainee', pw TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', source TEXT NOT NULL DEFAULT 'self', fails INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0, last_login TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), email TEXT, email_verified INTEGER NOT NULL DEFAULT 0 );
 CREATE TABLE IF NOT EXISTS courses ( id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, title TEXT NOT NULL, join_code TEXT UNIQUE NOT NULL, start_date TEXT, end_date TEXT, reg_open INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')) );
 CREATE TABLE IF NOT EXISTS enrollments ( user_id INTEGER NOT NULL, course_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (user_id, course_id) );
 CREATE TABLE IF NOT EXISTS sessions ( token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL );
@@ -16,3 +16,6 @@ CREATE INDEX IF NOT EXISTS idx_lms_user ON lms_attempts(user_id, course_id, quiz
 CREATE INDEX IF NOT EXISTS idx_lms_course ON lms_attempts(course_id);
 CREATE TABLE IF NOT EXISTS log_results ( log_id INTEGER PRIMARY KEY, score INTEGER, pass INTEGER, errors INTEGER, metrics TEXT, detail TEXT, sim_time TEXT );
 CREATE TABLE IF NOT EXISTS assessments ( log_id INTEGER PRIMARY KEY, by_user INTEGER, overall TEXT, comps TEXT, strengths TEXT, improve TEXT, plan TEXT, at TEXT );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE TABLE IF NOT EXISTS email_tokens ( hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL, email TEXT NOT NULL, expires INTEGER NOT NULL, created INTEGER NOT NULL );
+CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, kind);

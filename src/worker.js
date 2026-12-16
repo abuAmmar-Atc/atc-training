@@ -1,6 +1,7 @@
 // SACA ATC Training Portal — Cloudflare Worker (API + protected course pages)
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
+import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
 
 // order = order shown in the portal (051 first, then each specialty with its theory and practical pages)
 const TYPES = {
@@ -73,7 +74,61 @@ function validateNew(b) {
   if (String(b.password || '').length < 8) return 'كلمة المرور 8 خانات على الأقل';
   return null;
 }
-const pub = (u) => ({ id: u.id, name: u.name, emp_id: u.emp_id, role: u.role, status: u.status, must_change: !!u.must_change });
+const pub = (u) => ({ id: u.id, name: u.name, emp_id: u.emp_id, role: u.role, status: u.status, must_change: !!u.must_change,
+  email: u.email || '', email_verified: !!u.email_verified });
+
+// ---------- e-mail accounts ----------
+// Every account signs in with its e-mail (or its number), activates it from a link sent by e-mail, and can reset a forgotten password by e-mail.
+const VERIFY_HOURS = 24, RESET_MIN = 60, RESEND_GAP_S = 90;
+const cleanEmail = (s) => String(s ?? '').normalize('NFKC').trim().toLowerCase();
+const validEmail = (e) => e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+let accountsReady = false;
+async function ensureAccounts(DB) {
+  if (accountsReady) return;
+  const cols = (await DB.prepare('PRAGMA table_info(users)').all()).results.map((c) => c.name);
+  if (!cols.includes('email')) await DB.prepare('ALTER TABLE users ADD COLUMN email TEXT').run();
+  if (!cols.includes('email_verified')) await DB.prepare('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0').run();
+  await DB.batch([
+    DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email)'),
+    DB.prepare(`CREATE TABLE IF NOT EXISTS email_tokens ( hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL,
+      email TEXT NOT NULL, expires INTEGER NOT NULL, created INTEGER NOT NULL )`),
+    DB.prepare('CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, kind)'),
+  ]);
+  accountsReady = true;
+}
+// creates a one-time link and sends it; only the token's hash is stored
+async function mailLink(env, url, u, kind, email) {
+  const DB = env.DB;
+  const last = await DB.prepare('SELECT MAX(created) t FROM email_tokens WHERE user_id=? AND kind=?').bind(u.id, kind).first();
+  if (last && last.t && Date.now() - last.t < RESEND_GAP_S * 1000) return { wait: true };
+  const token = toHex(crypto.getRandomValues(new Uint8Array(24)));
+  const life = kind === 'reset' ? RESET_MIN * 60e3 : VERIFY_HOURS * 3600e3;
+  await DB.batch([
+    DB.prepare('DELETE FROM email_tokens WHERE expires<? OR (user_id=? AND kind=?)').bind(Date.now(), u.id, kind),
+    DB.prepare('INSERT INTO email_tokens(hash,user_id,kind,email,expires,created) VALUES(?,?,?,?,?,?)')
+      .bind(await sha(token), u.id, kind, email, Date.now() + life, Date.now()),
+  ]);
+  const link = `${url.origin}/#/${kind === 'reset' ? 'reset' : 'verify'}?t=${token}`;
+  return sendMail(env, url, email, kind === 'reset' ? resetMail(u.name, link) : verifyMail(u.name, link), link);
+}
+async function takeToken(DB, token, kind) {
+  const h = await sha(String(token || ''));
+  const t = await DB.prepare('SELECT * FROM email_tokens WHERE hash=? AND kind=?').bind(h, kind).first();
+  if (!t || t.expires < Date.now()) return null;
+  await DB.prepare('DELETE FROM email_tokens WHERE hash=?').bind(h).run();
+  return t;
+}
+const mailErr = (e) => (String(e.message).startsWith('MAIL_NOT_CONFIGURED')
+  ? err('خدمة البريد غير مهيأة بعد. راجع المدرب.', 503) : err('تعذّر إرسال البريد الآن. حاول لاحقاً.', 502));
+// SACA account: staff, or a trainee who joined a course with its code. Everyone else is a public account.
+async function audienceOf(env, u) {
+  if (isStaff(u)) return 'saca';
+  return (await env.DB.prepare(`SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
+    WHERE e.user_id=? AND e.status IN ('approved','pending') AND c.archived=0`).bind(u.id).first()) ? 'saca' : 'public';
+}
+// theory open to every verified account (ICAO-based content); 052 and 053 are built on SACA local material
+const PUBLIC_THEORY = ['BASIC', 'APS', 'ACS', 'ACP', 'OJTI', 'OJTIR'];
+const publicOk = (u) => u && u.status === 'active' && !u.must_change && !!u.email_verified;
 
 async function currentUser(req, env) {
   const t = getCookie(req, 'sid'); if (!t) return null;
@@ -144,7 +199,8 @@ async function canAccessPage(env, u, type, kind) {
   if (await canAccess(env, u, type)) return true;
   if (kind === 'practical' && SIM_TYPES.includes(type)) return (await hasGrant(env, u, type)) || isOjtiDelegate(env, u);
   // 051 foundation lessons: open to every registered trainee (approved in any active course)
-  if (kind === 'theory' && type === 'BASIC') return isRegistered(env, u);
+  if (kind === 'theory' && type === 'BASIC' && (await isRegistered(env, u))) return true;
+  if (kind === 'theory' && PUBLIC_THEORY.includes(type)) return publicOk(u);
   return false;
 }
 // what the home page may open: { TYPE: { theory, practical } }
@@ -210,6 +266,7 @@ async function api(req, env, url) {
   const p = url.pathname.slice(4);
   const m = req.method;
   const DB = env.DB;
+  await ensureAccounts(DB);
 
   // ----- public -----
   if (m === 'GET' && p === '/status') {
@@ -242,24 +299,86 @@ async function api(req, env, url) {
     return json({ ok: true });
   }
   if (m === 'POST' && p === '/register') {
-    const b = await body(req); const v = validateNew(b); if (v) return err(v);
-    const id = cleanId(b.emp_id);
-    if (await DB.prepare('SELECT 1 FROM users WHERE emp_id=?').bind(id).first())
-      return err('هذا الرقم مسجّل مسبقاً. إذا سجّلك المدرب فادخل بكلمة المرور المؤقتة التي أعطاك إياها.', 409);
-    const res = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source) VALUES(?,?,'trainee',?,'pending','self')")
-      .bind(id, cleanName(b.name), await hashPw(b.password)).run();
-    const uid = res.meta.last_row_id;
+    // e-mail registration for everyone. A course code (from the instructor) makes it a SACA account awaiting the instructor's approval.
+    const b = await body(req); const email = cleanEmail(b.email);
+    if (cleanName(b.name).length < 3) return err('اكتب الاسم كاملاً');
+    if (!validEmail(email)) return err('البريد الإلكتروني غير صحيح');
+    if (String(b.password || '').length < 8) return err('كلمة المرور 8 خانات على الأقل');
+    if (!b.consent) return err('وافق على سياسة حماية البيانات للمتابعة');
     let course = null;
-    if (b.code) {
+    if (String(b.code || '').trim()) {
       course = await DB.prepare('SELECT id,title FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
-      if (course) await DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'pending')").bind(uid, course.id).run();
+      if (!course) return err('رمز الدورة غير صحيح أو التسجيل فيها مغلق. اتركه فارغاً للتسجيل بحساب عام.');
     }
-    return json({ ok: true, matched: !!course, course: course && course.title }, 200, { 'set-cookie': await newSession(env, uid, url) });
+    let id = cleanId(b.emp_id);
+    if (course && !id) return err('اكتب الرقم الوظيفي / رقم المتدرب للتسجيل في الدورة');
+    if (id && !validId(id)) return err('الرقم غير صحيح (أرقام أو حروف إنجليزية، من 3 إلى 20 خانة)');
+    if (!mailReady(env, url)) return err('التسجيل بالبريد غير متاح بعد: خدمة البريد غير مهيأة.', 503);
+    if (await DB.prepare('SELECT 1 FROM users WHERE email=?').bind(email).first())
+      return err('هذا البريد مسجّل مسبقاً. ادخل به، أو اختر «نسيت كلمة المرور».', 409);
+    if (id && (await DB.prepare('SELECT 1 FROM users WHERE emp_id=?').bind(id).first()))
+      return err('هذا الرقم مسجّل مسبقاً. إذا سجّلك المدرب فادخل برقمك وكلمة المرور المؤقتة، ثم أضف بريدك.', 409);
+    if (!id) for (let i = 0; i < 10 && !id; i++) { const c = 'U' + rand(7); if (!(await DB.prepare('SELECT 1 FROM users WHERE emp_id=?').bind(c).first())) id = c; }
+    const res = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source,email,email_verified) VALUES(?,?,'trainee',?,'pending','self',?,0)")
+      .bind(id, cleanName(b.name), await hashPw(b.password), email).run();
+    const uid = res.meta.last_row_id;
+    if (course) await DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'pending')").bind(uid, course.id).run();
+    let sent;
+    try { sent = await mailLink(env, url, { id: uid, name: cleanName(b.name) }, 'verify', email); } catch (e) { return mailErr(e); }
+    return json({ ok: true, email, course: course && course.title, dev_link: sent.dev_link });
+  }
+  // activation link from the e-mail: confirms the address, activates the account and signs in
+  if (m === 'POST' && p === '/verify') {
+    const b = await body(req); const t = await takeToken(DB, b.token, 'verify');
+    if (!t) return err('رابط التفعيل غير صالح أو انتهت مدته. ادخل ببريدك واطلب رابطاً جديداً.', 400);
+    const u = await DB.prepare('SELECT * FROM users WHERE id=?').bind(t.user_id).first();
+    if (!u) return err('الحساب غير موجود', 404);
+    const taken = await DB.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').bind(t.email, u.id).first();
+    if (taken) return err('هذا البريد صار مستخدماً في حساب آخر.', 409);
+    await DB.prepare("UPDATE users SET email=?, email_verified=1, status=CASE WHEN status='pending' THEN 'active' ELSE status END WHERE id=?").bind(t.email, u.id).run();
+    if (u.status === 'rejected' || u.status === 'disabled') return json({ ok: true, signed_in: false });
+    return json({ ok: true, signed_in: true }, 200, { 'set-cookie': await newSession(env, u.id, url) });
+  }
+  // new activation link (the answer is the same whether or not the address exists)
+  if (m === 'POST' && p === '/resend') {
+    const b = await body(req); const email = cleanEmail(b.email);
+    const u = validEmail(email) && (await DB.prepare('SELECT * FROM users WHERE email=? AND email_verified=0').bind(email).first());
+    let dev;
+    if (u) { try { dev = (await mailLink(env, url, u, 'verify', email)).dev_link; } catch (e) { return mailErr(e); } }
+    return json({ ok: true, dev_link: dev });
+  }
+  // forgotten password: a one-time link by e-mail (the answer is the same whether or not the address exists)
+  if (m === 'POST' && p === '/forgot') {
+    const b = await body(req); const email = cleanEmail(b.email);
+    if (!validEmail(email)) return err('اكتب بريدك الإلكتروني');
+    if (!mailReady(env, url)) return err('خدمة البريد غير مهيأة بعد. اطلب من المدرب كلمة مرور مؤقتة.', 503);
+    const u = await DB.prepare("SELECT * FROM users WHERE email=? AND status NOT IN ('rejected','disabled')").bind(email).first();
+    let dev;
+    if (u) { try { dev = (await mailLink(env, url, u, 'reset', email)).dev_link; } catch (e) { return mailErr(e); } }
+    return json({ ok: true, dev_link: dev });
+  }
+  if (m === 'POST' && p === '/reset') {
+    const b = await body(req);
+    if (String(b.password || '').length < 8) return err('كلمة المرور 8 خانات على الأقل');
+    const t = await takeToken(DB, b.token, 'reset');
+    if (!t) return err('رابط إعادة التعيين غير صالح أو انتهت مدته. اطلب رابطاً جديداً.', 400);
+    const u = await DB.prepare('SELECT * FROM users WHERE id=? AND email=?').bind(t.user_id, t.email).first();
+    if (!u) return err('الحساب غير موجود', 404);
+    const role = u.role === 'chief' ? 12 : 8;
+    if (String(b.password).length < role) return err(`كلمة المرور ${role} خانة على الأقل لهذا الحساب`);
+    await DB.batch([
+      DB.prepare("UPDATE users SET pw=?, must_change=0, fails=0, locked_until=0, email_verified=1, status=CASE WHEN status='pending' THEN 'active' ELSE status END WHERE id=?")
+        .bind(await hashPw(b.password), u.id),
+      DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(u.id),
+      DB.prepare("DELETE FROM email_tokens WHERE user_id=? AND kind='reset'").bind(u.id),
+    ]);
+    return json({ ok: true });
   }
   if (m === 'POST' && p === '/login') {
-    const b = await body(req);
-    const u = await DB.prepare('SELECT * FROM users WHERE emp_id=?').bind(cleanId(b.emp_id)).first();
-    const bad = 'الرقم أو كلمة المرور غير صحيحة';
+    const b = await body(req); const who = String(b.login ?? b.emp_id ?? '');
+    const u = who.includes('@') ? await DB.prepare('SELECT * FROM users WHERE email=?').bind(cleanEmail(who)).first()
+      : await DB.prepare('SELECT * FROM users WHERE emp_id=?').bind(cleanId(who)).first();
+    const bad = 'البريد أو الرقم أو كلمة المرور غير صحيحة';
     if (!u) return err(bad, 401);
     if (u.locked_until > Date.now()) return err(`محاولات كثيرة. حاول بعد ${LOCK_MIN} دقيقة أو اطلب من المدرب إعادة تعيين كلمة المرور.`, 429);
     if (!(await checkPw(String(b.password || ''), u.pw))) {
@@ -270,8 +389,10 @@ async function api(req, env, url) {
     }
     if (u.status === 'rejected') return err('لم يُعتمد هذا التسجيل. راجع المدرب.', 403);
     if (u.status === 'disabled') return err('الحساب موقوف. راجع المدرب.', 403);
+    if (u.email && !u.email_verified && u.source === 'self') return json({ error: 'فعّل حسابك أولاً من الرابط المرسل إلى بريدك.', unverified: true, email: u.email }, 403);
     await DB.prepare('UPDATE users SET fails=0, locked_until=0, last_login=datetime(\'now\') WHERE id=?').bind(u.id).run();
-    return json({ ok: true, user: pub(u), courses: await userCourses(env, u.id), access: await accessMap(env, u) }, 200,
+    const aud = await audienceOf(env, u);
+    return json({ ok: true, user: pub(u), audience: aud, brand: BRAND[aud], courses: await userCourses(env, u.id), access: await accessMap(env, u) }, 200,
       { 'set-cookie': await newSession(env, u.id, url) });
   }
   if (m === 'POST' && p === '/logout') {
@@ -284,7 +405,22 @@ async function api(req, env, url) {
   const u = await currentUser(req, env);
   if (!u) return err('يلزم تسجيل الدخول', 401);
 
-  if (m === 'GET' && p === '/me') return json({ user: pub(u), courses: await userCourses(env, u.id), access: await accessMap(env, u) });
+  if (m === 'GET' && p === '/me') {
+    const aud = await audienceOf(env, u);
+    return json({ user: pub(u), audience: aud, brand: BRAND[aud], courses: await userCourses(env, u.id), access: await accessMap(env, u) });
+  }
+  // add or change the account's e-mail: takes effect only after the link sent to the new address is opened
+  if (m === 'POST' && p === '/email') {
+    const b = await body(req); const email = cleanEmail(b.email);
+    if (!validEmail(email)) return err('البريد الإلكتروني غير صحيح');
+    if (!(await checkPw(String(b.password || ''), u.pw))) return err('كلمة المرور غير صحيحة');
+    if (email === u.email && u.email_verified) return err('هذا هو بريدك الحالي');
+    if (await DB.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').bind(email, u.id).first()) return err('هذا البريد مستخدم في حساب آخر', 409);
+    let sent;
+    try { sent = await mailLink(env, url, u, 'verify', email); } catch (e) { return mailErr(e); }
+    if (sent.wait) return err('أُرسل رابط قبل قليل. انتظر دقيقة ثم أعد المحاولة.', 429);
+    return json({ ok: true, email, dev_link: sent.dev_link });
+  }
 
   if (m === 'POST' && p === '/password') {
     const b = await body(req);
@@ -362,7 +498,7 @@ async function api(req, env, url) {
   if (p.startsWith('/ojtir/')) return ojtir(req, env, url, p.slice(6), u);
 
   // ----- theory lessons and in-page tests (051–055) -----
-  if (p.startsWith('/lms/')) return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess: (e, x, t) => canAccessPage(e, x, t, 'theory') });
+  if (p.startsWith('/lms/')) return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess: (e, x, t) => canAccessPage(e, x, t, 'theory'), brandOf: async (x) => BRAND[await audienceOf(env, x)] });
 
   // ----- staff (chief instructor + instructors) -----
   if (!p.startsWith('/admin/')) return err('غير موجود', 404);
@@ -436,7 +572,7 @@ async function admin(req, env, url, a, u) {
         c.id course_id,c.title course_title,c.type course_type
       FROM users u LEFT JOIN enrollments e ON e.user_id=u.id AND e.status='pending'
       LEFT JOIN courses c ON c.id=e.course_id
-      WHERE u.role='trainee' AND (u.status='pending' OR e.course_id IS NOT NULL)
+      WHERE u.role='trainee' AND NOT (u.source='self' AND u.email IS NOT NULL AND u.email_verified=0) AND (u.status='pending' OR e.course_id IS NOT NULL)
       ORDER BY u.created_at`).all()).results
       .filter((r) => (r.course_id ? inScope(scope, r.course_id) : isChief(u)));
     return json({ courses, requests, types: TYPES, perms, me: pub(u) });
@@ -654,10 +790,10 @@ async function admin(req, env, url, a, u) {
   if (m === 'GET' && a === '/users') {
     const q = '%' + cleanName(url.searchParams.get('q') || '') + '%';
     const where = isChief(u) ? '1=1' : `u.role='trainee' AND EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.user_id=u.id AND ${sqlScope(scope, 'e2.course_id')})`;
-    const { results } = await DB.prepare(`SELECT u.id,u.name,u.emp_id,u.role,u.status,u.must_change,u.source,u.last_login,
+    const { results } = await DB.prepare(`SELECT u.id,u.name,u.emp_id,u.email,u.email_verified,u.role,u.status,u.must_change,u.source,u.last_login,
         (SELECT GROUP_CONCAT(c.title || CASE e.status WHEN 'pending' THEN ' (بانتظار)' WHEN 'transferred' THEN ' (نُقل)' WHEN 'removed' THEN ' (أُزيل)' WHEN 'rejected' THEN ' (مرفوض)' ELSE '' END, '، ')
            FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id) courses
-      FROM users u WHERE (u.name LIKE ? OR u.emp_id LIKE ?) AND ${where} ORDER BY u.role DESC, u.name LIMIT 200`).bind(q, q).all();
+      FROM users u WHERE (u.name LIKE ? OR u.emp_id LIKE ? OR u.email LIKE ?) AND ${where} ORDER BY u.role DESC, u.name LIMIT 200`).bind(q, q, q.toLowerCase()).all();
     return json({ users: results });
   }
   // full trainee record, kept for future use (all courses, history, training, exercises)
