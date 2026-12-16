@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>درس نموذجي — منصة تدريب المراقبة الجوية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b2545;--blue:#1d4e89;--sky:#e8f0fa;--or:#ff6a13;--ok:#1f7a4d;--bad:#b42318;--line:#d9e1ec;--mut:#5b6b80;--bg:#f5f7fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#13243a;font:16px/1.65 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.top{background:var(--navy);color:#fff;padding:14px max(4vw,14px)}
+.top .in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}.logo{background:#fff;color:var(--navy);font-weight:700;border-radius:8px;padding:5px 9px;letter-spacing:1px}
+.brand b{font-size:17px}.brand small{display:block;opacity:.75;font-size:12px}
+.top a,.top button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:8px;padding:7px 11px;text-decoration:none;font-size:14px}
+.lesson{direction:ltr;text-align:left;font-family:Inter,system-ui,sans-serif;font-size:16.5px;max-width:760px}
+.lesson h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:4px 0 8px;color:var(--navy)}
+.lesson h3{font-size:19px;color:var(--blue);margin:26px 0 8px}
+.lesson .kick{font-size:13px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.obj{background:var(--sky);border-radius:10px;padding:12px 16px;margin:14px 0}.obj b{color:var(--navy)}.obj ul{margin:6px 0 0;padding-left:20px}
+figure{margin:18px 0}.fig{background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto}.fig svg{width:100%;height:auto;min-width:520px;display:block}
+figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;display:block;overflow-x:auto}table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}table.t th{background:var(--sky);color:var(--navy)}
+.keys{border-left:4px solid var(--or);background:#fff8f2;border-radius:8px;padding:12px 16px;margin:24px 0 8px}.keys ul{margin:6px 0 0;padding-left:20px}
+.small{font-size:13px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:11px 18px;font-weight:600;min-height:44px}.btn.or{background:var(--or)}.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.msg{background:var(--sky);color:var(--blue);border-radius:9px;padding:10px 14px;margin:8px 0}
+.langbtn{background:#fff!important;color:var(--navy)!important;font-weight:700;border-radius:9px!important;padding:7px 14px!important;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.langbtn svg{width:16px;height:16px}
+.lesson.ar{direction:rtl;text-align:right;font-family:'IBM Plex Sans Arabic',Inter,sans-serif;font-size:17px;line-height:1.85}
+.lesson.ar ul,.lesson.ar ol{padding-left:0;padding-right:22px}.lesson.ar .obj ul,.lesson.ar .keys ul{padding-left:0;padding-right:20px}
+.lesson.ar table.t th,.lesson.ar table.t td{text-align:right}.lesson.ar .keys{border-left:0;border-right:4px solid var(--or)}
+.lesson.ar .kick{letter-spacing:0;text-transform:none}
+.lesson .en,.q .en{unicode-bidi:isolate;direction:ltr;font-family:Inter,sans-serif}
+.top a.home{color:#fff;text-decoration:none}
+.sheet{max-width:860px;margin:18px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,34px)}
+.free{display:inline-block;background:#E7F6EE;color:#1F7A4D;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;margin-bottom:8px}
+.cta-box{margin-top:28px;background:var(--navy);color:#fff;border-radius:14px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;direction:rtl;font-family:'IBM Plex Sans Arabic',sans-serif}
+.cta-box p{margin:0;color:#C9D6E8}.cta-box a{text-decoration:none}
+.btn.gold{background:#F2B33D;color:#0B2545}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand home" href="/"><span class="logo">ATC</span><div><b>منصة تدريب المراقبة الجوية</b><small id="sub">درس نموذجي مجاني</small></div></a>
+  <div style="display:flex;gap:8px"><button class="langbtn" id="lang" onclick="toggle()"></button><a href="/">الصفحة الرئيسية</a></div>
+</div></header>
+<div class="sheet" id="main"><p>…</p></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let LANG = (() => { try { return localStorage.getItem('b051-lang') || 'ar'; } catch { return 'ar'; } })();
+let D = null;
+function render() {
+  const ar = LANG === 'ar', l = D.lesson, t = ar ? l.ar : l;
+  document.documentElement.lang = LANG; document.documentElement.dir = ar ? 'rtl' : 'ltr';
+  $('#lang').textContent = ar ? 'English' : 'عربي';
+  document.title = (ar ? l.ar.title : l.title) + (ar ? ' — درس نموذجي' : ' — sample lesson');
+  const obj = (t.objectives && t.objectives.length ? t.objectives : l.objectives);
+  $('#main').innerHTML = `<div class="lesson ${ar ? 'ar' : ''}"><span class="free">${ar ? 'درس نموذجي مجاني' : 'Free sample lesson'}</span>
+  <div class="kick">${esc(D.prog)} · ${esc(ar ? D.program.ar : D.program.title)} · ${esc(l.module)} · ${ar ? 'نحو' : 'about'} ${l.min || 15} ${ar ? 'دقيقة' : 'min'}</div>
+  <h2>${esc(t.title || l.title)}</h2>
+  ${obj.length ? `<div class="obj"><b>${ar ? 'في نهاية هذا الدرس ستكون قادراً على:' : 'By the end of this lesson you will be able to:'}</b><ul>${obj.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}
+  ${(ar && l.ar.body) ? l.ar.body : l.body}
+  <div class="cta-box"><p>${ar ? 'بعد كل درس في المنصة اختبار قصير، وفي آخر كل وحدة اختبار شامل. سجّل مجاناً لتكمل.' : 'Every lesson ends with a short quiz, and every module with a test. Register free to continue.'}</p>
+  <a class="btn gold" href="/#/register">${ar ? 'سجّل مجاناً' : 'Register free'}</a></div></div>`;
+}
+function toggle() { LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
+(async () => {
+  const q = new URLSearchParams(location.search);
+  try {
+    const r = await fetch('/api/public/sample?p=' + encodeURIComponent(q.get('p') || '') + '&l=' + encodeURIComponent(q.get('l') || ''));
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'تعذّر تحميل الدرس');
+    D = d; render();
+  } catch (x) { $('#main').innerHTML = `<div class="msg">${esc(x.message)}</div><p><a href="/">الصفحة الرئيسية</a></p>`; $('#lang').hidden = true; }
+})();
+</script>
+</body>
+</html>

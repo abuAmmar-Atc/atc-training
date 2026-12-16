@@ -64,18 +64,27 @@ async function loadMe() {
 function renderNav() {
   if (!ME) { $nav.innerHTML = ''; return; }
   $nav.innerHTML = `<span class="who">${esc(ME.name)} · <span dir="ltr">${esc(ME.email || ME.emp_id)}</span></span>
-    ${isStaff() ? `<a href="#/admin">${isChief() ? 'لوحة رئيس المدربين' : 'لوحة المدرب'}</a>` : ''}
+    <a href="#/welcome">الصفحة الرئيسية</a>${isStaff() ? `<a href="#/admin">${isChief() ? 'لوحة رئيس المدربين' : 'لوحة المدرب'}</a>` : ''}
     <a href="#/home">صفحاتي</a><a href="#/account">حسابي</a><button id="logout">خروج</button>`;
   document.getElementById('logout').onclick = async () => { await api('/logout', { body: {} }); ME = null; go('/login'); };
 }
 
+// the public home page replaces the portal header and main area while it is shown
+const $landing = document.getElementById('landing');
+function hideLanding() { document.body.classList.remove('landing'); $landing.hidden = true; $landing.innerHTML = ''; }
+async function showLanding() {
+  document.body.classList.add('landing'); $landing.hidden = false; scrollTo(0, 0);
+  await window.renderLanding($landing, ME, api);
+}
 async function route() {
   const { path, q } = hashParts();
+  hideLanding();
   if (!TYPES.APS) { const s = await api('/status'); TYPES = s.types; if (s.needsSetup) return viewSetup(); }
   // links from the e-mails work whether or not someone is signed in
   if (path === '/verify') return viewVerify(q.get('t'));
   if (path === '/reset') return viewReset(q.get('t'));
   await loadMe(); renderNav();
+  if (path === '/welcome' || (!ME && path === '/')) return showLanding();
   if (!ME) return path === '/register' ? viewRegister() : path === '/recover' ? viewRecover() : path === '/forgot' ? viewForgot() : viewLogin(q.get('next'));
   if (ME.must_change) return viewPassword(true);
   if (path === '/password' || path === '/account') return viewAccount();
@@ -129,7 +138,8 @@ function viewLogin(next) {
   <div id="m"></div><button class="btn full">دخول</button></form>
   <p class="center small"><a href="#/forgot">نسيت كلمة المرور؟</a></p>
   <p class="center small">ليس لديك حساب؟ <a href="#/register">سجّل ببريدك</a></p>
-  <p class="center small muted">إذا سجّلك المدرب، ادخل برقمك وكلمة المرور المؤقتة، ثم أضف بريدك.</p></div>${liveCard()}`;
+  <p class="center small muted">إذا سجّلك المدرب، ادخل برقمك وكلمة المرور المؤقتة، ثم أضف بريدك.</p>
+  <p class="center small"><a href="#/">← الصفحة الرئيسية</a></p></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const m = document.getElementById('m');
     try { const d = await api('/login', { body: form(e.target) }); ME = d.user; COURSES = d.courses; ACCESS = d.access || {}; AUD = d.audience || 'public'; applyBrand(d.brand); renderNav();
@@ -155,7 +165,7 @@ function viewRegister() {
   <label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="consent" value="1" style="width:auto;margin-top:4px" required>
   <span>أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي.</span></label>
   <div id="m"></div><button class="btn full">إنشاء الحساب</button></form>
-  <p class="center small"><a href="#/login">لدي حساب</a></p></div>`;
+  <p class="center small"><a href="#/login">لدي حساب</a> · <a href="#/">الصفحة الرئيسية</a></p></div>`;
   const code = document.getElementById('code'), empw = document.getElementById('empw');
   code.oninput = () => { empw.hidden = !code.value.trim(); empw.querySelector('input').required = !empw.hidden; };
   document.getElementById('f').onsubmit = async (e) => {
@@ -268,21 +278,44 @@ function viewHome() {
 }
 
 // ---------- instructor ----------
-const TABS = { requests: 'طلبات التسجيل', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب', pages: 'صفحات التدريب' };
+const TABS = { requests: 'طلبات التسجيل', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب', pages: 'صفحات التدريب', site: 'الصفحة العامة' };
 let OV = null;
 async function viewAdmin(tab) {
   OV = await api('/admin/overview');
   const n = OV.requests.length; const P = OV.perms;
-  const tabs = Object.entries(TABS).filter(([k]) => (k !== 'staff' || P.chief) && (k !== 'upload' || P.roster));
+  const tabs = Object.entries(TABS).filter(([k]) => ((k !== 'staff' && k !== 'site') || P.chief) && (k !== 'upload' || P.roster));
   if (!tabs.some(([k]) => k === tab)) tab = 'requests';
   $app.innerHTML = `<p class="small muted">${P.chief ? 'رئيس المدربين: كل الدورات والمدربين والصلاحيات.' : `مدرب: دوراتك فقط (${OV.courses.filter((c) => !c.archived).length})${P.transfer ? ' · صلاحية نقل المتدربين' : ''}${P.courses ? ' · صلاحية إنشاء الدورات' : ''}`}</p><div class="tabs">${tabs.map(([k, v]) =>
     `<button class="${k === tab ? 'on' : ''}" onclick="go('/admin?tab=${k}')">${v}${k === 'requests' && n ? ` (${n})` : ''}</button>`).join('')}</div><div id="pane"></div>`;
-  ({ requests: tabRequests, courses: tabCourses, upload: tabUpload, users: tabUsers, staff: tabStaff, log: tabLog, pages: () => viewHomePages() })[tab]();
+  ({ requests: tabRequests, courses: tabCourses, upload: tabUpload, users: tabUsers, staff: tabStaff, log: tabLog, pages: () => viewHomePages(), site: tabSite })[tab]();
 }
 window.go = go;
 const pane = () => document.getElementById('pane');
 const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
+// public home page (chief instructor): news and events, messages from «راسلنا», ratings
+async function tabSite() {
+  const [n, msgs, r] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings')]);
+  const today = new Date().toISOString().slice(0, 10);
+  const unread = msgs.items.filter((x) => !x.seen).length;
+  pane().innerHTML = `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
+  <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
+  <label>العنوان</label><input name="title" required maxlength="160"><label>ملخص قصير (اختياري)</label><input name="summary" maxlength="400">
+  <div class="row"><div><label>الرابط (اختياري)</label><input name="url" dir="ltr" placeholder="https://"></div><div><label>المكان (للفعاليات)</label><input name="place" maxlength="120"></div></div>
+  <div id="nm"></div><button class="btn" style="margin-top:10px">نشر</button></form>
+  <div class="scroll" style="margin-top:14px"><table class="tbl"><tr><th>النوع</th><th>التاريخ</th><th>العنوان</th><th></th></tr>
+  ${n.items.map((x) => `<tr><td>${x.kind === 'event' ? '<span class="badge warn">فعالية</span>' : '<span class="badge">خبر</span>'}</td><td class="small" dir="ltr">${esc(x.date)}</td>
+  <td>${esc(x.title)}${x.url ? ` <a class="small" href="${esc(x.url)}" target="_blank" rel="noopener">↗</a>` : ''}${x.place ? `<div class="small muted">${esc(x.place)}</div>` : ''}</td>
+  <td><button class="btn small bad" onclick="delNews(${x.id})">حذف</button></td></tr>`).join('') || '<tr><td colspan=4 class="muted">لا يوجد شيء منشور.</td></tr>'}</table></div></div>
+  <div class="card"><h2>رسائل «راسلنا» ${unread ? `<span class="badge warn">${unread} جديدة</span>` : ''}</h2><p class="small muted">تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. للرد اضغط على بريد المرسل.</p>
+  ${msgs.items.map((x) => `<div class="course" style="margin-bottom:8px;${x.seen ? 'opacity:.7' : ''}"><div class="small muted">${esc(x.at.slice(0, 16))} · ${esc(x.name)} · <a dir="ltr" href="mailto:${esc(x.email)}?subject=${encodeURIComponent('رد: ' + (x.subject || 'رسالتك'))}">${esc(x.email)}</a></div>
+  ${x.subject ? `<b>${esc(x.subject)}</b>` : ''}<div style="white-space:pre-wrap">${esc(x.message)}</div>${x.seen ? '' : `<button class="btn small ghost" style="align-self:flex-start" onclick="seenMsg(${x.id})">تمت القراءة</button>`}</div>`).join('') || '<p class="muted">لا توجد رسائل.</p>'}</div>
+  <div class="card"><h2>التقييمات</h2><p>${r.summary.n ? `المتوسط <b>${r.summary.avg}</b> من 5 · ${r.summary.n} تقييم` : 'لا توجد تقييمات بعد.'}</p>
+  <div class="scroll"><table class="tbl"><tr><th>التاريخ</th><th>النجوم</th><th>الملاحظة</th><th>الحساب</th></tr>${r.items.map((x) => `<tr><td class="small">${esc(x.at.slice(0, 16))}</td><td style="color:#d89a18">${'★'.repeat(x.stars)}</td><td>${esc(x.comment || '—')}</td><td class="small">${esc(x.name || 'زائر')}</td></tr>`).join('')}</table></div></div>`;
+  document.getElementById('nf').onsubmit = async (e) => { e.preventDefault(); try { await api('/admin/site/news', { body: form(e.target) }); tabSite(); } catch (x) { msg(document.getElementById('nm'), x.message); } };
+}
+window.delNews = async (id) => { if (!confirm('حذف من الصفحة العامة؟')) return; await api('/admin/site/news/' + id, { method: 'DELETE' }); tabSite(); };
+window.seenMsg = async (id) => { await api('/admin/site/messages/' + id + '/seen', { body: {} }); tabSite(); };
 function viewHomePages() {
   pane().innerHTML = `<div class="grid">${PROGS.map((p) => progCard(p, '', (p.type === 'OJTIR' ? '<a class="btn ghost" href="/ojti-refresher/admin">تقارير تمارين Refresher</a>' : '')
     + (p.theory ? `<a class="btn ghost" href="${p.theory}admin">تقارير النظري ${p.n}</a>` : ''))).join('')}</div>`;

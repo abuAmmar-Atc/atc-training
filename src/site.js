@@ -1,0 +1,108 @@
+// Public home page data (no sign-in): programme catalogue, free sample lessons, news and events, rating, and the contact form.
+// Only ICAO-generic content is shown here; programmes built on SACA local material (052, 053) are listed without their lessons.
+import { PROGRAMS, sampleLesson } from './lms.js';
+import { sendMail, contactMail } from './mail.js';
+
+const PUBLIC_PROGS = ['051', '054', '055', '325'];
+// free sample lessons on the home page: [programme, lesson id, minutes, Arabic subtitle]
+export const SAMPLES = [
+  ['051', 'M9L1', 'متى تُعلن مرحلة الشك أو التنبيه أو الاستغاثة، ومن تُبلغ.'],
+  ['054', 'M3L2', 'فئات الاضطراب الخلفي والمسافات خلف الطائرات الثقيلة على النهائي.'],
+  ['055', 'M4L2', 'كيف يُفصل بين الطائرات المتتابعة على الممر نفسه برقم ماخ.'],
+];
+
+let ready = false;
+async function ensure(DB) {
+  if (ready) return;
+  await DB.batch([
+    DB.prepare(`CREATE TABLE IF NOT EXISTS site_news ( id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'news',
+      title TEXT NOT NULL, summary TEXT, url TEXT, date TEXT NOT NULL, place TEXT, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')) )`),
+    DB.prepare(`CREATE TABLE IF NOT EXISTS site_messages ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL,
+      subject TEXT, message TEXT NOT NULL, ip TEXT, seen INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
+    DB.prepare(`CREATE TABLE IF NOT EXISTS site_ratings ( id INTEGER PRIMARY KEY AUTOINCREMENT, stars INTEGER NOT NULL, comment TEXT,
+      user_id INTEGER, ip TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
+  ]);
+  ready = true;
+}
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+// visitors are counted by a one-way hash of their address, never the address itself
+const ipKey = async (req) => toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('atc-site:' + (req.headers.get('cf-connecting-ip') || 'local')))).slice(0, 32);
+const clip = (s, n) => String(s ?? '').normalize('NFKC').trim().slice(0, n);
+const okUrl = (s) => { try { const x = new URL(String(s)); return ['http:', 'https:'].includes(x.protocol) ? x.href : ''; } catch { return ''; } };
+const okDate = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? String(s) : '');
+
+async function rating(DB) {
+  const r = await DB.prepare('SELECT COUNT(*) n, AVG(stars) avg FROM site_ratings').first();
+  return { n: r.n, avg: r.n ? Math.round(r.avg * 10) / 10 : 0 };
+}
+
+export async function site(req, env, url, p, h) {
+  const { json, err, body, currentUser } = h; const DB = env.DB; const m = req.method;
+  await ensure(DB);
+
+  if (m === 'GET' && p === '/home') {
+    const catalog = Object.entries(PROGRAMS).map(([id, P]) => ({ id, title: P.title, ar: P.ar, modules: P.modules.length,
+      lessons: P.modules.reduce((n, mm) => n + mm.lessons.length, 0), open: PUBLIC_PROGS.includes(id) })).sort((x, y) => x.id.localeCompare(y.id));
+    const samples = SAMPLES.map(([prog, id, sub]) => { const l = sampleLesson(prog, id); return l && { prog, id, sub, title: l.title, ar: l.ar.title, min: l.min, module: l.module }; }).filter(Boolean);
+    const news = (await DB.prepare("SELECT id,title,summary,url,date FROM site_news WHERE kind='news' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
+    const events = (await DB.prepare("SELECT id,title,summary,url,date,place FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
+    return json({ catalog, samples, news, events, rating: await rating(DB) });
+  }
+  if (m === 'GET' && p === '/sample') {
+    const prog = url.searchParams.get('p'), id = url.searchParams.get('l');
+    if (!SAMPLES.some(([a, b]) => a === prog && b === id)) return err('هذا الدرس ليس من الدروس النموذجية المفتوحة', 404);
+    const l = sampleLesson(prog, id);
+    return json({ prog, program: { title: PROGRAMS[prog].title, ar: PROGRAMS[prog].ar }, lesson: l });
+  }
+  if (m === 'POST' && p === '/rate') {
+    const b = await body(req); const stars = Math.round(Number(b.stars));
+    if (!(stars >= 1 && stars <= 5)) return err('اختر من 1 إلى 5 نجوم');
+    const ip = await ipKey(req); const u = await currentUser(req, env);
+    const dup = await DB.prepare("SELECT 1 FROM site_ratings WHERE (ip=? OR (user_id IS NOT NULL AND user_id=?)) AND at > datetime('now','-1 day')").bind(ip, u ? u.id : -1).first();
+    if (dup) return err('شكراً لك، سجّلنا تقييمك اليوم. يمكنك التقييم مرة أخرى غداً.', 429);
+    await DB.prepare('INSERT INTO site_ratings(stars,comment,user_id,ip) VALUES(?,?,?,?)').bind(stars, clip(b.comment, 500) || null, u ? u.id : null, ip).run();
+    return json({ ok: true, rating: await rating(DB) });
+  }
+  if (m === 'POST' && p === '/contact') {
+    const b = await body(req);
+    if (b.website) return json({ ok: true }); // hidden field filled = automated spam: accept silently, keep nothing
+    const name = clip(b.name, 80), email = clip(b.email, 120).toLowerCase(), subject = clip(b.subject, 120), message = clip(b.message, 3000);
+    if (name.length < 2) return err('اكتب اسمك');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err('البريد الإلكتروني غير صحيح');
+    if (message.length < 10) return err('اكتب رسالتك (10 أحرف على الأقل)');
+    const ip = await ipKey(req);
+    const n = await DB.prepare("SELECT COUNT(*) n FROM site_messages WHERE ip=? AND at > datetime('now','-1 hour')").bind(ip).first();
+    if (n.n >= 3) return err('أرسلت عدة رسائل خلال ساعة. حاول لاحقاً.', 429);
+    await DB.prepare('INSERT INTO site_messages(name,email,subject,message,ip) VALUES(?,?,?,?,?)').bind(name, email, subject, message, ip).run();
+    // a copy goes to the platform's inbox; replying answers the sender directly
+    const to = env.CONTACT_TO || (env.MAIL_FROM && (String(env.MAIL_FROM).match(/@([^>\s]+)/) || [])[1] ? 'info@' + String(env.MAIL_FROM).match(/@([^>\s]+)/)[1] : '');
+    if (to) { try { await sendMail(env, url, to, contactMail(name, email, subject, message), '', email); } catch { /* the message is kept in the dashboard */ } }
+    return json({ ok: true });
+  }
+  return err('غير موجود', 404);
+}
+
+// chief instructor: news and events, messages, ratings
+export async function siteAdmin(req, env, url, a, u, h) {
+  const { json, err, body, isChief } = h; const DB = env.DB; const m = req.method; let mm;
+  if (!isChief(u)) return err('من صلاحية رئيس المدربين', 403);
+  await ensure(DB);
+  if (m === 'GET' && a === '/news') return json({ items: (await DB.prepare('SELECT * FROM site_news ORDER BY date DESC, id DESC LIMIT 200').all()).results });
+  if (m === 'POST' && a === '/news') {
+    const b = await body(req); const kind = b.kind === 'event' ? 'event' : 'news';
+    const title = clip(b.title, 160), date = okDate(b.date);
+    if (title.length < 3) return err('اكتب العنوان');
+    if (!date) return err('اختر التاريخ');
+    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,created_by) VALUES(?,?,?,?,?,?,?)')
+      .bind(kind, title, clip(b.summary, 400) || null, okUrl(b.url) || null, date, clip(b.place, 120) || null, u.id).run();
+    return json({ ok: true });
+  }
+  if ((mm = a.match(/^\/news\/(\d+)$/)) && m === 'DELETE') { await DB.prepare('DELETE FROM site_news WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
+  if (m === 'GET' && a === '/messages') return json({ items: (await DB.prepare('SELECT id,name,email,subject,message,seen,at FROM site_messages ORDER BY id DESC LIMIT 300').all()).results });
+  if ((mm = a.match(/^\/messages\/(\d+)\/seen$/)) && m === 'POST') { await DB.prepare('UPDATE site_messages SET seen=1 WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
+  if (m === 'GET' && a === '/ratings') {
+    const items = (await DB.prepare('SELECT r.stars,r.comment,r.at,x.name FROM site_ratings r LEFT JOIN users x ON x.id=r.user_id ORDER BY r.id DESC LIMIT 300').all()).results;
+    return json({ items, summary: await rating(DB) });
+  }
+  return err('غير موجود', 404);
+}

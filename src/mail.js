@@ -43,16 +43,27 @@ export function resetMail(name, link) {
   };
 }
 
+export function contactMail(name, email, subject, message) {
+  return {
+    subject: `رسالة من الموقع: ${subject || name}`,
+    html: `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.8"><h3 style="margin:0 0 10px">رسالة جديدة من نموذج «راسلنا»</h3>
+<p><b>الاسم:</b> ${esc(name)}<br><b>البريد:</b> <span dir="ltr">${esc(email)}</span><br><b>الموضوع:</b> ${esc(subject || '—')}</p>
+<div style="white-space:pre-wrap;background:#f4f7fb;border-radius:8px;padding:12px">${esc(message)}</div>
+<p style="font-size:12px;color:#5b6b7d">للرد اضغط «رد» في بريدك، فيصل الرد إلى المرسل مباشرة.</p></div>`,
+    text: `من: ${name} <${email}>\nالموضوع: ${subject || '—'}\n\n${message}`,
+  };
+}
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // returns { sent: true } or, on a local test server, { dev_link }
-export async function sendMail(env, url, to, mail, link) {
+export async function sendMail(env, url, to, mail, link, replyTo) {
   if (isLocal(url) && !env.RESEND_API_KEY) return { dev_link: link };
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) throw new Error('MAIL_NOT_CONFIGURED');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!r.ok) throw new Error('MAIL_SEND_FAILED ' + r.status + ' ' + (await r.text()).slice(0, 200));
   return { sent: true };
