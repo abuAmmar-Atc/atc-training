@@ -109,6 +109,29 @@ async function canAccess(env, u, type) {
     `SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
      WHERE e.user_id=? AND e.status='approved' AND c.type=? AND c.archived=0`).bind(u.id, type).first());
 }
+// Page access beyond the trainee's own course:
+// - every trainee sees all programme cards on the home page, but enters only the course he is enrolled in
+// - OJTI / OJTI Refresher pages: shown to all, entered only by their own enrolled trainees
+// - OJTI delegates (approved in OJTI or OJTI Refresher): also enter every practical simulator page and the 051 lessons
+const SIM_TYPES = ['TWR', 'APP', 'APS', 'ACS', 'ACP'];
+async function isOjtiDelegate(env, u) {
+  if (!u || u.status !== 'active' || u.must_change) return false;
+  return !!(await env.DB.prepare(
+    `SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
+     WHERE e.user_id=? AND e.status='approved' AND c.type IN ('OJTI','OJTIR') AND c.archived=0`).bind(u.id).first());
+}
+async function canAccessPage(env, u, type, kind) {
+  if (await canAccess(env, u, type)) return true;
+  if (kind === 'practical' && SIM_TYPES.includes(type)) return isOjtiDelegate(env, u);
+  if (kind === 'theory' && type === 'BASIC') return isOjtiDelegate(env, u);
+  return false;
+}
+// what the home page may open: { TYPE: { theory, practical } }
+async function accessMap(env, u) {
+  const out = {};
+  for (const t of Object.keys(TYPES)) out[t] = { theory: await canAccessPage(env, u, t, 'theory'), practical: await canAccessPage(env, u, t, 'practical') };
+  return out;
+}
 async function uniqueCode(env, type) {
   for (let i = 0; i < 10; i++) {
     const code = `${type}-${rand(4)}`;
@@ -127,7 +150,8 @@ async function handle(req, env) {
     // live sessions for the simulators (APP, APS, ACS, ACP): one Durable Object per session code
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket upgrade', { status: 426 });
     const u = await currentUser(req, env);
-    if (!u || !((await canAccess(env, u, 'APS')) || (await canAccess(env, u, 'APP')) || (await canAccess(env, u, 'ACS')) || (await canAccess(env, u, 'ACP')))) return new Response('Sign in first', { status: 401 });
+    let wsOk = false; if (u) for (const t of ['APS', 'APP', 'ACS', 'ACP']) if (!wsOk && (await canAccessPage(env, u, t, 'practical'))) wsOk = true;
+    if (!wsOk) return new Response('Sign in first', { status: 401 });
     const code = (url.searchParams.get('room') || 'lab1').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 60) || 'lab1';
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req);
   }
@@ -136,7 +160,7 @@ async function handle(req, env) {
   if (PROGRAMS[seg]) {
     const u = await currentUser(req, env);
     if (!u) return Response.redirect(`${url.origin}/#/login?next=${encodeURIComponent(p)}`, 302);
-    let ok = false; for (const t of PROGRAMS[seg].types) if (!ok && (await canAccess(env, u, t))) ok = true;
+    let ok = false; for (const t of PROGRAMS[seg].types) if (!ok && (await canAccessPage(env, u, t, 'theory'))) ok = true;
     if (!ok) return Response.redirect(`${url.origin}/#/home`, 302);
     const rest = p.split('/').slice(2).join('/');
     if (/^admin(\.html)?$/.test(rest) && !isStaff(u)) return Response.redirect(`${url.origin}/${seg}/`, 302);
@@ -149,7 +173,7 @@ async function handle(req, env) {
   if (type) {
     const u = await currentUser(req, env);
     if (!u) return Response.redirect(`${url.origin}/#/login?next=${encodeURIComponent(p)}`, 302);
-    if (!(await canAccess(env, u, type))) return Response.redirect(`${url.origin}/#/home`, 302);
+    if (!(await canAccessPage(env, u, type, 'practical'))) return Response.redirect(`${url.origin}/#/home`, 302);
     if (/\/admin(\.html)?$/.test(p) && !isStaff(u)) return Response.redirect(`${url.origin}/${TYPES[type].path}/`, 302);
     const res = await env.ASSETS.fetch(req);
     const h = new Headers(res.headers); h.set('cache-control', 'private, no-store');
@@ -223,7 +247,7 @@ async function api(req, env, url) {
     if (u.status === 'rejected') return err('لم يُعتمد هذا التسجيل. راجع المدرب.', 403);
     if (u.status === 'disabled') return err('الحساب موقوف. راجع المدرب.', 403);
     await DB.prepare('UPDATE users SET fails=0, locked_until=0, last_login=datetime(\'now\') WHERE id=?').bind(u.id).run();
-    return json({ ok: true, user: pub(u), courses: await userCourses(env, u.id) }, 200,
+    return json({ ok: true, user: pub(u), courses: await userCourses(env, u.id), access: await accessMap(env, u) }, 200,
       { 'set-cookie': await newSession(env, u.id, url) });
   }
   if (m === 'POST' && p === '/logout') {
@@ -236,7 +260,7 @@ async function api(req, env, url) {
   const u = await currentUser(req, env);
   if (!u) return err('يلزم تسجيل الدخول', 401);
 
-  if (m === 'GET' && p === '/me') return json({ user: pub(u), courses: await userCourses(env, u.id) });
+  if (m === 'GET' && p === '/me') return json({ user: pub(u), courses: await userCourses(env, u.id), access: await accessMap(env, u) });
 
   if (m === 'POST' && p === '/password') {
     const b = await body(req);
@@ -314,7 +338,7 @@ async function api(req, env, url) {
   if (p.startsWith('/ojtir/')) return ojtir(req, env, url, p.slice(6), u);
 
   // ----- theory lessons and in-page tests (051–055) -----
-  if (p.startsWith('/lms/')) return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess });
+  if (p.startsWith('/lms/')) return lms(req, env, url, p.slice(4), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess: (e, x, t) => canAccessPage(e, x, t, 'theory') });
 
   // ----- staff (chief instructor + instructors) -----
   if (!p.startsWith('/admin/')) return err('غير موجود', 404);

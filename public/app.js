@@ -1,7 +1,7 @@
 // SACA ATC Training Portal — front end (no build step)
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
-let ME = null, COURSES = [], TYPES = {};
+let ME = null, COURSES = [], TYPES = {}, ACCESS = {};
 const isStaff = () => ME && (ME.role === 'instructor' || ME.role === 'chief');
 const isChief = () => ME && ME.role === 'chief';
 
@@ -20,9 +20,10 @@ const PROGS = [
 ];
 const progOf = (type) => PROGS.find((p) => p.type === type);
 // a programme card: number and name on top, then the theory and practical buttons
-function progCard(p, sub, extra = '') {
-  const th = p.theory ? `<a class="btn" href="${p.theory}">النظري</a>` : '';
-  const pr = p.practical ? `<a class="btn ${p.theory ? 'ghost' : ''}" href="${p.practical}">${p.theory ? 'العملي' : 'فتح الصفحة'}</a>`
+const LOCK = (t) => `<span class="btn ghost" aria-disabled="true" title="غير متاح لحسابك" style="opacity:.5;cursor:not-allowed">🔒 ${t}</span>`;
+function progCard(p, sub, extra = '', acc = null) {
+  const th = p.theory ? (acc && !acc.theory ? LOCK('النظري') : `<a class="btn" href="${p.theory}">النظري</a>`) : '';
+  const pr = p.practical ? (acc && !acc.practical ? LOCK(p.theory ? 'العملي' : 'فتح الصفحة') : `<a class="btn ${p.theory ? 'ghost' : ''}" href="${p.practical}">${p.theory ? 'العملي' : 'فتح الصفحة'}</a>`)
     : p.practical === '' ? '<span class="btn ghost" aria-disabled="true" style="opacity:.55;cursor:default">العملي — قيد الإعداد</span>' : '';
   return `<div class="course"><span class="type" dir="ltr" style="font-weight:700;font-size:15px;color:var(--navy,#0b2545)">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><span class="small muted">${esc(p.ar)}</span>${sub ? `<b>${esc(sub)}</b>` : ''}${th}${pr}${extra}</div>`;
 }
@@ -49,7 +50,7 @@ const STATUS = { pending: ['بانتظار الاعتماد', 'warn'], active: [
 const badge = (s) => { const [t, k] = STATUS[s] || [s, '']; return `<span class="badge ${k}">${t}</span>`; };
 
 async function loadMe() {
-  try { const d = await api('/me'); ME = d.user; COURSES = d.courses; } catch { ME = null; COURSES = []; }
+  try { const d = await api('/me'); ME = d.user; COURSES = d.courses; ACCESS = d.access || {}; } catch { ME = null; COURSES = []; ACCESS = {}; }
 }
 function renderNav() {
   if (!ME) { $nav.innerHTML = ''; return; }
@@ -116,7 +117,7 @@ function viewLogin(next) {
   <p class="center small muted">إذا سجّلك المدرب، ادخل بكلمة المرور المؤقتة ثم غيّرها.</p></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault();
-    try { const d = await api('/login', { body: form(e.target) }); ME = d.user; COURSES = d.courses; renderNav();
+    try { const d = await api('/login', { body: form(e.target) }); ME = d.user; COURSES = d.courses; ACCESS = d.access || {}; renderNav();
       if (ME.must_change) return viewPassword(true); afterLogin(next); }
     catch (x) { msg(document.getElementById('m'), x.message); }
   };
@@ -165,7 +166,9 @@ function viewHome() {
     return c.status === 'approved' ? progCard(p, c.title)
       : `<div class="course"><span class="type" dir="ltr" style="font-weight:700">${p.n ? p.n + ' — ' : ''}${esc(p.name)}</span><b>${esc(c.title)}</b><span class="badge warn">بانتظار اعتماد المدرب</span></div>`; }).join('');
   const instr = isStaff() ? `<div class="card"><h2>صفحات التدريب</h2><div class="grid">${PROGS.map((p) => progCard(p)).join('')}</div></div>` : '';
-  $app.innerHTML = `${instr}<div class="card"><h2>دوراتي</h2>${cards ? `<div class="grid">${cards}</div>` : '<p class="muted">لا توجد دورات بعد.</p>'}</div>
+  // trainees: every programme is shown; only the pages this account may open are links, the rest are locked
+  const all = !isStaff() && ME.status === 'active' ? `<div class="card"><h2>صفحات التدريب</h2><p class="small muted">تظهر لك كل صفحات البوابة للاطلاع. 🔒 = غير متاحة لحسابك.</p><div class="grid">${PROGS.map((p) => progCard(p, '', '', ACCESS[p.type] || { theory: false, practical: false })).join('')}</div></div>` : '';
+  $app.innerHTML = `${instr}<div class="card"><h2>دوراتي</h2>${cards ? `<div class="grid">${cards}</div>` : '<p class="muted">لا توجد دورات بعد.</p>'}</div>${all}
   <div class="card"><h3>تقاريري</h3><p class="small muted">تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.</p><button class="btn" onclick="myRecord()">عرض تقاريري</button></div>
   <div class="card"><h3>الانضمام إلى دورة أخرى</h3><form id="j" class="row"><input name="code" dir="ltr" placeholder="رمز الدورة" required><button class="btn" style="flex:0">إرسال الطلب</button></form><div id="m"></div></div>`;
   document.getElementById('j').onsubmit = async (e) => {
