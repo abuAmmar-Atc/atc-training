@@ -112,7 +112,8 @@ async function canAccess(env, u, type) {
 // Page access beyond the trainee's own course:
 // - every trainee sees all programme cards on the home page, but enters only the course he is enrolled in
 // - OJTI / OJTI Refresher pages: shown to all, entered only by their own enrolled trainees
-// - OJTI delegates (approved in OJTI or OJTI Refresher): also enter every practical simulator page and the 051 lessons
+// - 051 foundation lessons: every registered trainee
+// - OJTI delegates (approved in OJTI or OJTI Refresher): also enter every practical simulator page
 const SIM_TYPES = ['TWR', 'APP', 'APS', 'ACS', 'ACP'];
 async function isOjtiDelegate(env, u) {
   if (!u || u.status !== 'active' || u.must_change) return false;
@@ -120,10 +121,16 @@ async function isOjtiDelegate(env, u) {
     `SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
      WHERE e.user_id=? AND e.status='approved' AND c.type IN ('OJTI','OJTIR') AND c.archived=0`).bind(u.id).first());
 }
+async function isRegistered(env, u) {
+  if (!u || u.status !== 'active' || u.must_change) return false;
+  return !!(await env.DB.prepare(
+    `SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=? AND e.status='approved' AND c.archived=0`).bind(u.id).first());
+}
 async function canAccessPage(env, u, type, kind) {
   if (await canAccess(env, u, type)) return true;
   if (kind === 'practical' && SIM_TYPES.includes(type)) return isOjtiDelegate(env, u);
-  if (kind === 'theory' && type === 'BASIC') return isOjtiDelegate(env, u);
+  // 051 foundation lessons: open to every registered trainee (approved in any active course)
+  if (kind === 'theory' && type === 'BASIC') return isRegistered(env, u);
   return false;
 }
 // what the home page may open: { TYPE: { theory, practical } }
