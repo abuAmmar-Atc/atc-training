@@ -10,7 +10,7 @@
   const T = {
     ar: {
       dir: 'rtl', other: 'English', brand: 'منصة تدريب المراقبة الجوية',
-      nav: [['about', 'عن المراقبة الجوية'], ['numbers', 'بالأرقام'], ['news', 'الأخبار والفعاليات'], ['learn', 'تعلّم معنا'], ['samples', 'دروس نموذجية'], ['contact', 'راسلنا']],
+      nav: [['about', 'عن المراقبة الجوية'], ['numbers', 'بالأرقام'], ['news', 'الأخبار والفعاليات'], ['learn', 'تعلّم معنا'], ['samples', 'دروس نموذجية'], ['contact', 'راسلنا'], ['share', 'شارك']],
       login: 'دخول', register: 'سجّل الآن', mine: 'صفحاتي',
       pill: 'تدريب بمعايير ICAO · عربي وإنجليزي', h1: 'كل رحلة آمنة تبدأ بمراقبٍ مُدرَّب',
       lead: 'دروس نظرية لكل تخصص، ومحاكيات للبرج والاقتراب والمنطقة مع طيار آلي وتقييم فوري، في مكان واحد.', learnBtn: 'تعلّم معنا', regBtn: 'سجّل هنا',
@@ -34,12 +34,14 @@
       conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
       fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
       notice: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
+      shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
+      shareText: 'منصة تدريب المراقبة الجوية: دروس بمعايير ICAO بالعربية والإنجليزية، ودروس نموذجية مجانية.',
       foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
       date: 'ar-SA-u-ca-gregory-nu-latn',
     },
     en: {
       dir: 'ltr', other: 'عربي', brand: 'ATC Training Platform',
-      nav: [['about', 'About ATC'], ['numbers', 'In numbers'], ['news', 'News & events'], ['learn', 'Learn with us'], ['samples', 'Sample lessons'], ['contact', 'Contact']],
+      nav: [['about', 'About ATC'], ['numbers', 'In numbers'], ['news', 'News & events'], ['learn', 'Learn with us'], ['samples', 'Sample lessons'], ['contact', 'Contact'], ['share', 'Share']],
       login: 'Sign in', register: 'Register', mine: 'My pages',
       pill: 'ICAO-based training · Arabic and English', h1: 'Every safe flight starts with a trained controller',
       lead: 'Theory lessons for every specialisation, and tower, approach and area simulators with an automatic pilot and instant assessment, in one place.', learnBtn: 'Learn with us', regBtn: 'Register here',
@@ -63,6 +65,8 @@
       conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
       fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
       notice: 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.',
+      shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
+      shareText: 'ATC Training Platform: ICAO-based lessons in Arabic and English, with free sample lessons.',
       foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
       date: 'en-GB',
     },
@@ -93,6 +97,12 @@
     { value: '2,338', value_en: '2,338', label: 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', label_en: 'flights in one day, a record in the 1446 Hajj season', note: 'خدمات الملاحة الجوية السعودية', note_en: 'Saudi Air Navigation Services (SANS)' },
     { value: '38.9 مليون', value_en: '38.9 million', label: 'رحلة حول العالم، ونحو 4.97 مليار مسافر', label_en: 'flights worldwide, and about 4.97 billion passengers', note: 'الاتحاد الدولي للنقل الجوي IATA', note_en: 'IATA' },
   ];
+
+  // share links: the platform's address with a short text, in the page language
+  const shareUrl = () => location.origin + '/';
+  const shareLinks = (t) => { const u = encodeURIComponent(shareUrl()), x = encodeURIComponent(t.shareText), xu = encodeURIComponent(t.shareText + ' ' + shareUrl());
+    return [['wa', 'WhatsApp', `https://wa.me/?text=${xu}`], ['x', 'X', `https://x.com/intent/post?text=${x}&url=${u}`], ['in', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+      ['tg', 'Telegram', `https://t.me/share/url?url=${u}&text=${x}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`], ['em', t.mail, `mailto:?subject=${encodeURIComponent(t.brand)}&body=${xu}`]]; };
 
   let DATA = null;
   window.renderLanding = async function (root, me, api) {
@@ -150,7 +160,14 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 <input name="website" class="lp-hp" tabindex="-1" autocomplete="off" aria-hidden="true"><div id="lp-cm"></div><button class="lp-btn blue">${t.conBtn}</button></form></div>
 </div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
+<section id="lp-share" class="lp-sec"><div class="lp-in lp-share"><div><div class="lp-kick">${t.shareK}</div><h2>${t.shareT}</h2><p class="lp-sub">${t.shareS}</p></div>
+<div class="lp-share-btns">${shareLinks(t).map(([k, label, href]) => `<a class="lp-sh ${k}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('')}
+<button type="button" class="lp-sh copy" id="lp-copy">${t.copy}</button>${navigator.share ? `<button type="button" class="lp-sh more" id="lp-more">${t.shareMore}</button>` : ''}
+<div class="lp-link" dir="ltr">atc-training.science</div></div>
+<div class="lp-qr"><img src="/qr.svg" width="150" height="150" alt="${t.qrT}: atc-training.science"><div><b>${t.qrT}</b><p>${t.qrS}</p>
+<a class="lp-sh copy" href="/qr-atc-training.png" download="atc-training-qr.png">⬇ ${t.qrDl}</a></div></div></div></section>
+
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
     root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const x = document.getElementById('lp-' + b.dataset.to); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     document.getElementById('lp-lang').onclick = () => { setLang(en ? 'ar' : 'en'); const y = scrollY; window.renderLanding(root, me, api).then(() => scrollTo(0, y)); if (window.onLangChange) window.onLangChange(); };
@@ -160,6 +177,11 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
     const chosen = () => +((root.querySelector('.lp-stars input:checked') || {}).value || 0);
     stars.forEach((l, i) => { l.onmouseenter = () => paint(i + 1); l.querySelector('input').onchange = () => paint(i + 1); });
     root.querySelector('.lp-stars').onmouseleave = () => paint(chosen());
+    const cp = document.getElementById('lp-copy');
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(shareUrl()); } catch { const i = document.createElement('input'); i.value = shareUrl(); document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); }
+      cp.textContent = t.copied; setTimeout(() => (cp.textContent = t.copy), 2000); };
+    const more = document.getElementById('lp-more');
+    if (more) more.onclick = () => navigator.share({ title: t.brand, text: t.shareText, url: shareUrl() }).catch(() => {});
     const note = (el, msg, ok) => { el.innerHTML = `<div class="lp-msg ${ok ? 'ok' : 'err'}">${esc(en ? ERR_EN[msg] || msg : msg)}</div>`; };
     document.getElementById('lp-rate').onsubmit = async (e) => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target).entries()); const m = document.getElementById('lp-rm');

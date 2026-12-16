@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>درس نموذجي — منصة تدريب المراقبة الجوية</title>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ATC Training Platform">
+<meta property="og:title" content="درس نموذجي مجاني | Free sample lesson — ATC Training Platform">
+<meta property="og:description" content="اقرأ درساً كاملاً في المراقبة الجوية مجاناً، بالعربية والإنجليزية.">
+<meta property="og:image" content="https://atc-training.science/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -69,8 +75,11 @@ function render() {
   ${obj.length ? `<div class="obj"><b>${ar ? 'في نهاية هذا الدرس ستكون قادراً على:' : 'By the end of this lesson you will be able to:'}</b><ul>${obj.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}
   ${(ar && l.ar.body) ? l.ar.body : l.body}
   <div class="cta-box"><p>${ar ? 'بعد كل درس في المنصة اختبار قصير، وفي آخر كل وحدة اختبار شامل. سجّل مجاناً لتكمل.' : 'Every lesson ends with a short quiz, and every module with a test. Register free to continue.'}</p>
-  <a class="btn gold" href="/#/register">${ar ? 'سجّل مجاناً' : 'Register free'}</a></div></div>`;
+  <span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn gold" href="/#/register">${ar ? 'سجّل مجاناً' : 'Register free'}</a>
+  <a class="btn" style="background:#1E8E4E;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent((ar ? 'درس مجاني في المراقبة الجوية: ' + l.ar.title : 'Free ATC lesson: ' + l.title) + ' ' + location.href)}">${ar ? 'شارك عبر WhatsApp' : 'Share on WhatsApp'}</a>
+  <button class="btn ghost" id="cpy" onclick="copyLink()">${ar ? 'نسخ الرابط' : 'Copy link'}</button></span></div></div>`;
 }
+function copyLink() { const b = $('#cpy'), ar = LANG === 'ar'; (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).catch(() => {}).finally(() => { b.textContent = ar ? 'نُسخ ✓' : 'Copied ✓'; }); }
 function toggle() { LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
 (async () => {
   const q = new URLSearchParams(location.search);
