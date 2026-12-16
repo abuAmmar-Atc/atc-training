@@ -120,12 +120,16 @@ const L = () => I18N[LANG];
 const AR = () => LANG === 'ar';
 const lt = (l) => (AR() && l.ar && l.ar.title ? l.ar.title : l.title);
 const mt = (m) => (AR() ? m.ar : m.title);
+// course name in the header; the two names the server gives in Arabic have an English version
+const COURSE_EN = { 'تعلّم ذاتي': 'Self-study', 'معاينة المدرب': 'Instructor preview' };
+function whoLine() { if (!D) return; const c = D.course.title; $('#who').textContent = `${D.me.name} · ${AR() ? c : COURSE_EN[c] || c}`; }
 function chrome() {
   document.documentElement.lang = LANG; document.documentElement.dir = AR() ? 'rtl' : 'ltr';
   document.title = L().title() + ' | ' + BR.short;
   $('#t-title').textContent = L().title(); $('#t-sub').textContent = BR.sub; $('#t-logo').textContent = BR.short; $('#t-portal').textContent = L().portal; $('#adm').textContent = L().adm; $('#t-prog').textContent = L().prog;
   $('#langbtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>${L().other}`;
   $('#langbtn').setAttribute('aria-label', AR() ? 'Switch to English' : 'التحويل إلى العربية');
+  whoLine();
 }
 window.toggleLang = () => {
   LANG = AR() ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {}
@@ -172,7 +176,7 @@ window.home = () => {
     <h2>${esc(L().hello(D.me.name))}</h2><p>${L().intro(D.pass)}</p><p class="small" style="color:var(--mut)">${L().note}</p>
     ${!s.length ? `<div class="msg">${L().notYet}</div>` : next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
     <div class="grid">${D.modules.map((m) => { const n = m.lessons.length + 1; const d = m.ready ? m.lessons.filter((l) => passed(l.id)).length + (passed(m.id + 'F') ? 1 : 0) : 0;
-      return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(mt(m))}</b><span class="${AR() ? 'en' : ''}" style="font-size:13px;color:var(--mut)">${esc(AR() ? m.title : m.ar)}</span>${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : `<div><span class="soon">${L().soon}</span></div>`}</div>`; }).join('')}</div></div>`;
+      return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(mt(m))}</b>${AR() ? `<span class="en" style="font-size:13px;color:var(--mut)">${esc(m.title)}</span>` : ''}${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : `<div><span class="soon">${L().soon}</span></div>`}</div>`; }).join('')}</div></div>`;
 };
 
 function findLesson(id) { for (const m of D.modules) for (const l of m.lessons) if (l.id === id) return { m, l }; }
@@ -230,7 +234,7 @@ async function submit(e) {
   chrome();
   try { D = await api('/course'); } catch (x) { if (x.message !== 'login') $('#main').innerHTML = `<div class="msg">${esc(x.message)}</div>`; return; }
   if (D.brand) { BR = D.brand; chrome(); }
-  $('#who').textContent = `${D.me.name} · ${D.course.title}`; $('#adm').hidden = !D.me.staff;
+  whoLine(); $('#adm').hidden = !D.me.staff;
   const h = location.hash.slice(1);
   if (/^M\d+L\d+$/.test(h) && findLesson(h) && unlocked(h) && findLesson(h).m.ready) lesson(h);
   else if (/^M\d+F$/.test(h) && unlocked(h) && D.modules.some((m) => m.id + 'F' === h && m.ready)) quiz(h);
