@@ -222,9 +222,14 @@ async function uniqueCode(env, type) {
 }
 
 // ---------- routing ----------
+// the platform's own address: visitors who open the default *.workers.dev address are sent there
+const CANONICAL = 'atc-training.science';
 async function handle(req, env) {
   const url = new URL(req.url);
   const p = url.pathname;
+  const home = env.CANONICAL_HOST || CANONICAL;
+  if (url.hostname.endsWith('.workers.dev') && home && req.method === 'GET' && !p.startsWith('/api/') && p !== '/ws')
+    return Response.redirect(`https://${home}${p}${url.search}`, 301);
   if (p.startsWith('/api/')) return api(req, env, url);
 
   if (p === '/ws') {
