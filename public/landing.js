@@ -103,7 +103,7 @@
     const cat = D.catalog.map((c) => `<div class="lp-prog"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
       <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div></div>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
-      <h3>${esc(en ? s.title : s.ar)}</h3><div class="en" dir="${en ? 'rtl' : 'ltr'}">${esc(en ? s.ar : s.title)}</div><p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
+      <h3>${esc(en ? s.title : s.ar)}</h3>${en ? '' : `<div class="en" dir="ltr">${esc(s.title)}</div>`}<p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
     const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}
       ${pick(x, 'source') ? `<div class="src">${t.source}: ${esc(pick(x, 'source'))}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? t.details : x.source ? t.readSrc : t.read} ↗</a>` : ''}</li>`;
     const news = D.news.length ? `<ul class="lp-news">${D.news.map((x) => item(x, false)).join('')}</ul>` : `<p class="lp-empty">${t.noNews}</p>`;

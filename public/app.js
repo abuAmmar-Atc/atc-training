@@ -130,7 +130,7 @@ async function route() {
   if (!ME) return path === '/register' ? viewRegister() : path === '/recover' ? viewRecover() : path === '/forgot' ? viewForgot() : viewLogin(q.get('next'));
   if (ME.must_change) return viewPassword(true);
   if (path === '/password' || path === '/account') return viewAccount();
-  if (path === '/admin' && isStaff()) { document.documentElement.dir = 'rtl'; return viewAdmin(q.get('tab') || 'requests'); }
+  if (path === '/admin' && isStaff()) return viewAdmin(q.get('tab') || 'requests');
   if (path === '/login' || path === '/register' || path === '/') return afterLogin(q.get('next'));
   return viewHome();
 }

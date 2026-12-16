@@ -121,3 +121,11 @@ body.landing .top,body.landing main{display:none}
 .lp-news-it .src{font-size:13px;color:var(--mut);margin-bottom:4px}
 .lp .lp-btn.lang{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
 #langbtn{font-weight:600}
+/* phones: compact header buttons on one line */
+.lp-btn{white-space:nowrap}
+@media (max-width:640px){.lp-head .lp-in{gap:10px}.lp-auth{flex:1 1 100%;justify-content:flex-start}.lp-auth .lp-btn{padding:8px 12px;font-size:14px}.lp-brand b{font-size:16px}}
+/* phones: the portal bar stays one compact row that scrolls sideways */
+@media (max-width:640px){.top{padding:8px 12px}.top .brand small{display:none}.top .brand b{font-size:15px}
+nav#nav{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav#nav::-webkit-scrollbar{display:none}
+nav#nav a,nav#nav button{white-space:nowrap;flex:none;padding:6px 9px}nav#nav .who{display:none}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap;flex:none}}
