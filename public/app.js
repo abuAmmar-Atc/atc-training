@@ -206,7 +206,7 @@ function viewRegister() {
   <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
   <label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="consent" value="1" style="width:auto;margin-top:4px" required>
   <span>${tr('أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي.', 'I agree that my name, e-mail and training results are kept for training only. My data is not shared with anyone, my password is stored encrypted, and I can ask for my account to be deleted.')}</span></label>
-  <p class="small muted">ⓘ ${tr('لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب فقط.', 'We do not grant a technical certificate or professional licence; we only support training.')}</p>
+  <p class="small muted">ⓘ ${tr('لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التعليم ونشر المعلومات وزيادة الوعي.', 'We do not grant a technical certificate or professional licence; we help with education, sharing information and raising awareness.')}</p>
   <div id="m"></div><button class="btn full">${tr('إنشاء الحساب', 'Create account')}</button></form>
   <p class="center small"><a href="#/login">${tr('لدي حساب', 'I already have an account')}</a> · <a href="#/">${tr('الصفحة الرئيسية', 'Home page')}</a></p></div>`;
   const code = document.getElementById('code'), empw = document.getElementById('empw');
