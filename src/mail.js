@@ -47,6 +47,20 @@ export function resetMail(name, link) {
   };
 }
 
+// the platform's answer to a «راسلنا» message, sent from the platform address, with the original message quoted
+export function replyMail(name, subject, reply, original, at) {
+  const q = (t) => esc(t).replace(/\n/g, '<br>');
+  return {
+    subject: `رد: ${subject || 'رسالتك إلى منصة تدريب المراقبة الجوية'} | Re: your message`,
+    html: `<div style="font-family:Tahoma,Arial,sans-serif;line-height:1.8;color:#0b2545;max-width:600px">
+<div dir="auto" style="white-space:normal">${q(reply)}</div>
+<p style="margin:18px 0 4px;color:#5b6b7d;font-size:13px">— ${esc(BRAND.public.name)} · ATC Training Platform</p>
+<div dir="auto" style="margin-top:16px;border-inline-start:3px solid #d9e1ec;padding:6px 12px;color:#5b6b7d;font-size:13px">
+<div>${esc(name)} · ${esc(at)}</div><div>${q(original)}</div></div></div>`,
+    text: `${reply}\n\n— ${BRAND.public.name} · ATC Training Platform\n\n> ${name} · ${at}\n> ${String(original).split('\n').join('\n> ')}`,
+  };
+}
+
 export function contactMail(name, email, subject, message) {
   return {
     subject: `رسالة من الموقع: ${subject || name}`,
@@ -61,13 +75,13 @@ export function contactMail(name, email, subject, message) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // returns { sent: true } or, on a local test server, { dev_link }
-export async function sendMail(env, url, to, mail, link, replyTo) {
+export async function sendMail(env, url, to, mail, link, replyTo, from) {
   if (isLocal(url) && !env.RESEND_API_KEY) return { dev_link: link };
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) throw new Error('MAIL_NOT_CONFIGURED');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: from || env.MAIL_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!r.ok) throw new Error('MAIL_SEND_FAILED ' + r.status + ' ' + (await r.text()).slice(0, 200));
   return { sent: true };

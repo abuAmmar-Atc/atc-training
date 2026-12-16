@@ -1,7 +1,7 @@
 // Public home page data (no sign-in): programme catalogue, free sample lessons, news and events, rating, and the contact form.
 // Only ICAO-generic content is shown here; programmes built on SACA local material (052, 053) are listed without their lessons.
 import { PROGRAMS, sampleLesson } from './lms.js';
-import { sendMail, contactMail } from './mail.js';
+import { sendMail, contactMail, replyMail, mailReady } from './mail.js';
 import { ensureBot, runBot, sourcesOf, SOURCES } from './bot.js';
 
 // the four statistics cards on the home page; the chief instructor can update them (also from a statistic the bot found)
@@ -34,6 +34,8 @@ async function ensure(DB) {
       subject TEXT, message TEXT NOT NULL, ip TEXT, seen INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
     DB.prepare(`CREATE TABLE IF NOT EXISTS site_ratings ( id INTEGER PRIMARY KEY AUTOINCREMENT, stars INTEGER NOT NULL, comment TEXT,
       user_id INTEGER, ip TEXT, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
+    DB.prepare(`CREATE TABLE IF NOT EXISTS site_replies ( id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, body TEXT NOT NULL,
+      by_user INTEGER, sent INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL DEFAULT (datetime('now')) )`),
     DB.prepare(`CREATE TABLE IF NOT EXISTS site_stats ( slot INTEGER PRIMARY KEY, value TEXT NOT NULL, label TEXT NOT NULL, note TEXT, url TEXT,
       updated TEXT NOT NULL DEFAULT (datetime('now')) )`),
   ]);
@@ -102,6 +104,13 @@ export async function site(req, env, url, p, h) {
   return err('غير موجود', 404);
 }
 
+// the platform address replies are sent from: CONTACT_TO, or info@ the domain of MAIL_FROM
+function platformAddress(env) {
+  const dom = (String(env.MAIL_FROM || '').match(/@([^>\s]+)/) || [])[1];
+  const address = env.CONTACT_TO || (dom ? 'info@' + dom : '');
+  return address ? { address, header: `ATC Training <${address}>` } : null;
+}
+
 // chief instructor: news and events, messages, ratings
 export async function siteAdmin(req, env, url, a, u, h) {
   const { json, err, body, isChief } = h; const DB = env.DB; const m = req.method; let mm;
@@ -119,7 +128,25 @@ export async function siteAdmin(req, env, url, a, u, h) {
     return json({ ok: true });
   }
   if ((mm = a.match(/^\/news\/(\d+)$/)) && m === 'DELETE') { await DB.prepare('DELETE FROM site_news WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
-  if (m === 'GET' && a === '/messages') return json({ items: (await DB.prepare('SELECT id,name,email,subject,message,seen,at FROM site_messages ORDER BY id DESC LIMIT 300').all()).results });
+  if (m === 'GET' && a === '/messages') {
+    const items = (await DB.prepare('SELECT id,name,email,subject,message,seen,at FROM site_messages ORDER BY id DESC LIMIT 300').all()).results;
+    const reps = (await DB.prepare('SELECT r.message_id,r.body,r.at,x.name by_name FROM site_replies r LEFT JOIN users x ON x.id=r.by_user WHERE r.sent=1 ORDER BY r.id').all()).results;
+    return json({ items: items.map((x) => ({ ...x, replies: reps.filter((r) => r.message_id === x.id) })), from: platformAddress(env) });
+  }
+  // reply from the platform address (info@ the platform domain); the sender's answer comes back to that inbox
+  if ((mm = a.match(/^\/messages\/(\d+)\/reply$/)) && m === 'POST') {
+    const msg = await DB.prepare('SELECT * FROM site_messages WHERE id=?').bind(+mm[1]).first();
+    if (!msg) return err('غير موجود', 404);
+    const text = String((await body(req)).text || '').trim().slice(0, 5000);
+    if (text.length < 2) return err('اكتب الرد');
+    const from = platformAddress(env);
+    if (!from || !mailReady(env, url)) return err('خدمة البريد غير مهيأة بعد. راجع المدرب.', 503);
+    try { await sendMail(env, url, msg.email, replyMail(msg.name, msg.subject, text, msg.message, msg.at.slice(0, 16)), '', from.address, from.header); }
+    catch { return err('تعذّر إرسال البريد الآن. حاول لاحقاً.', 502); }
+    await DB.batch([DB.prepare('INSERT INTO site_replies(message_id,body,by_user,sent) VALUES(?,?,?,1)').bind(msg.id, text, u.id),
+      DB.prepare('UPDATE site_messages SET seen=1 WHERE id=?').bind(msg.id)]);
+    return json({ ok: true });
+  }
   if ((mm = a.match(/^\/messages\/(\d+)\/seen$/)) && m === 'POST') { await DB.prepare('UPDATE site_messages SET seen=1 WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
   // ----- statistics cards -----
   if (m === 'GET' && a === '/stats') return json({ items: await statsOf(DB) });
