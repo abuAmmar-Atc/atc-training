@@ -256,16 +256,24 @@ window.members = async (cid) => {
   const { members } = await api(`/admin/courses/${cid}/members`);
   const others = OV.courses.filter((x) => !x.archived && x.id !== cid);
   const ES = { approved: ['مسجّل', 'ok'], pending: ['بانتظار', 'warn'], transferred: ['نُقل', ''], removed: ['أُزيل', 'bad'], rejected: ['مرفوض', 'bad'] };
-  openModal(`<h2>${esc(c.title)}</h2><p class="small muted">السجلات محفوظة دائماً: المنقول والمُزال يبقى ظاهراً هنا وفي سجله.</p>
+  const nAp = members.filter((u) => u.enroll_status === 'approved').length; const pend = members.filter((u) => u.enroll_status === 'pending');
+  const rest = members.filter((u) => u.enroll_status !== 'pending');
+  openModal(`<h2>${esc(c.title)}</h2><div>رمز الدورة: <span class="code">${esc(c.join_code)}</span> · الملتحقون فعلياً: <b>${nAp}</b> · طلبات الانضمام: <b>${pend.length}</b></div>
+  ${pend.length ? `<h3 style="margin-top:12px">طلبات الانضمام</h3><div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>التاريخ</th><th></th></tr>
+  ${pend.map((u) => `<tr><td>${esc(u.name)}</td><td dir="ltr">${esc(u.emp_id)}</td><td class="small">${esc((u.enrolled_at || '').slice(0, 16))}</td>
+  <td class="actions"><button class="btn small ok" onclick="approveIn(${u.id},${cid})">اعتماد</button><button class="btn small bad" onclick="rejectIn(${u.id},${cid})">رفض</button></td></tr>`).join('')}</table></div>` : ''}
+  <h3 style="margin-top:12px">المشاركون</h3><p class="small muted">السجلات محفوظة دائماً: المنقول والمُزال يبقى ظاهراً هنا وفي سجله.</p>
   <div class="actions" style="margin-bottom:8px"><button class="btn small ghost" onclick="exportCourse(${cid})">تنزيل سجل الدورة (Excel)</button></div>
   <div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>في الدورة</th><th></th></tr>
-  ${members.map((u) => { const [t, k] = ES[u.enroll_status] || [u.enroll_status, '']; const nm = esc(u.name).replace(/'/g, ''); return `<tr><td>${esc(u.name)}${u.must_change ? ' <span class="badge warn">لم يغيّر المؤقتة</span>' : ''}${u.status !== 'active' ? ' ' + badge(u.status) : ''}</td><td dir="ltr">${esc(u.emp_id)}</td>
+  ${rest.map((u) => { const [t, k] = ES[u.enroll_status] || [u.enroll_status, '']; const nm = esc(u.name).replace(/'/g, ''); return `<tr><td>${esc(u.name)}${u.must_change ? ' <span class="badge warn">لم يغيّر المؤقتة</span>' : ''}${u.status !== 'active' ? ' ' + badge(u.status) : ''}</td><td dir="ltr">${esc(u.emp_id)}</td>
   <td><span class="badge ${k}">${t}</span></td>
   <td class="actions"><button class="btn small" onclick="record(${u.id})">السجل</button>
   ${u.enroll_status === 'approved' ? `${OV.perms.transfer && others.length ? `<select id="tr${u.id}" style="width:auto"><option value="">نقل إلى…</option>${others.map((o) => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select><button class="btn small ghost" onclick="transfer(${u.id},${cid},'${nm}')">نقل</button>` : ''}
   <button class="btn small ghost" onclick="resetPw(${u.id},'${nm}')">كلمة مرور مؤقتة</button>
   <button class="btn small bad" onclick="removeMember(${cid},${u.id})">إزالة</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan=4 class="muted">لا يوجد متدربون.</td></tr>'}</table></div>`);
 };
+window.approveIn = async (uid, cid) => { try { await api('/admin/approve', { body: { user_id: uid, course_id: cid } }); OV = await api('/admin/overview'); if (/tab=users/.test(location.hash)) tabUsers(); members(cid); } catch (x) { alert(x.message); } };
+window.rejectIn = async (uid, cid) => { if (!confirm('رفض طلب الانضمام؟')) return; try { await api('/admin/reject', { body: { user_id: uid, course_id: cid } }); OV = await api('/admin/overview'); if (/tab=users/.test(location.hash)) tabUsers(); members(cid); } catch (x) { alert(x.message); } };
 window.transfer = async (uid, from, name) => {
   const to = Number(document.getElementById('tr' + uid).value); if (!to) return alert('اختر الدورة المنقول إليها');
   const dest = OV.courses.find((x) => x.id === to);
@@ -451,9 +459,19 @@ function toRecords(rows) {
 
 // ----- users -----
 function tabUsers() {
-  pane().innerHTML = `<div class="card"><h2>${OV.perms.chief ? 'كل الحسابات' : 'متدربو دوراتك'}</h2>
+  const ord = Object.keys(TYPES);
+  const act = OV.courses.filter((c) => !c.archived).sort((x, y) => ord.indexOf(x.type) - ord.indexOf(y.type) || y.id - x.id);
+  const old = OV.courses.filter((c) => c.archived);
+  const chip = (c) => `<button class="course" style="text-align:start;cursor:pointer;width:100%;${c.archived ? 'opacity:.6' : ''}" onclick="members(${c.id})">
+    <span class="type">${esc(TYPES[c.type] ? TYPES[c.type].label : c.type)}</span><b>${esc(c.title)}</b>
+    <div>رمز الدورة: <span class="code">${esc(c.join_code)}</span></div>
+    <div class="small">الملتحقون فعلياً: <b>${c.members}</b>${c.pending ? ` · <span class="badge warn">${c.pending} طلب انضمام</span>` : ' · لا طلبات'}${c.archived ? ' · <span class="badge">مؤرشفة</span>' : ''}</div></button>`;
+  pane().innerHTML = `<div class="card"><h2>الدورات</h2><p class="small muted">اضغط على الدورة لعرض المشاركين فيها وطلبات الانضمام إليها.</p>
+  <div class="grid">${act.map(chip).join('') || '<p class="muted">لا توجد دورات فعّالة.</p>'}</div>
+  ${old.length ? `<details style="margin-top:10px"><summary class="small">الدورات المؤرشفة (${old.length})</summary><div class="grid" style="margin-top:8px">${old.map(chip).join('')}</div></details>` : ''}</div>
+  <details class="card"><summary><b>${OV.perms.chief ? 'البحث في كل الحسابات' : 'البحث في متدربي دوراتك'}</b></summary><div style="margin-top:10px">
   <p class="small muted">سجل كل متدرب محفوظ دائماً: دوراته، والنقل والإزالة، وتمارينه ونتائجه، حتى بعد أرشفة الدورة.</p>
-  <form id="s" class="row"><input name="q" placeholder="ابحث بالاسم أو الرقم"><button class="btn" style="flex:0">بحث</button></form><div id="list"></div></div>`;
+  <form id="s" class="row"><input name="q" placeholder="ابحث بالاسم أو الرقم"><button class="btn" style="flex:0">بحث</button></form><div id="list"></div></div></details>`;
   const ROLE = { chief: 'رئيس المدربين', instructor: 'مدرب', trainee: 'متدرب' };
   const load = async (q = '') => {
     const { users } = await api('/admin/users?q=' + encodeURIComponent(q));
