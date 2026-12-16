@@ -1629,7 +1629,7 @@ function reportHTML() {
   const cats = Object.keys(COMP).map(k => `<tr><td>${k}</td><td>${e(COMP[k])}</td><td>${ct[k].n ? ct[k].n + " errors · −" + ct[k].p : "—"}</td><td></td></tr>`).join("");
   const rows = view.err.map(x => { const d = errInfo(x); return `<tr><td>${fmtT(d.tm)}</td><td>${e(d.cs)}</td><td><b>${e(d.t)}</b>${d.val ? " (" + e(d.val) + ")" : ""}<div class="w">${e(d.why)}</div><div class="w"><i>Do next time:</i> ${e(d.fix)}</div></td><td>${d.c}</td><td class="n">−${d.pts}</td></tr>`; }).join("");
   const objs = ex.objs.map(o => `<tr><td>${e(o.o)}</td><td>${o.tm}</td><td>${o.c.join(", ")}</td><td></td></tr>`).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SACA ACS report – ${ex.code}</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SACA ACS report – ${ex.code}</title>
 <style>body{font-family:Segoe UI,Arial,sans-serif;color:#14211f;background:#fff;margin:0;padding:24px;max-width:900px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:16px 0 4px}.sub{color:#5a6b68;font-size:13px}
 table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}td,th{border:1px solid #cfd8d6;padding:6px 8px;vertical-align:top;text-align:left}th{background:#eef3f2}
 .score{display:inline-block;margin:14px 0;padding:10px 16px;border-radius:8px;border:2px solid ${pass ? "#2f8a5c" : "#b8433a"};color:${pass ? "#1d6b44" : "#9c2f27"}}.score b{font-size:34px}.n{white-space:nowrap}.w{color:#41504d;margin-top:3px}.ar{font-family:Tahoma,Arial,sans-serif}

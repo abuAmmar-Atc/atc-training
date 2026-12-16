@@ -1,109 +1,173 @@
-// Public home page: open to every visitor. Aviation and ATC information, statistics, live traffic, news and events,
-// the programmes, free sample lessons, rating and the contact form. Data comes from /api/public/home.
+// Public home page: open to every visitor, in Arabic and English (one button switches; the choice is kept for the whole site).
+// Aviation and ATC information, statistics, live traffic, news and events, the programmes, free sample lessons, rating and contact.
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const FR24 = 'https://www.flightradar24.com/24.20,44.50/6';
   const CONTACT = 'info@atc-training.science';
-  const AR_DATE = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d; } };
-  const PROG_AR = { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار TWR', '053': 'الاقتراب الإجرائي APP', '054': 'الرادار APS / ACS', '055': 'المنطقة الإجرائية ACP', '325': 'مدرب التدريب OJTI' };
-  const PRACT = { '052': 'محاكي البرج', '053': 'محاكي الاقتراب الإجرائي', '054': 'محاكيا الاقتراب والمنطقة', '055': 'محاكي المنطقة الإجرائية', '325': 'رادار الفصل التدريبي' };
+  const getLang = () => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } };
+  const setLang = (l) => { try { localStorage.setItem('b051-lang', l); } catch {} };
+
+  const T = {
+    ar: {
+      dir: 'rtl', other: 'English', brand: 'منصة تدريب المراقبة الجوية',
+      nav: [['about', 'عن المراقبة الجوية'], ['numbers', 'بالأرقام'], ['news', 'الأخبار والفعاليات'], ['learn', 'تعلّم معنا'], ['samples', 'دروس نموذجية'], ['contact', 'راسلنا']],
+      login: 'دخول', register: 'سجّل الآن', mine: 'صفحاتي',
+      pill: 'تدريب بمعايير ICAO · عربي وإنجليزي', h1: 'كل رحلة آمنة تبدأ بمراقبٍ مُدرَّب',
+      lead: 'دروس نظرية لكل تخصص، ومحاكيات للبرج والاقتراب والمنطقة مع طيار آلي وتقييم فوري، في مكان واحد.', learnBtn: 'تعلّم معنا', regBtn: 'سجّل هنا',
+      numT: 'الطيران بالأرقام', numS: 'أرقام رسمية من مصادرها، وخلف كل رقم منها مراقبون جويون.', srcLink: 'المصدر',
+      band: '<span><b>20</b> برج مراقبة</span><span><b>2</b> مركزان إقليميان بـ <b>15</b> قطاعاً</span><span><b>10</b> مراكز اقتراب</span><span><b>+1,200</b> جهاز ملاحة</span><small>منظومة الملاحة الجوية في المملكة · الهيئة العامة للطيران المدني</small>',
+      aboutT: 'ماذا يفعل المراقب الجوي؟', aboutS: 'يمنع التصادم بين الطائرات، وينظّم الحركة لتكون سريعة ومنتظمة، ويعطي الطيارين المعلومات التي يحتاجونها، ويطلق الإنذار عند الطوارئ.',
+      units: [['TWR · البرج', 'من البوابة حتى الإقلاع', 'يدير التدرج والمدارج والهبوط والإقلاع، ويرى الطائرات بعينه.'], ['APP · الاقتراب', 'ترتيب القادمين والمغادرين', 'يرتب الطائرات حول المطار حتى النهائي، بالرادار أو بالإجراءات.'], ['ACC · المنطقة', 'على الطريق بين المطارات', 'يفصل الطائرات على الممرات الجوية في المستويات العالية.']],
+      liveT: '✈ تابع الحركة الجوية اللحظية', liveS: 'شاهد الطائرات الآن فوق المملكة على موقع Flightradar24، في نافذة جديدة ودون تحميل أي برنامج.', liveBtn: 'افتح Flightradar24 ↗',
+      newsK: 'آخر المستجدات', newsT: 'الأخبار والفعاليات', newsH: 'أخبار الطيران', evH: 'الفعاليات القادمة', noNews: 'لا توجد أخبار منشورة حالياً.', noEv: 'لا توجد فعاليات قادمة حالياً.',
+      source: 'المصدر', readSrc: 'اقرأ الخبر في موقع المصدر', read: 'اقرأ الخبر', details: 'التفاصيل',
+      learnK: 'تعلّم معنا', learnT: 'من الأساسيات إلى التأهيل', learnS: 'كل برنامج: دروس بالعربية والإنجليزية، واختبار بعد كل درس، ومحاكي عملي للتخصص.',
+      mods: (m, l) => `${m} وحدات · ${l} درساً`,
+      prog: { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار TWR', '053': 'الاقتراب الإجرائي APP', '054': 'الرادار APS / ACS', '055': 'المنطقة الإجرائية ACP', '325': 'مدرب التدريب OJTI' },
+      pract: { '052': 'محاكي البرج', '053': 'محاكي الاقتراب الإجرائي', '054': 'محاكيا الاقتراب والمنطقة', '055': 'محاكي المنطقة الإجرائية', '325': 'رادار الفصل التدريبي' },
+      samT: 'عيّنة من الدروس', samS: 'اقرأ هذه الدروس مجاناً دون تسجيل. باقي الدروس والاختبارات بعد التسجيل.', min: 'دقيقة', readFree: 'اقرأ الدرس مجاناً ←',
+      ctaT: 'سجّل هنا وابدأ التدريب', ctaS: 'التسجيل بالبريد الإلكتروني. تصلك رسالة تأكيد، وبعد تفعيل حسابك تُفتح لك الدروس. ومن لديه رمز دورة من مدربه يكتبه عند التسجيل.',
+      steps: ['أنشئ حسابك بالبريد', 'افتح رسالة التأكيد', 'فعّل الحساب', 'ابدأ الدروس'],
+      privT: 'حماية بياناتك الشخصية', priv: ['نجمع الاسم والبريد فقط', 'كلمة المرور مشفّرة ولا يراها أحد', 'لا نشارك بياناتك مع أي جهة خارجية', 'نتائجك يراها مدربك فقط', 'تستطيع طلب حذف حسابك في أي وقت عبر «راسلنا»'],
+      rateK: 'قيّمنا', rateT: 'ما رأيك في المنصة؟', rateOf: (n) => `من ${n} تقييم`, rateFirst: 'كن أول من يقيّم المنصة.', stars: 'عدد النجوم', starN: (n) => `${n} نجوم`,
+      rateNote: 'ملاحظتك أو اقتراحك (اختياري)', rateBtn: 'أرسل التقييم', rateOk: 'شكراً لك، وصل تقييمك.',
+      conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
+      fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
+      foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
+      date: 'ar-SA-u-ca-gregory-nu-latn',
+    },
+    en: {
+      dir: 'ltr', other: 'عربي', brand: 'ATC Training Platform',
+      nav: [['about', 'About ATC'], ['numbers', 'In numbers'], ['news', 'News & events'], ['learn', 'Learn with us'], ['samples', 'Sample lessons'], ['contact', 'Contact']],
+      login: 'Sign in', register: 'Register', mine: 'My pages',
+      pill: 'ICAO-based training · Arabic and English', h1: 'Every safe flight starts with a trained controller',
+      lead: 'Theory lessons for every specialisation, and tower, approach and area simulators with an automatic pilot and instant assessment, in one place.', learnBtn: 'Learn with us', regBtn: 'Register here',
+      numT: 'Aviation in numbers', numS: 'Official figures from their sources, and behind each of them are air traffic controllers.', srcLink: 'Source',
+      band: '<span><b>20</b> control towers</span><span><b>2</b> area control centres with <b>15</b> sectors</span><span><b>10</b> approach units</span><span><b>1,200+</b> navigation aids</span><small>Air navigation system of Saudi Arabia · GACA</small>',
+      aboutT: 'What does an air traffic controller do?', aboutS: 'Prevents collisions between aircraft, keeps traffic moving quickly and in order, gives pilots the information they need, and raises the alarm in an emergency.',
+      units: [['TWR · Tower', 'From the gate to take-off', 'Runs taxiing, the runways, landings and take-offs, seeing the aircraft directly.'], ['APP · Approach', 'Sequencing arrivals and departures', 'Orders the aircraft around the airport down to final, by surveillance or by procedures.'], ['ACC · Area', 'En route between airports', 'Separates aircraft on the airways at the higher levels.']],
+      liveT: '✈ Follow live air traffic', liveS: 'See the aircraft over Saudi Arabia right now on Flightradar24, in a new tab, with nothing to install.', liveBtn: 'Open Flightradar24 ↗',
+      newsK: 'Latest', newsT: 'News & events', newsH: 'Aviation news', evH: 'Upcoming events', noNews: 'No news published at the moment.', noEv: 'No upcoming events at the moment.',
+      source: 'Source', readSrc: 'Read on the source website', read: 'Read the news', details: 'Details',
+      learnK: 'Learn with us', learnT: 'From the basics to qualification', learnS: 'Every programme: lessons in Arabic and English, a quiz after each lesson, and a practical simulator.',
+      mods: (m, l) => `${m} modules · ${l} lessons`,
+      prog: { '051': 'Foundation lessons', '052': 'Aerodrome Control TWR', '053': 'Approach Procedural APP', '054': 'Surveillance APS / ACS', '055': 'Area Procedural ACP', '325': 'On-the-Job Training Instructor OJTI' },
+      pract: { '052': 'tower simulator', '053': 'procedural approach simulator', '054': 'approach and area simulators', '055': 'procedural area simulator', '325': 'classroom radar' },
+      samT: 'Sample lessons', samS: 'Read these lessons free, without registering. The other lessons and the quizzes open after registration.', min: 'min', readFree: 'Read the lesson free →',
+      ctaT: 'Register and start training', ctaS: 'Register with your e-mail. You receive a confirmation message, and the lessons open once your account is activated. If your instructor gave you a course code, enter it when registering.',
+      steps: ['Create your account', 'Open the confirmation e-mail', 'Activate the account', 'Start the lessons'],
+      privT: 'Protecting your personal data', priv: ['We keep only your name and e-mail', 'Your password is encrypted and seen by no one', 'Your data is never shared with anyone', 'Only your instructor sees your results', 'You can ask for your account to be deleted at any time through “Contact”'],
+      rateK: 'Rate us', rateT: 'What do you think of the platform?', rateOf: (n) => `from ${n} rating${n === 1 ? '' : 's'}`, rateFirst: 'Be the first to rate the platform.', stars: 'Number of stars', starN: (n) => `${n} stars`,
+      rateNote: 'Your comment or suggestion (optional)', rateBtn: 'Send rating', rateOk: 'Thank you, your rating was received.',
+      conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
+      fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
+      foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
+      date: 'en-GB',
+    },
+  };
+  // server messages arrive in Arabic; the English page shows their English version
+  const ERR_EN = {
+    'اختر من 1 إلى 5 نجوم': 'Choose 1 to 5 stars', 'شكراً لك، سجّلنا تقييمك اليوم. يمكنك التقييم مرة أخرى غداً.': 'Thank you, your rating for today is recorded. You can rate again tomorrow.',
+    'اكتب اسمك': 'Write your name', 'البريد الإلكتروني غير صحيح': 'The e-mail address is not valid', 'اكتب رسالتك (10 أحرف على الأقل)': 'Write your message (at least 10 characters)',
+    'أرسلت عدة رسائل خلال ساعة. حاول لاحقاً.': 'You sent several messages within an hour. Please try later.',
+  };
+  const fmtDate = (d, loc) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d; } };
+  const STARS = (n) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
   const SAMPLE_ART = [
     '<div class="lp-art warm" dir="ltr"><span>INCERFA</span><span>ALERFA</span><span>DETRESFA</span></div>',
     '<div class="lp-art cool" dir="ltr"><i style="--s:52px;background:#FDE3E3">J</i><i style="--s:44px;background:#FFE9D6">H</i><i style="--s:36px;background:#fff">M</i><i style="--s:28px;background:#E7F6EE">L</i></div>',
     '<div class="lp-art green" dir="ltr"><b>M 0.82</b><svg viewBox="0 0 160 40" width="150" height="38" aria-hidden="true"><path d="M8 20H152" stroke="#1F7A55" stroke-width="3" stroke-dasharray="6 5"/><path d="M40 20l-12-7v14z M110 20l-12-7v14z" fill="#0B2545"/></svg><b>M 0.80</b></div>',
   ];
-  const RADAR = `<svg viewBox="0 0 360 360" width="340" height="340" role="img" aria-label="شاشة رادار توضيحية" class="lp-radar" style="direction:ltr">
+  const RADAR = (label) => `<svg viewBox="0 0 360 360" width="340" height="340" role="img" aria-label="${label}" class="lp-radar" style="direction:ltr">
 <circle cx="180" cy="180" r="170" fill="#0E2E57" stroke="#2C5A8F"/><circle cx="180" cy="180" r="120" fill="none" stroke="#2C5A8F" stroke-dasharray="3 5"/><circle cx="180" cy="180" r="70" fill="none" stroke="#2C5A8F" stroke-dasharray="3 5"/>
 <line x1="10" y1="180" x2="350" y2="180" stroke="#1E4677"/><line x1="180" y1="10" x2="180" y2="350" stroke="#1E4677"/>
 <g class="lp-sweep"><path d="M180,180 L180,10 A170,170 0 0 1 300,60 Z" fill="rgba(87,214,166,0.18)"/></g>
 <g fill="#57D6A6"><circle cx="250" cy="110" r="5"/><circle cx="110" cy="240" r="5"/><circle cx="215" cy="265" r="5"/></g>
 <g font-family="Inter,sans-serif" font-size="12" fill="#BFF3DF"><text x="260" y="104">SVA123</text><text x="260" y="119">240↓ 180</text><text x="56" y="234">NAS45</text><text x="56" y="249">110↑ 250</text><text x="225" y="283">FAD9 050</text></g>
 <circle cx="180" cy="180" r="4" fill="#F2B33D"/></svg>`;
-  const STARS = (n) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
+  const STATS0 = [
+    { value: '140.9 مليون', value_en: '140.9 million', label: 'مسافر عبر مطارات المملكة', label_en: 'passengers through Saudi airports', note: 'نمو 9.6% · الهيئة العامة للطيران المدني', note_en: '+9.6% · GACA' },
+    { value: '979,800', value_en: '979,800', label: 'رحلة وصول ومغادرة في المملكة', label_en: 'arriving and departing flights in Saudi Arabia', note: 'نمو 8.3% · الهيئة العامة للإحصاء', note_en: '+8.3% · GASTAT' },
+    { value: '2,338', value_en: '2,338', label: 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', label_en: 'flights in one day, a record in the 1446 Hajj season', note: 'خدمات الملاحة الجوية السعودية', note_en: 'Saudi Air Navigation Services (SANS)' },
+    { value: '38.9 مليون', value_en: '38.9 million', label: 'رحلة حول العالم، ونحو 4.97 مليار مسافر', label_en: 'flights worldwide, and about 4.97 billion passengers', note: 'الاتحاد الدولي للنقل الجوي IATA', note_en: 'IATA' },
+  ];
 
+  let DATA = null;
   window.renderLanding = async function (root, me, api) {
-    let D = { catalog: [], samples: [], news: [], events: [], rating: { n: 0, avg: 0 } };
-    try { D = await api('/public/home'); } catch {}
+    if (!DATA) { try { DATA = await api('/public/home'); } catch { DATA = { catalog: [], samples: [], news: [], events: [], rating: { n: 0, avg: 0 } }; } }
+    const D = DATA; const lang = getLang(); const t = T[lang]; const en = lang === 'en';
+    const pick = (x, k) => (en && x[k + '_en']) || x[k] || '';
+    document.documentElement.lang = lang; document.documentElement.dir = t.dir; document.title = t.brand;
     const signed = !!me;
-    const nav = [['about', 'عن المراقبة الجوية'], ['numbers', 'بالأرقام'], ['news', 'الأخبار والفعاليات'], ['learn', 'تعلّم معنا'], ['samples', 'دروس نموذجية'], ['contact', 'راسلنا']];
-    const cat = D.catalog.map((c) => `<div class="lp-prog"><div class="n">${esc(c.id)}</div><div class="t">${esc(PROG_AR[c.id] || c.ar)}</div>
-      <div class="m">${c.modules} وحدات · ${c.lessons} درساً${PRACT[c.id] ? ' · ' + PRACT[c.id] : ''}</div>
-      <div class="tag ${c.open ? 'open' : ''}">${c.open ? 'متاح لكل حساب مسجّل' : 'لمتدربي الدورات'}</div></div>`).join('');
-    const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(PROG_AR[s.prog] || '')} · ${s.min || 15} دقيقة</div>
-      <h3>${esc(s.ar)}</h3><div class="en" dir="ltr">${esc(s.title)}</div><p>${esc(s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">اقرأ الدرس مجاناً ←</a></div></article>`).join('');
-    const STATS0 = [['140.9 مليون', 'مسافر عبر مطارات المملكة', 'نمو 9.6% · الهيئة العامة للطيران المدني'], ['979,800', 'رحلة وصول ومغادرة في المملكة', 'نمو 8.3% · الهيئة العامة للإحصاء'],
-      ['2,338', 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', 'خدمات الملاحة الجوية السعودية'], ['38.9 مليون', 'رحلة حول العالم، ونحو 4.97 مليار مسافر', 'الاتحاد الدولي للنقل الجوي IATA']]
-      .map(([value, label, note]) => ({ value, label, note }));
-    const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(x.value)}</b><span>${esc(x.label)}</span><small>${esc(x.note || '')}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">المصدر ↗</a>` : ''}</small></div>`).join('');
-    const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(AR_DATE(x.date))}${ev && x.place ? ' · ' + esc(x.place) : ''}</div><b>${esc(x.title)}</b>${x.summary ? `<p>${esc(x.summary)}</p>` : ''}${x.source ? `<div class="src">المصدر: ${esc(x.source)}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? 'التفاصيل' : x.source ? 'اقرأ الخبر في موقع المصدر' : 'اقرأ الخبر'} ↗</a>` : ''}</li>`;
-    const news = D.news.length ? `<ul class="lp-news">${D.news.map((x) => item(x, false)).join('')}</ul>` : '<p class="lp-empty">لا توجد أخبار منشورة حالياً.</p>';
-    const events = D.events.length ? `<ul class="lp-news">${D.events.map((x) => item(x, true)).join('')}</ul>` : '<p class="lp-empty">لا توجد فعاليات قادمة حالياً.</p>';
-    const auth = signed ? `<a class="lp-btn gold" href="#/home">صفحاتي</a>`
-      : `<a class="lp-btn line" href="#/login">دخول</a><a class="lp-btn gold" href="#/register">سجّل الآن</a>`;
+    const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(pick(x, 'value'))}</b><span>${esc(pick(x, 'label'))}</span><small>${esc(pick(x, 'note'))}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t.srcLink} ↗</a>` : ''}</small></div>`).join('');
+    const cat = D.catalog.map((c) => `<div class="lp-prog"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
+      <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div></div>`).join('');
+    const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
+      <h3>${esc(en ? s.title : s.ar)}</h3><div class="en" dir="${en ? 'rtl' : 'ltr'}">${esc(en ? s.ar : s.title)}</div><p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
+    const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}
+      ${pick(x, 'source') ? `<div class="src">${t.source}: ${esc(pick(x, 'source'))}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? t.details : x.source ? t.readSrc : t.read} ↗</a>` : ''}</li>`;
+    const news = D.news.length ? `<ul class="lp-news">${D.news.map((x) => item(x, false)).join('')}</ul>` : `<p class="lp-empty">${t.noNews}</p>`;
+    const events = D.events.length ? `<ul class="lp-news">${D.events.map((x) => item(x, true)).join('')}</ul>` : `<p class="lp-empty">${t.noEv}</p>`;
+    const auth = signed ? `<a class="lp-btn gold" href="#/home">${t.mine}</a>` : `<a class="lp-btn line" href="#/login">${t.login}</a><a class="lp-btn gold" href="#/register">${t.register}</a>`;
+    const rsum = D.rating.n ? `<b>${D.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(D.rating.avg)}</span> <small>${t.rateOf(D.rating.n)}</small>` : `<small>${t.rateFirst}</small>`;
 
-    root.innerHTML = `<div class="lp">
-<header class="lp-head"><div class="lp-in"><div class="lp-brand"><span class="logo">ATC</span><b>منصة تدريب المراقبة الجوية</b></div>
-<nav aria-label="الأقسام">${nav.map(([k, v]) => `<button type="button" data-to="${k}">${v}</button>`).join('')}</nav><div class="lp-auth">${auth}</div></div></header>
+    root.innerHTML = `<div class="lp" dir="${t.dir}">
+<header class="lp-head"><div class="lp-in"><div class="lp-brand"><span class="logo">ATC</span><b>${t.brand}</b></div>
+<nav aria-label="${t.sections}">${t.nav.map(([k, v]) => `<button type="button" data-to="${k}">${v}</button>`).join('')}</nav>
+<div class="lp-auth"><button type="button" class="lp-btn lang" id="lp-lang" lang="${en ? 'ar' : 'en'}">🌐 ${t.other}</button>${auth}</div></div></header>
 
-<section class="lp-hero"><div class="lp-in lp-flex"><div class="lp-hero-t"><div class="lp-pill">تدريب بمعايير ICAO · عربي وإنجليزي</div>
-<h1>كل رحلة آمنة تبدأ بمراقبٍ مُدرَّب</h1><p>دروس نظرية لكل تخصص، ومحاكيات للبرج والاقتراب والمنطقة مع طيار آلي وتقييم فوري، في مكان واحد.</p>
-<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">تعلّم معنا</button>${signed ? '' : '<a class="lp-btn line big" href="#/register">سجّل هنا</a>'}</div></div>
-<div class="lp-hero-art">${RADAR}</div></div></section>
+<section class="lp-hero"><div class="lp-in lp-flex"><div class="lp-hero-t"><div class="lp-pill">${t.pill}</div><h1>${t.h1}</h1><p>${t.lead}</p>
+<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div></div>
+<div class="lp-hero-art">${RADAR(t.radar)}</div></div></section>
 
-<section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>الطيران بالأرقام</h2><p class="lp-sub">أرقام رسمية من مصادرها، وخلف كل رقم منها مراقبون جويون.</p>
-<div class="lp-grid4">${stats}</div>
-<div class="lp-band"><span><b>20</b> برج مراقبة</span><span><b>2</b> مركزان إقليميان بـ <b>15</b> قطاعاً</span><span><b>10</b> مراكز اقتراب</span><span><b>+1,200</b> جهاز ملاحة</span><small>منظومة الملاحة الجوية في المملكة · الهيئة العامة للطيران المدني</small></div>
-</div></section>
+<section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>${t.numT}</h2><p class="lp-sub">${t.numS}</p>
+<div class="lp-grid4">${stats}</div><div class="lp-band">${t.band}</div></div></section>
 
-<section id="lp-about" class="lp-sec"><div class="lp-in"><h2>ماذا يفعل المراقب الجوي؟</h2>
-<p class="lp-sub wide">يمنع التصادم بين الطائرات، وينظّم الحركة لتكون سريعة ومنتظمة، ويعطي الطيارين المعلومات التي يحتاجونها، ويطلق الإنذار عند الطوارئ.</p>
-<div class="lp-grid3">
-<div class="lp-card"><div class="k">TWR · البرج</div><h3>من البوابة حتى الإقلاع</h3><p>يدير التدرج والمدارج والهبوط والإقلاع، ويرى الطائرات بعينه.</p></div>
-<div class="lp-card"><div class="k">APP · الاقتراب</div><h3>ترتيب القادمين والمغادرين</h3><p>يرتب الطائرات حول المطار حتى النهائي، بالرادار أو بالإجراءات.</p></div>
-<div class="lp-card"><div class="k">ACC · المنطقة</div><h3>على الطريق بين المطارات</h3><p>يفصل الطائرات على الممرات الجوية في المستويات العالية.</p></div></div>
-<div class="lp-live"><div><h3>✈ تابع الحركة الجوية اللحظية</h3><p>شاهد الطائرات الآن فوق المملكة على موقع Flightradar24، في نافذة جديدة ودون تحميل أي برنامج.</p></div>
-<a class="lp-btn gold" href="${FR24}" target="_blank" rel="noopener noreferrer">افتح Flightradar24 ↗</a></div></div></section>
+<section id="lp-about" class="lp-sec"><div class="lp-in"><h2>${t.aboutT}</h2><p class="lp-sub wide">${t.aboutS}</p>
+<div class="lp-grid3">${t.units.map(([k, h, p]) => `<div class="lp-card"><div class="k">${k}</div><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>
+<div class="lp-live"><div><h3>${t.liveT}</h3><p>${t.liveS}</p></div><a class="lp-btn gold" href="${FR24}" target="_blank" rel="noopener noreferrer">${t.liveBtn}</a></div></div></section>
 
-<section id="lp-news" class="lp-sec white"><div class="lp-in"><div class="lp-kick">آخر المستجدات</div><h2>الأخبار والفعاليات</h2>
-<div class="lp-grid2"><div><h3 class="lp-h3">أخبار الطيران</h3>${news}</div><div><h3 class="lp-h3">الفعاليات القادمة</h3>${events}</div></div></div></section>
+<section id="lp-news" class="lp-sec white"><div class="lp-in"><div class="lp-kick">${t.newsK}</div><h2>${t.newsT}</h2>
+<div class="lp-grid2"><div><h3 class="lp-h3">${t.newsH}</h3>${news}</div><div><h3 class="lp-h3">${t.evH}</h3>${events}</div></div></div></section>
 
-<section id="lp-learn" class="lp-sec"><div class="lp-in"><div class="lp-split"><div><div class="lp-kick">تعلّم معنا</div><h2>من الأساسيات إلى التأهيل</h2></div>
-<p class="lp-sub">كل برنامج: دروس بالعربية والإنجليزية، واختبار بعد كل درس، ومحاكي عملي للتخصص.</p></div><div class="lp-grid3">${cat}</div></div></section>
+<section id="lp-learn" class="lp-sec"><div class="lp-in"><div class="lp-split"><div><div class="lp-kick">${t.learnK}</div><h2>${t.learnT}</h2></div><p class="lp-sub">${t.learnS}</p></div><div class="lp-grid3">${cat}</div></div></section>
 
-<section id="lp-samples" class="lp-sec white"><div class="lp-in"><h2>عيّنة من الدروس</h2><p class="lp-sub">اقرأ هذه الدروس مجاناً دون تسجيل. باقي الدروس والاختبارات بعد التسجيل.</p>
-<div class="lp-grid3">${samples}</div></div></section>
+<section id="lp-samples" class="lp-sec white"><div class="lp-in"><h2>${t.samT}</h2><p class="lp-sub">${t.samS}</p><div class="lp-grid3">${samples}</div></div></section>
 
-${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="lp-cta-t"><h2>سجّل هنا وابدأ التدريب</h2>
-<p>التسجيل بالبريد الإلكتروني. تصلك رسالة تأكيد، وبعد تفعيل حسابك تُفتح لك الدروس. ومن لديه رمز دورة من مدربه يكتبه عند التسجيل.</p>
-<ol><li><b>1</b>أنشئ حسابك بالبريد</li><li><b>2</b>افتح رسالة التأكيد</li><li><b>3</b>فعّل الحساب</li><li><b>4</b>ابدأ الدروس</li></ol>
-<a class="lp-btn gold big" href="#/register">سجّل هنا</a></div>
-<div class="lp-privacy" id="lp-privacy"><h3>حماية بياناتك الشخصية</h3><ul><li>نجمع الاسم والبريد فقط</li><li>كلمة المرور مشفّرة ولا يراها أحد</li><li>لا نشارك بياناتك مع أي جهة خارجية</li><li>نتائجك يراها مدربك فقط</li><li>تستطيع طلب حذف حسابك في أي وقت عبر «راسلنا»</li></ul></div></div></section>`}
+${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="lp-cta-t"><h2>${t.ctaT}</h2><p>${t.ctaS}</p>
+<ol>${t.steps.map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol><a class="lp-btn gold big" href="#/register">${t.regBtn}</a></div>
+<div class="lp-privacy" id="lp-privacy"><h3>${t.privT}</h3><ul>${t.priv.map((x) => `<li>${x}</li>`).join('')}</ul></div></div></section>`}
 
 <section id="lp-contact" class="lp-sec white"><div class="lp-in lp-grid2">
-<div class="lp-card"><div class="lp-kick">قيّمنا</div><h2>ما رأيك في المنصة؟</h2>
-<div class="lp-rate-sum" id="lp-rsum">${D.rating.n ? `<b>${D.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(D.rating.avg)}</span> <small>من ${D.rating.n} تقييم</small>` : '<small>كن أول من يقيّم المنصة.</small>'}</div>
-<form id="lp-rate"><div class="lp-stars" role="radiogroup" aria-label="عدد النجوم">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="stars" value="${n}" required><span aria-hidden="true">★</span><span class="sr">${n} نجوم</span></label>`).join('')}</div>
-<textarea name="comment" rows="3" maxlength="500" placeholder="ملاحظتك أو اقتراحك (اختياري)"></textarea><div id="lp-rm"></div><button class="lp-btn blue">أرسل التقييم</button></form></div>
-<div class="lp-card"><div class="lp-kick">راسلنا</div><h2>تواصل معنا</h2><p class="lp-sub">لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على <a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a></p>
-<form id="lp-contact-f"><input name="name" placeholder="الاسم" required maxlength="80" autocomplete="name"><input name="email" type="email" dir="ltr" placeholder="البريد الإلكتروني" required maxlength="120" autocomplete="email">
-<input name="subject" placeholder="الموضوع (اختياري)" maxlength="120"><textarea name="message" rows="5" placeholder="رسالتك" required maxlength="3000"></textarea>
-<input name="website" class="lp-hp" tabindex="-1" autocomplete="off" aria-hidden="true"><div id="lp-cm"></div><button class="lp-btn blue">أرسل الرسالة</button></form></div>
+<div class="lp-card"><div class="lp-kick">${t.rateK}</div><h2>${t.rateT}</h2><div class="lp-rate-sum" id="lp-rsum">${rsum}</div>
+<form id="lp-rate"><div class="lp-stars" role="radiogroup" aria-label="${t.stars}">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="stars" value="${n}" required><span aria-hidden="true">★</span><span class="sr">${t.starN(n)}</span></label>`).join('')}</div>
+<textarea name="comment" rows="3" maxlength="500" placeholder="${t.rateNote}"></textarea><div id="lp-rm"></div><button class="lp-btn blue">${t.rateBtn}</button></form></div>
+<div class="lp-card"><div class="lp-kick">${t.conK}</div><h2>${t.conT}</h2><p class="lp-sub">${t.conS} <a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a></p>
+<form id="lp-contact-f"><input name="name" placeholder="${t.fName}" required maxlength="80" autocomplete="name"><input name="email" type="email" dir="ltr" placeholder="${t.fEmail}" required maxlength="120" autocomplete="email">
+<input name="subject" placeholder="${t.fSubj}" maxlength="120"><textarea name="message" rows="5" placeholder="${t.fMsg}" required maxlength="3000"></textarea>
+<input name="website" class="lp-hp" tabindex="-1" autocomplete="off" aria-hidden="true"><div id="lp-cm"></div><button class="lp-btn blue">${t.conBtn}</button></form></div>
 </div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.</span>
-<span class="lp-links"><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">راسلنا</button></span></div></footer></div>`;
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot}</span><span class="lp-links"><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
-    root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const t = document.getElementById('lp-' + b.dataset.to); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-    const note = (el, t, ok) => { el.innerHTML = `<div class="lp-msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
+    root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const x = document.getElementById('lp-' + b.dataset.to); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    document.getElementById('lp-lang').onclick = () => { setLang(en ? 'ar' : 'en'); const y = scrollY; window.renderLanding(root, me, api).then(() => scrollTo(0, y)); if (window.onLangChange) window.onLangChange(); };
+    // stars light up to the one under the pointer, then stay on the chosen one
+    const stars = [...root.querySelectorAll('.lp-stars label')];
+    const paint = (n) => stars.forEach((l, i) => l.classList.toggle('on', i < n));
+    const chosen = () => +((root.querySelector('.lp-stars input:checked') || {}).value || 0);
+    stars.forEach((l, i) => { l.onmouseenter = () => paint(i + 1); l.querySelector('input').onchange = () => paint(i + 1); });
+    root.querySelector('.lp-stars').onmouseleave = () => paint(chosen());
+    const note = (el, msg, ok) => { el.innerHTML = `<div class="lp-msg ${ok ? 'ok' : 'err'}">${esc(en ? ERR_EN[msg] || msg : msg)}</div>`; };
     document.getElementById('lp-rate').onsubmit = async (e) => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target).entries()); const m = document.getElementById('lp-rm');
-      try { const d = await api('/public/rate', { body: f }); note(m, 'شكراً لك، وصل تقييمك.', true); e.target.reset();
-        document.getElementById('lp-rsum').innerHTML = `<b>${d.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(d.rating.avg)}</span> <small>من ${d.rating.n} تقييم</small>`; }
+      try { const d = await api('/public/rate', { body: f }); DATA.rating = d.rating; note(m, t.rateOk, true); e.target.reset(); paint(0);
+        document.getElementById('lp-rsum').innerHTML = `<b>${d.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(d.rating.avg)}</span> <small>${t.rateOf(d.rating.n)}</small>`; }
       catch (x) { note(m, x.message); }
     };
     document.getElementById('lp-contact-f').onsubmit = async (e) => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target).entries()); const m = document.getElementById('lp-cm');
-      try { await api('/public/contact', { body: f }); note(m, 'وصلت رسالتك، وسنرد على بريدك قريباً.', true); e.target.reset(); } catch (x) { note(m, x.message); }
+      try { await api('/public/contact', { body: f }); note(m, t.conOk, true); e.target.reset(); } catch (x) { note(m, x.message); }
     };
   };
 })();

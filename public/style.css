@@ -32,7 +32,7 @@ input[dir=ltr]{text-align:left}
 .code{font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px;direction:ltr;background:var(--sky);border-radius:8px;padding:4px 10px;display:inline-block}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:140px}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
-.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right;vertical-align:middle}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:start;vertical-align:middle}
 .tbl th{background:var(--sky);font-weight:500}
 .tbl input,.tbl select{padding:6px}
 .scroll{overflow-x:auto}
@@ -92,7 +92,7 @@ body.landing .top,body.landing main{display:none}
 .lp-prog .m{font-size:14px;color:var(--mut);margin-top:6px}.lp-prog .tag{display:inline-block;margin-top:10px;font-size:12px;border-radius:999px;padding:3px 10px;background:#F4F7FB;color:var(--mut)}.lp-prog .tag.open{background:#E7F6EE;color:#1F7A4D}
 .lp-sample{background:#fff;border:1px solid var(--ln);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .lp-sample .b{padding:18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}.lp-sample .k{font-size:13px;color:var(--b);font-weight:600}
-.lp-sample h3{margin:0;font-size:20px}.lp-sample .en{font-family:Inter,sans-serif;font-size:13px;color:var(--mut);text-align:right}.lp-sample p{margin:0;color:var(--mut);line-height:1.8}
+.lp-sample h3{margin:0;font-size:20px}.lp-sample .en{font-family:Inter,sans-serif;font-size:13px;color:var(--mut);text-align:start}.lp-sample p{margin:0;color:var(--mut);line-height:1.8}
 .lp-sample .go{margin-top:auto;align-self:flex-start;font-weight:600;text-decoration:none;padding:10px 0}
 .lp-art{padding:22px;display:flex;gap:10px;justify-content:center;align-items:center;min-height:96px}
 .lp-art.warm{background:#FFF4DF}.lp-art.warm span{background:#fff;border:1px solid #E7C27A;border-radius:8px;padding:8px 10px;font:600 13px Inter,sans-serif}
@@ -103,14 +103,13 @@ body.landing .top,body.landing main{display:none}
 .lp-cta ol{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .lp-cta ol li{background:rgba(255,255,255,.07);border-radius:12px;padding:12px 14px}.lp-cta ol li b{display:block;color:var(--g)}
 .lp-privacy{flex:1 1 300px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:22px}
-.lp-privacy h3{margin:0 0 10px}.lp-privacy ul{margin:0;padding:0 18px 0 0;line-height:2;color:#DCE6F4}
+.lp-privacy h3{margin:0 0 10px}.lp-privacy ul{margin:0;padding:0;padding-inline-start:18px;line-height:2;color:#DCE6F4}
 .lp form{position:relative}.lp form input,.lp form textarea{width:100%;padding:11px 12px;border:1px solid var(--ln);border-radius:10px;font:inherit;margin-top:8px;background:#fff;box-sizing:border-box}
 .lp form input[dir=ltr]{text-align:left}
 .lp-hp{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden;clip:rect(0 0 0 0);opacity:0}
-.lp-stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px;margin-top:6px}
+.lp-stars{display:flex;gap:4px;margin-top:6px}
 .lp-stars label{position:relative;cursor:pointer;font-size:34px;line-height:1;color:#C9D3E0}.lp-stars input{position:absolute;opacity:0;width:1px}
-.lp-stars label:hover,.lp-stars label:hover~label,.lp-stars input:checked~span{color:var(--g)}
-.lp-stars label:has(input:checked),.lp-stars label:has(input:checked)~label{color:var(--g)}
+.lp-stars label.on{color:var(--g)}
 .lp-stars input:focus-visible+span{outline:3px solid var(--b);border-radius:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .lp-rate-sum{margin:4px 0 4px}.lp-rate-sum b{font:700 28px Inter,sans-serif}.lp-rate-sum .st{color:var(--g);font-size:20px;letter-spacing:2px}.lp-rate-sum small{color:var(--mut)}
@@ -120,3 +119,5 @@ body.landing .top,body.landing main{display:none}
 .lp-foot a,.lp-foot button{color:#A9B9D0;background:none;border:0;font:inherit;cursor:pointer;padding:0}
 @media (max-width:640px){.lp-radar{width:230px;height:230px}.lp-head nav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}.lp-head nav button{white-space:nowrap}.lp-hero{padding:34px 0 130px}.lp-cta{padding:28px 20px}}
 .lp-news-it .src{font-size:13px;color:var(--mut);margin-bottom:4px}
+.lp .lp-btn.lang{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25)}
+#langbtn{font-weight:600}

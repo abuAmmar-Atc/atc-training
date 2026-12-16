@@ -48,7 +48,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0;displ
 <body>
 <header class="top"><div class="in">
   <a class="brand home" href="/"><span class="logo">ATC</span><div><b>منصة تدريب المراقبة الجوية</b><small id="sub">درس نموذجي مجاني</small></div></a>
-  <div style="display:flex;gap:8px"><button class="langbtn" id="lang" onclick="toggle()"></button><a href="/">الصفحة الرئيسية</a></div>
+  <div style="display:flex;gap:8px"><button class="langbtn" id="lang" onclick="toggle()"></button><a href="/" id="homeA">الصفحة الرئيسية</a></div>
 </div></header>
 <div class="sheet" id="main"><p>…</p></div>
 <script>
@@ -59,7 +59,8 @@ let D = null;
 function render() {
   const ar = LANG === 'ar', l = D.lesson, t = ar ? l.ar : l;
   document.documentElement.lang = LANG; document.documentElement.dir = ar ? 'rtl' : 'ltr';
-  $('#lang').textContent = ar ? 'English' : 'عربي';
+  $('#lang').textContent = ar ? '🌐 English' : '🌐 عربي'; $('#homeA').textContent = ar ? 'الصفحة الرئيسية' : 'Home page';
+  $('#sub').textContent = ar ? 'درس نموذجي مجاني' : 'Free sample lesson'; $('.brand b').textContent = ar ? 'منصة تدريب المراقبة الجوية' : 'ATC Training Platform';
   document.title = (ar ? l.ar.title : l.title) + (ar ? ' — درس نموذجي' : ' — sample lesson');
   const obj = (t.objectives && t.objectives.length ? t.objectives : l.objectives);
   $('#main').innerHTML = `<div class="lesson ${ar ? 'ar' : ''}"><span class="free">${ar ? 'درس نموذجي مجاني' : 'Free sample lesson'}</span>

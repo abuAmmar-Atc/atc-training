@@ -258,7 +258,11 @@ async function handle(req, env) {
     if (/\/admin(\.html)?$/.test(p) && !isStaff(u)) return Response.redirect(`${url.origin}/${TYPES[type].path}/`, 302);
     const res = await env.ASSETS.fetch(req);
     const h = new Headers(res.headers); h.set('cache-control', 'private, no-store');
-    return new Response(res.body, { status: res.status, headers: h });
+    const out = new Response(res.body, { status: res.status, headers: h });
+    // simulator pages on a phone or tablet: a tip recommends a computer for practical training
+    if ((h.get('content-type') || '').includes('text/html') && !/\/admin(\.html)?$/.test(p))
+      return new HTMLRewriter().on('body', { element(e) { e.append('<script src="/shared/device-tip.js" defer></script>', { html: true }); } }).transform(out);
+    return out;
   }
   // portal shell and scripts: always revalidate, so a new deployment shows at once (no stale buttons)
   const res = await env.ASSETS.fetch(req);

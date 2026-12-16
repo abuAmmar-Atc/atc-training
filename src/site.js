@@ -6,10 +6,10 @@ import { ensureBot, runBot, sourcesOf, SOURCES } from './bot.js';
 
 // the four statistics cards on the home page; the chief instructor can update them (also from a statistic the bot found)
 const DEFAULT_STATS = [
-  { slot: 1, value: '140.9 مليون', label: 'مسافر عبر مطارات المملكة', note: 'نمو 9.6% · الهيئة العامة للطيران المدني', url: '' },
-  { slot: 2, value: '979,800', label: 'رحلة وصول ومغادرة في المملكة', note: 'نمو 8.3% · الهيئة العامة للإحصاء', url: '' },
-  { slot: 3, value: '2,338', label: 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', note: 'خدمات الملاحة الجوية السعودية', url: '' },
-  { slot: 4, value: '38.9 مليون', label: 'رحلة حول العالم، ونحو 4.97 مليار مسافر', note: 'الاتحاد الدولي للنقل الجوي IATA', url: '' },
+  { slot: 1, value: '140.9 مليون', value_en: '140.9 million', label: 'مسافر عبر مطارات المملكة', label_en: 'passengers through Saudi airports', note: 'نمو 9.6% · الهيئة العامة للطيران المدني', note_en: '+9.6% · GACA', url: '' },
+  { slot: 2, value: '979,800', value_en: '979,800', label: 'رحلة وصول ومغادرة في المملكة', label_en: 'arriving and departing flights in Saudi Arabia', note: 'نمو 8.3% · الهيئة العامة للإحصاء', note_en: '+8.3% · GASTAT', url: '' },
+  { slot: 3, value: '2,338', value_en: '2,338', label: 'رحلة في يوم واحد، رقم قياسي في موسم حج 1446', label_en: 'flights in one day, a record in the 1446 Hajj season', note: 'خدمات الملاحة الجوية السعودية', note_en: 'Saudi Air Navigation Services (SANS)', url: '' },
+  { slot: 4, value: '38.9 مليون', value_en: '38.9 million', label: 'رحلة حول العالم، ونحو 4.97 مليار مسافر', label_en: 'flights worldwide, and about 4.97 billion passengers', note: 'الاتحاد الدولي للنقل الجوي IATA', note_en: 'IATA', url: '' },
 ];
 async function statsOf(DB) {
   const rows = Object.fromEntries((await DB.prepare('SELECT * FROM site_stats').all()).results.map((r) => [r.slot, r]));
@@ -19,9 +19,9 @@ async function statsOf(DB) {
 const PUBLIC_PROGS = ['051', '054', '055', '325'];
 // free sample lessons on the home page: [programme, lesson id, minutes, Arabic subtitle]
 export const SAMPLES = [
-  ['051', 'M9L1', 'متى تُعلن مرحلة الشك أو التنبيه أو الاستغاثة، ومن تُبلغ.'],
-  ['054', 'M3L2', 'فئات الاضطراب الخلفي والمسافات خلف الطائرات الثقيلة على النهائي.'],
-  ['055', 'M4L2', 'كيف يُفصل بين الطائرات المتتابعة على الممر نفسه برقم ماخ.'],
+  ['051', 'M9L1', 'متى تُعلن مرحلة الشك أو التنبيه أو الاستغاثة، ومن تُبلغ.', 'When to declare the uncertainty, alert or distress phase, and whom to inform.'],
+  ['054', 'M3L2', 'فئات الاضطراب الخلفي والمسافات خلف الطائرات الثقيلة على النهائي.', 'Wake turbulence categories and the spacing behind heavy aircraft on final.'],
+  ['055', 'M4L2', 'كيف يُفصل بين الطائرات المتتابعة على الممر نفسه برقم ماخ.', 'How following aircraft on the same route are separated by Mach number.'],
 ];
 
 let ready = false;
@@ -37,8 +37,11 @@ async function ensure(DB) {
     DB.prepare(`CREATE TABLE IF NOT EXISTS site_stats ( slot INTEGER PRIMARY KEY, value TEXT NOT NULL, label TEXT NOT NULL, note TEXT, url TEXT,
       updated TEXT NOT NULL DEFAULT (datetime('now')) )`),
   ]);
-  const cols = (await DB.prepare('PRAGMA table_info(site_news)').all()).results.map((c) => c.name);
-  if (!cols.includes('source')) await DB.prepare('ALTER TABLE site_news ADD COLUMN source TEXT').run();
+  // columns added after the first release
+  const add = async (t, cols) => { const have = (await DB.prepare(`PRAGMA table_info(${t})`).all()).results.map((c) => c.name);
+    for (const c of cols) if (!have.includes(c)) await DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c} TEXT`).run(); };
+  await add('site_news', ['source', 'source_en', 'title_en', 'summary_en', 'place_en']);
+  await add('site_stats', ['value_en', 'label_en', 'note_en']);
   ready = true;
 }
 const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -60,9 +63,9 @@ export async function site(req, env, url, p, h) {
   if (m === 'GET' && p === '/home') {
     const catalog = Object.entries(PROGRAMS).map(([id, P]) => ({ id, title: P.title, ar: P.ar, modules: P.modules.length,
       lessons: P.modules.reduce((n, mm) => n + mm.lessons.length, 0), open: PUBLIC_PROGS.includes(id) })).sort((x, y) => x.id.localeCompare(y.id));
-    const samples = SAMPLES.map(([prog, id, sub]) => { const l = sampleLesson(prog, id); return l && { prog, id, sub, title: l.title, ar: l.ar.title, min: l.min, module: l.module }; }).filter(Boolean);
-    const news = (await DB.prepare("SELECT id,title,summary,url,date,source FROM site_news WHERE kind='news' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
-    const events = (await DB.prepare("SELECT id,title,summary,url,date,place,source FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
+    const samples = SAMPLES.map(([prog, id, sub, sub_en]) => { const l = sampleLesson(prog, id); return l && { prog, id, sub, sub_en, title: l.title, ar: l.ar.title, min: l.min, module: l.module }; }).filter(Boolean);
+    const news = (await DB.prepare("SELECT id,title,summary,url,date,source,source_en,title_en,summary_en FROM site_news WHERE kind='news' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
+    const events = (await DB.prepare("SELECT id,title,summary,url,date,place,place_en,source,source_en,title_en,summary_en FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
     return json({ catalog, samples, news, events, stats: await statsOf(DB), rating: await rating(DB) });
   }
   if (m === 'GET' && p === '/sample') {
@@ -110,8 +113,9 @@ export async function siteAdmin(req, env, url, a, u, h) {
     const title = clip(b.title, 160), date = okDate(b.date);
     if (title.length < 3) return err('اكتب العنوان');
     if (!date) return err('اختر التاريخ');
-    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,source,created_by) VALUES(?,?,?,?,?,?,?,?)')
-      .bind(kind, title, clip(b.summary, 400) || null, okUrl(b.url) || null, date, clip(b.place, 120) || null, clip(b.source, 120) || null, u.id).run();
+    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,source,title_en,summary_en,place_en,source_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(kind, title, clip(b.summary, 400) || null, okUrl(b.url) || null, date, clip(b.place, 120) || null, clip(b.source, 120) || null,
+        clip(b.title_en, 160) || null, clip(b.summary_en, 400) || null, clip(b.place_en, 120) || null, clip(b.source_en, 120) || null, u.id).run();
     return json({ ok: true });
   }
   if ((mm = a.match(/^\/news\/(\d+)$/)) && m === 'DELETE') { await DB.prepare('DELETE FROM site_news WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
@@ -124,9 +128,10 @@ export async function siteAdmin(req, env, url, a, u, h) {
     if (![1, 2, 3, 4].includes(slot)) return err('اختر البطاقة');
     const value = clip(b.value, 40), label = clip(b.label, 120);
     if (!value || !label) return err('اكتب الرقم ووصفه');
-    await DB.prepare(`INSERT INTO site_stats(slot,value,label,note,url,updated) VALUES(?,?,?,?,?,datetime('now'))
-      ON CONFLICT(slot) DO UPDATE SET value=excluded.value,label=excluded.label,note=excluded.note,url=excluded.url,updated=excluded.updated`)
-      .bind(slot, value, label, clip(b.note, 160) || null, okUrl(b.url) || null).run();
+    await DB.prepare(`INSERT INTO site_stats(slot,value,label,note,url,value_en,label_en,note_en,updated) VALUES(?,?,?,?,?,?,?,?,datetime('now'))
+      ON CONFLICT(slot) DO UPDATE SET value=excluded.value,label=excluded.label,note=excluded.note,url=excluded.url,
+        value_en=excluded.value_en,label_en=excluded.label_en,note_en=excluded.note_en,updated=excluded.updated`)
+      .bind(slot, value, label, clip(b.note, 160) || null, okUrl(b.url) || null, clip(b.value_en, 40) || null, clip(b.label_en, 120) || null, clip(b.note_en, 160) || null).run();
     return json({ ok: true });
   }
   if (m === 'POST' && a === '/stats/reset') { await DB.prepare('DELETE FROM site_stats WHERE slot=?').bind(+((await body(req)).slot)).run(); return json({ ok: true }); }
@@ -155,8 +160,9 @@ export async function siteAdmin(req, env, url, a, u, h) {
     if (mm[2] === 'publish') {
       const b = await body(req); const src = SOURCES.find((x) => x.id === it.source);
       const title = clip(b.title || it.title_ar, 160); if (title.length < 3) return err('اكتب العنوان');
-      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,created_by) VALUES('news',?,?,?,?,?,?)")
-        .bind(title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source, u.id).run();
+      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,title_en,summary_en,source_en,created_by) VALUES('news',?,?,?,?,?,?,?,?,?)")
+        .bind(title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source,
+          clip(b.title_en ?? it.title_en, 160) || null, clip(b.summary_en ?? it.summary_en, 400) || null, src ? src.name_en : it.source, u.id).run();
     }
     await DB.prepare('UPDATE bot_items SET status=? WHERE id=?').bind(mm[2] === 'publish' ? 'published' : 'dismissed', it.id).run();
     return json({ ok: true });
