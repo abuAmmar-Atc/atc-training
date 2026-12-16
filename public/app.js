@@ -1,4 +1,4 @@
-// ATC Training Portal — front end (no build step). SACA accounts see the SACA brand; public accounts see a neutral one.
+// ATC Training Portal — front end (no build step). Every account sees the same neutral identity.
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
 let ME = null, COURSES = [], TYPES = {}, ACCESS = {}, AUD = 'public';
@@ -36,7 +36,7 @@ const errText = (m) => (LANG === 'en' ? ERR_EN[m] || (/^محاولات كثير�
 const NEUTRAL = { short: 'ATC', name: 'منصة تدريب المراقبة الجوية', sub: 'ATC Training Portal' };
 let BRAND = NEUTRAL;
 function applyBrand(b) { BRAND = b || NEUTRAL; b = BRAND; const el = document.querySelector('.top .brand');
-  const name = LANG === 'en' ? (b.short === 'SACA' ? 'SACA ATC Training Portal' : 'ATC Training Platform') : b.name;
+  const name = LANG === 'en' ? 'ATC Training Platform' : b.name;
   if (el) el.innerHTML = `<a href="#/welcome" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none"><span class="logo">${esc(b.short)}</span><div><b>${esc(name)}</b><small>${esc(b.sub)}</small></div></a>`;
   document.title = name; }
 // live traffic: opens Flightradar24 over Saudi airspace in a new tab (an external site; no flight data is copied here)
@@ -264,7 +264,7 @@ function viewReset(t) {
 // account page: e-mail (add or change, confirmed by a link) and password
 function viewAccount() {
   const st = ME.email ? (ME.email_verified ? `<span class="badge ok">${tr('مؤكَّد', 'confirmed')}</span>` : `<span class="badge warn">${tr('بانتظار التأكيد', 'awaiting confirmation')}</span>`) : `<span class="badge warn">${tr('لا يوجد', 'none')}</span>`;
-  $app.innerHTML = `<div class="card narrow"><h1>${tr('حسابي', 'My account')}</h1><p class="small muted">${esc(ME.name)} · <span dir="ltr">${esc(ME.emp_id)}</span> · ${AUD === 'saca' ? tr('حساب متدرب SACA', 'SACA trainee account') : tr('حساب عام', 'Public account')}</p>
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('حسابي', 'My account')}</h1><p class="small muted">${esc(ME.name)} · <span dir="ltr">${esc(ME.emp_id)}</span> · ${AUD === 'saca' ? tr('حساب متدرب في دورة', 'Course trainee account') : tr('حساب عام', 'Public account')}</p>
   <h3>${tr('البريد الإلكتروني', 'E-mail')} ${st}</h3><p class="small" dir="ltr">${esc(ME.email || '—')}</p>
   <p class="small muted">${ME.email ? tr('لتغييره', 'To change it') : tr('أضف بريدك لتدخل به ولتستعيد كلمة المرور إذا نسيتها', 'Add your e-mail to sign in with it and to recover a forgotten password')}: ${tr('اكتب البريد وكلمة مرورك، وسيصلك رابط تأكيد. لا يتغير البريد قبل فتح الرابط.', 'enter the e-mail and your password, and you will receive a confirmation link. Nothing changes before you open it.')}</p>
   <form id="e"><input name="email" type="email" dir="ltr" placeholder="name@example.com" required><input name="password" type="password" dir="ltr" placeholder="${tr('كلمة المرور الحالية', 'Current password')}" style="margin-top:8px" required>
