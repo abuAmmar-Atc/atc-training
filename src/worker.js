@@ -179,7 +179,10 @@ async function handle(req, env) {
     const h = new Headers(res.headers); h.set('cache-control', 'private, no-store');
     return new Response(res.body, { status: res.status, headers: h });
   }
-  return env.ASSETS.fetch(req);
+  // portal shell and scripts: always revalidate, so a new deployment shows at once (no stale buttons)
+  const res = await env.ASSETS.fetch(req);
+  if (p === '/' || /\.(html|js|css)$/.test(p)) { const h = new Headers(res.headers); h.set('cache-control', 'no-cache'); return new Response(res.body, { status: res.status, headers: h }); }
+  return res;
 }
 
 async function api(req, env, url) {
