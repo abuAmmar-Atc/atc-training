@@ -22,7 +22,7 @@
       newsK: 'آخر المستجدات', newsT: 'الأخبار والفعاليات', newsH: 'أخبار الطيران', evH: 'الفعاليات القادمة', noNews: 'لا توجد أخبار منشورة حالياً.', noEv: 'لا توجد فعاليات قادمة حالياً.',
       source: 'المصدر', readSrc: 'اقرأ الخبر في موقع المصدر', read: 'اقرأ الخبر', details: 'التفاصيل',
       learnK: 'تعلّم معنا', learnT: 'من الأساسيات إلى التأهيل', learnS: 'كل برنامج: دروس بالعربية والإنجليزية، واختبار بعد كل درس، ومحاكي عملي للتخصص.',
-      mods: (m, l) => `${m} وحدات · ${l} درساً`, open: 'متاح لكل حساب مسجّل', closed: 'لمتدربي الدورات',
+      mods: (m, l) => `${m} وحدات · ${l} درساً`,
       prog: { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار TWR', '053': 'الاقتراب الإجرائي APP', '054': 'الرادار APS / ACS', '055': 'المنطقة الإجرائية ACP', '325': 'مدرب التدريب OJTI' },
       pract: { '052': 'محاكي البرج', '053': 'محاكي الاقتراب الإجرائي', '054': 'محاكيا الاقتراب والمنطقة', '055': 'محاكي المنطقة الإجرائية', '325': 'رادار الفصل التدريبي' },
       samT: 'عيّنة من الدروس', samS: 'اقرأ هذه الدروس مجاناً دون تسجيل. باقي الدروس والاختبارات بعد التسجيل.', min: 'دقيقة', readFree: 'اقرأ الدرس مجاناً ←',
@@ -50,7 +50,7 @@
       newsK: 'Latest', newsT: 'News & events', newsH: 'Aviation news', evH: 'Upcoming events', noNews: 'No news published at the moment.', noEv: 'No upcoming events at the moment.',
       source: 'Source', readSrc: 'Read on the source website', read: 'Read the news', details: 'Details',
       learnK: 'Learn with us', learnT: 'From the basics to qualification', learnS: 'Every programme: lessons in Arabic and English, a quiz after each lesson, and a practical simulator.',
-      mods: (m, l) => `${m} modules · ${l} lessons`, open: 'Open to every registered account', closed: 'For course trainees',
+      mods: (m, l) => `${m} modules · ${l} lessons`,
       prog: { '051': 'Foundation lessons', '052': 'Aerodrome Control TWR', '053': 'Approach Procedural APP', '054': 'Surveillance APS / ACS', '055': 'Area Procedural ACP', '325': 'On-the-Job Training Instructor OJTI' },
       pract: { '052': 'tower simulator', '053': 'procedural approach simulator', '054': 'approach and area simulators', '055': 'procedural area simulator', '325': 'classroom radar' },
       samT: 'Sample lessons', samS: 'Read these lessons free, without registering. The other lessons and the quizzes open after registration.', min: 'min', readFree: 'Read the lesson free →',
@@ -101,7 +101,7 @@
     const signed = !!me;
     const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(pick(x, 'value'))}</b><span>${esc(pick(x, 'label'))}</span><small>${esc(pick(x, 'note'))}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t.srcLink} ↗</a>` : ''}</small></div>`).join('');
     const cat = D.catalog.map((c) => `<div class="lp-prog"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
-      <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div><div class="tag ${c.open ? 'open' : ''}">${c.open ? t.open : t.closed}</div></div>`).join('');
+      <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div></div>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
       <h3>${esc(en ? s.title : s.ar)}</h3><div class="en" dir="${en ? 'rtl' : 'ltr'}">${esc(en ? s.ar : s.title)}</div><p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
     const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}
