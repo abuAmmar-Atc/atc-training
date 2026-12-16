@@ -23,3 +23,11 @@ class_name = "OjtiTable"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "OjtiTable"]
+
+# Workers AI: Arabic titles and summaries for the news bot
+[ai]
+binding = "AI"
+
+# news bot: every day at 06:00 Riyadh time (03:00 UTC)
+[triggers]
+crons = ["0 3 * * *"]

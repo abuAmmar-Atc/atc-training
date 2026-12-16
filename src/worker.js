@@ -3,6 +3,7 @@
 import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
 import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
 import { site, siteAdmin } from './site.js';
+import { runBot } from './bot.js';
 
 // order = order shown in the portal (051 first, then each specialty with its theory and practical pages)
 const TYPES = {
@@ -27,6 +28,8 @@ export default {
     try { return await handle(req, env); }
     catch (e) { return json({ error: 'خطأ في الخادم', detail: String(e && e.message || e) }, 500); }
   },
+  // daily news bot (cron in wrangler.toml): collects new items for the chief instructor to review
+  async scheduled(event, env, ctx) { ctx.waitUntil(runBot(env)); },
 };
 
 // ---------- helpers ----------

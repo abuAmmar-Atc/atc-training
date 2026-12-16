@@ -119,3 +119,4 @@ body.landing .top,body.landing main{display:none}
 .lp-foot .lp-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px}.lp-links{display:flex;gap:18px;align-items:center}
 .lp-foot a,.lp-foot button{color:#A9B9D0;background:none;border:0;font:inherit;cursor:pointer;padding:0}
 @media (max-width:640px){.lp-radar{width:230px;height:230px}.lp-head nav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}.lp-head nav button{white-space:nowrap}.lp-hero{padding:34px 0 130px}.lp-cta{padding:28px 20px}}
+.lp-news-it .src{font-size:13px;color:var(--mut);margin-bottom:4px}
