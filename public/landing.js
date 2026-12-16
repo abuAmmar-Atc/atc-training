@@ -33,6 +33,7 @@
       rateNote: 'ملاحظتك أو اقتراحك (اختياري)', rateBtn: 'أرسل التقييم', rateOk: 'شكراً لك، وصل تقييمك.',
       conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
       fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
+      notice: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب فقط.',
       foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
       date: 'ar-SA-u-ca-gregory-nu-latn',
     },
@@ -61,6 +62,7 @@
       rateNote: 'Your comment or suggestion (optional)', rateBtn: 'Send rating', rateOk: 'Thank you, your rating was received.',
       conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
       fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
+      notice: 'We do not grant a technical certificate or professional licence; we only support training.',
       foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
       date: 'en-GB',
     },
@@ -130,7 +132,8 @@
 <section id="lp-news" class="lp-sec white"><div class="lp-in"><div class="lp-kick">${t.newsK}</div><h2>${t.newsT}</h2>
 <div class="lp-grid2"><div><h3 class="lp-h3">${t.newsH}</h3>${news}</div><div><h3 class="lp-h3">${t.evH}</h3>${events}</div></div></div></section>
 
-<section id="lp-learn" class="lp-sec"><div class="lp-in"><div class="lp-split"><div><div class="lp-kick">${t.learnK}</div><h2>${t.learnT}</h2></div><p class="lp-sub">${t.learnS}</p></div><div class="lp-grid3">${cat}</div></div></section>
+<section id="lp-learn" class="lp-sec"><div class="lp-in"><div class="lp-split"><div><div class="lp-kick">${t.learnK}</div><h2>${t.learnT}</h2></div><p class="lp-sub">${t.learnS}</p></div><div class="lp-grid3">${cat}</div>
+<p class="lp-notice">ⓘ ${t.notice}</p></div></section>
 
 <section id="lp-samples" class="lp-sec white"><div class="lp-in"><h2>${t.samT}</h2><p class="lp-sub">${t.samS}</p><div class="lp-grid3">${samples}</div></div></section>
 
@@ -148,7 +151,7 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 <input name="website" class="lp-hp" tabindex="-1" autocomplete="off" aria-hidden="true"><div id="lp-cm"></div><button class="lp-btn blue">${t.conBtn}</button></form></div>
 </div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>${t.foot}</span><span class="lp-links"><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
     root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const x = document.getElementById('lp-' + b.dataset.to); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     document.getElementById('lp-lang').onclick = () => { setLang(en ? 'ar' : 'en'); const y = scrollY; window.renderLanding(root, me, api).then(() => scrollTo(0, y)); if (window.onLangChange) window.onLangChange(); };
