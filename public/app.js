@@ -5,8 +5,10 @@ let ME = null, COURSES = [], TYPES = {}, ACCESS = {}, AUD = 'public';
 // one language for the whole site (Arabic or English), shared with the lesson pages
 let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
 const tr = (ar, en) => (LANG === 'en' ? en : ar);
-function setLang(l) { LANG = l; try { localStorage.setItem('b051-lang', l); } catch {} document.documentElement.lang = l; document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl'; }
-window.onLangChange = () => { setLang((() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })()); };
+const storedLang = () => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } };
+function applyLang(l) { LANG = l; document.documentElement.lang = l; document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl'; }
+function setLang(l) { try { localStorage.setItem('b051-lang', l); } catch {} applyLang(l); }
+window.onLangChange = () => applyLang(storedLang());
 // server messages are written in Arabic; the English interface shows their English version
 const ERR_EN = {
   'يلزم تسجيل الدخول': 'Please sign in', 'البريد أو الرقم أو كلمة المرور غير صحيحة': 'The e-mail, number or password is not correct',
@@ -118,7 +120,7 @@ async function showLanding() {
 }
 async function route() {
   const { path, q } = hashParts();
-  setLang(LANG); hideLanding();
+  applyLang(storedLang()); hideLanding();   // the choice may have changed in another tab or page
   if (!TYPES.APS) { const s = await api('/status'); TYPES = s.types; if (s.needsSetup) return viewSetup(); }
   // links from the e-mails work whether or not someone is signed in
   if (path === '/verify') return viewVerify(q.get('t'));
