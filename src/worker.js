@@ -121,6 +121,20 @@ async function isOjtiDelegate(env, u) {
     `SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
      WHERE e.user_id=? AND e.status='approved' AND c.type IN ('OJTI','OJTIR') AND c.archived=0`).bind(u.id).first());
 }
+// temporary access: a course's trainees may open another programme's simulator page until a date (e.g. ACS for a week)
+let grantsReady = false;
+async function ensureGrants(DB) {
+  if (grantsReady) return;
+  await DB.prepare(`CREATE TABLE IF NOT EXISTS course_grants (course_id INTEGER NOT NULL, type TEXT NOT NULL, until TEXT NOT NULL,
+    created_by INTEGER, created_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (course_id, type))`).run();
+  grantsReady = true;
+}
+async function hasGrant(env, u, type) {
+  if (!u || u.status !== 'active' || u.must_change) return false;
+  await ensureGrants(env.DB);
+  return !!(await env.DB.prepare(`SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id JOIN course_grants g ON g.course_id=c.id
+    WHERE e.user_id=? AND e.status='approved' AND c.archived=0 AND g.type=? AND g.until > datetime('now')`).bind(u.id, type).first());
+}
 async function isRegistered(env, u) {
   if (!u || u.status !== 'active' || u.must_change) return false;
   return !!(await env.DB.prepare(
@@ -128,7 +142,7 @@ async function isRegistered(env, u) {
 }
 async function canAccessPage(env, u, type, kind) {
   if (await canAccess(env, u, type)) return true;
-  if (kind === 'practical' && SIM_TYPES.includes(type)) return isOjtiDelegate(env, u);
+  if (kind === 'practical' && SIM_TYPES.includes(type)) return (await hasGrant(env, u, type)) || isOjtiDelegate(env, u);
   // 051 foundation lessons: open to every registered trainee (approved in any active course)
   if (kind === 'theory' && type === 'BASIC') return isRegistered(env, u);
   return false;
@@ -410,11 +424,13 @@ async function admin(req, env, url, a, u) {
   let mm;
 
   if (m === 'GET' && a === '/overview') {
+    await ensureGrants(DB);
     const courses = (await DB.prepare(`SELECT c.*,
         (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status='approved') members,
         (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status='pending') pending,
         (SELECT GROUP_CONCAT(x.name, '، ') FROM course_instructors ci JOIN users x ON x.id=ci.user_id WHERE ci.course_id=c.id) instructors,
-        (SELECT GROUP_CONCAT(ci.user_id) FROM course_instructors ci WHERE ci.course_id=c.id) instructor_ids
+        (SELECT GROUP_CONCAT(ci.user_id) FROM course_instructors ci WHERE ci.course_id=c.id) instructor_ids,
+        (SELECT GROUP_CONCAT(g.type || '|' || g.until) FROM course_grants g WHERE g.course_id=c.id AND g.until > datetime('now')) grants
       FROM courses c WHERE ${sqlScope(scope, 'c.id')} ORDER BY c.archived, c.id DESC`).all()).results;
     const requests = (await DB.prepare(`SELECT u.id user_id,u.name,u.emp_id,u.status,u.created_at,
         c.id course_id,c.title course_title,c.type course_type
@@ -442,6 +458,13 @@ async function admin(req, env, url, a, u) {
     if ('reg_open' in b) await DB.prepare('UPDATE courses SET reg_open=? WHERE id=?').bind(b.reg_open ? 1 : 0, id).run();
     if ('archived' in b) await DB.prepare('UPDATE courses SET archived=? WHERE id=?').bind(b.archived ? 1 : 0, id).run();
     if (b.title) await DB.prepare('UPDATE courses SET title=? WHERE id=?').bind(cleanName(b.title), id).run();
+    if (b.grant && SIM_TYPES.includes(b.grant.type)) {
+      const days = Math.max(1, Math.min(90, Number(b.grant.days) || 7));
+      await ensureGrants(DB);
+      await DB.prepare(`INSERT INTO course_grants(course_id,type,until,created_by) VALUES(?,?,datetime('now', ?),?)
+        ON CONFLICT(course_id,type) DO UPDATE SET until=excluded.until, created_by=excluded.created_by, created_at=datetime('now')`).bind(id, b.grant.type, `+${days} days`, u.id).run();
+    }
+    if (b.revoke) { await ensureGrants(DB); await DB.prepare('DELETE FROM course_grants WHERE course_id=? AND type=?').bind(id, String(b.revoke)).run(); }
     if (b.new_code) {
       const c = await DB.prepare('SELECT type FROM courses WHERE id=?').bind(id).first();
       await DB.prepare('UPDATE courses SET join_code=? WHERE id=?').bind(await uniqueCode(env, c.type), id).run();

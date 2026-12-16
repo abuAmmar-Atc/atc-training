@@ -234,7 +234,11 @@ function tabCourses() {
     <div class="actions"><button class="btn small" onclick="members(${c.id})">المتدربون</button>${OV.perms.chief ? `<button class="btn small ghost" onclick="assignInstr(${c.id})">تعيين المدربين</button>` : ''}${c.type === 'OJTIR' ? '<a class="btn small ghost" href="/ojti-refresher/admin">تقرير التمارين</a>' : ''}${LMS_OF[c.type] ? `<a class="btn small ghost" href="/${LMS_OF[c.type]}/admin?course=${c.id}">تقرير الدروس ${LMS_OF[c.type]}</a>` : ''}
     <button class="btn small ghost" onclick="patchCourse(${c.id},{reg_open:${c.reg_open ? 0 : 1}})">${c.reg_open ? 'إغلاق التسجيل' : 'فتح التسجيل'}</button>
     <button class="btn small ghost" onclick="if(confirm('إنشاء رمز جديد؟ الرمز القديم يتوقف.'))patchCourse(${c.id},{new_code:1})">رمز جديد</button>
-    <button class="btn small ghost" onclick="patchCourse(${c.id},{archived:${c.archived ? 0 : 1}})">${c.archived ? 'استعادة' : 'أرشفة'}</button></div></div>`).join('');
+    <button class="btn small ghost" onclick="patchCourse(${c.id},{archived:${c.archived ? 0 : 1}})">${c.archived ? 'استعادة' : 'أرشفة'}</button></div>
+    ${c.archived ? '' : `<div class="small" style="margin-top:6px">إتاحة مؤقتة: ${(c.grants ? c.grants.split(',') : []).map((g) => { const [t, until] = g.split('|'); return `<span class="badge ok" title="حتى ${esc(until)} UTC">${esc(t)} حتى ${esc(until.slice(0, 10))} <a href="#" onclick="event.preventDefault();if(confirm('إلغاء إتاحة ${esc(t)}؟'))patchCourse(${c.id},{revoke:'${esc(t)}'})">✕</a></span>`; }).join(' ') || '<span class="muted">لا يوجد</span>'}
+      <select id="gt${c.id}">${['TWR', 'APP', 'APS', 'ACS', 'ACP'].filter((t) => t !== c.type).map((t) => `<option value="${t}">${t}</option>`).join('')}</select>
+      <input id="gd${c.id}" type="number" min="1" max="90" value="7" style="width:60px"> يوم
+      <button class="btn small ghost" onclick="patchCourse(${c.id},{grant:{type:document.getElementById('gt${c.id}').value,days:+document.getElementById('gd${c.id}').value}})">إتاحة لمتدربي الدورة</button></div>`}</div>`).join('');
   pane().innerHTML = `${OV.perms.courses ? '' : '<!--'}<div class="card"><h2>دورة جديدة</h2><form id="f"><div class="row">
     <div><label>النوع</label><select name="type">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('')}</select></div>
     <div><label>اسم الدفعة</label><input name="title" placeholder="مثال: ACS — دفعة يناير 2027" required></div></div>
