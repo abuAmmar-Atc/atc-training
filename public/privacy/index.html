@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سياسة الخصوصية — منصة تدريب المراقبة الجوية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF}
+*{box-sizing:border-box}body{margin:0;background:#F4F7FB;color:var(--n);font:16px/1.85 'IBM Plex Sans Arabic',system-ui,sans-serif}
+header{background:var(--n);color:#fff}header .in{max-width:860px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+header button,header .h{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+main{max-width:860px;margin:20px auto;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:clamp(18px,4vw,40px)}
+h1{margin:0 0 4px;font-size:clamp(24px,4vw,32px)}h2{font-size:19px;margin:26px 0 6px;color:var(--b)}.muted{color:var(--mut);font-size:14px}
+ul{padding-inline-start:22px;margin:6px 0}a{color:var(--b)}
+.note{background:#FFF8EC;border:1px solid #F2D9A8;color:#7A5A12;border-radius:12px;padding:12px 16px;margin-top:18px}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button id="lang" onclick="toggle()">🌐 English</button><a class="h" href="/" id="home">الصفحة الرئيسية</a></div></div></header>
+<main id="main"></main>
+<script>
+const C = {
+ar: { dir: 'rtl', other: '🌐 English', home: 'الصفحة الرئيسية', brand: 'منصة تدريب المراقبة الجوية', title: 'سياسة الخصوصية — منصة تدريب المراقبة الجوية',
+html: `<h1>سياسة الخصوصية</h1><p class="muted">آخر تحديث: 17 ديسمبر 2026</p>
+<p>منصة تدريب المراقبة الجوية (atc-training.science) مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. توضح هذه الصفحة ما نحفظه من بياناتك، ولماذا، وكيف تطلب حذفها.</p>
+<h2>ما الذي نحفظه</h2><ul>
+<li><b>بيانات الحساب:</b> الاسم، والبريد الإلكتروني، وكلمة المرور مشفّرة (لا يستطيع أحد قراءتها)، والرقم الوظيفي أو رقم المتدرب إن كتبته.</li>
+<li><b>التدريب:</b> الدورات التي انضممت إليها، ونتائج الاختبارات، وسجل التمارين العملية وتقييم المدرب.</li>
+<li><b>ما ترسله إلينا:</b> رسائل «راسلنا»، والتقييم بالنجوم وملاحظتك. وللحدّ من الرسائل المزعجة نحفظ معها رمزاً مشفّراً من عنوان الجهاز، لا يكشف العنوان نفسه.</li>
+<li><b>عدّ الزيارات:</b> عدد فتحات الصفحات فقط، دون ملفات تعريف ودون أي بيانات شخصية. يُحسب الزائر مرة في اليوم برمز مشفّر لا يمكن إرجاعه إلى عنوانه، ويُحذف الرمز بعد يومين.</li></ul>
+<h2>لماذا نحفظها</h2><p>لتشغيل حسابك ودروسك، وليتابع مدربك تقدّمك، وللرد على رسائلك. لا نستخدمها لأي غرض آخر.</p>
+<h2>من يراها</h2><ul><li>أنت ترى بياناتك ونتائجك.</li><li>مدرب دورتك يرى نتائج متدربي دوراته فقط.</li><li><b>لا نبيع بياناتك ولا نشاركها مع أي جهة.</b></li></ul>
+<h2>أين تُحفظ</h2><p>على خدمة Cloudflare التي تشغّل الموقع. وتُرسل رسائل التفعيل واستعادة كلمة المرور عبر خدمة البريد Resend.</p>
+<h2>ملفات تعريف الارتباط (الكوكيز)</h2><p>نستخدم ملف تعريف واحداً فقط لإبقائك مسجلاً بعد الدخول، ويُحذف عند الخروج أو بعد 12 ساعة. ويحفظ المتصفح اختيارك للغة على جهازك. لا نستخدم ملفات تعريف للإعلانات أو التتبع.</p>
+<h2>المدة</h2><p>تبقى بيانات الحساب ما دام الحساب قائماً، لأن سجل التدريب يُحفظ للرجوع إليه. وتُحذف عند طلبك.</p>
+<h2>حقوقك</h2><p>تستطيع تعديل بريدك وكلمة المرور من «حسابي»، وطلب نسخة من بياناتك أو حذف حسابك بمراسلتنا على <a href="mailto:info@atc-training.science" dir="ltr">info@atc-training.science</a> أو من نموذج «راسلنا» في الصفحة الرئيسية.</p>
+<div class="note">لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.</div>` },
+en: { dir: 'ltr', other: '🌐 عربي', home: 'Home page', brand: 'ATC Training Platform', title: 'Privacy policy — ATC Training Platform',
+html: `<h1>Privacy policy</h1><p class="muted">Last updated: 17 December 2026</p>
+<p>The ATC Training Platform (atc-training.science) is a personal educational project, not affiliated with any official body. This page explains what we keep about you, why, and how to ask for it to be deleted.</p>
+<h2>What we keep</h2><ul>
+<li><b>Account:</b> your name, e-mail, your password in encrypted form (no one can read it), and your staff or trainee number if you enter one.</li>
+<li><b>Training:</b> the courses you joined, your quiz results, your practical exercise log and your instructor's assessment.</li>
+<li><b>What you send us:</b> “Contact” messages, and your star rating and comment. To limit spam, an encrypted code derived from the device address is kept with them; it does not reveal the address itself.</li>
+<li><b>Visit counting:</b> only the number of pages opened, with no cookies and no personal data. A visitor is counted once a day through an encrypted code that cannot be traced back to an address, and the code is deleted after two days.</li></ul>
+<h2>Why we keep it</h2><p>To run your account and lessons, so that your instructor can follow your progress, and to answer your messages. It is used for nothing else.</p>
+<h2>Who sees it</h2><ul><li>You see your own data and results.</li><li>Your course instructor sees the results of his own courses' trainees only.</li><li><b>We never sell your data or share it with anyone.</b></li></ul>
+<h2>Where it is kept</h2><p>On Cloudflare, which runs the website. Activation and password-reset e-mails are sent through the Resend mail service.</p>
+<h2>Cookies</h2><p>We use a single cookie to keep you signed in; it is removed when you sign out or after 12 hours. Your browser also keeps your language choice on your device. We use no advertising or tracking cookies.</p>
+<h2>How long</h2><p>Account data is kept while the account exists, because the training record is kept for reference. It is deleted when you ask.</p>
+<h2>Your rights</h2><p>You can change your e-mail and password in “My account”, and ask for a copy of your data or for your account to be deleted by writing to <a href="mailto:info@atc-training.science">info@atc-training.science</a> or through the “Contact” form on the home page.</p>
+<div class="note">We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.</div>` },
+};
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+function render() { const c = C[LANG]; document.documentElement.lang = LANG; document.documentElement.dir = c.dir; document.title = c.title;
+  document.getElementById('main').innerHTML = c.html; document.getElementById('lang').textContent = c.other; document.getElementById('home').textContent = c.home; document.getElementById('bn').textContent = c.brand; }
+function toggle() { LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
+render();
+</script>
+</body>
+</html>

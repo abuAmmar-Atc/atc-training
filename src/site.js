@@ -3,6 +3,7 @@
 import { PROGRAMS, sampleLesson } from './lms.js';
 import { sendMail, contactMail, replyMail, mailReady } from './mail.js';
 import { ensureBot, runBot, sourcesOf, SOURCES } from './bot.js';
+import { visitStats } from './visits.js';
 
 // the four statistics cards on the home page; the chief instructor can update them (also from a statistic the bot found)
 const DEFAULT_STATS = [
@@ -148,6 +149,7 @@ export async function siteAdmin(req, env, url, a, u, h) {
     return json({ ok: true });
   }
   if ((mm = a.match(/^\/messages\/(\d+)\/seen$/)) && m === 'POST') { await DB.prepare('UPDATE site_messages SET seen=1 WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
+  if (m === 'GET' && a === '/visits') return json(await visitStats(env));
   // ----- statistics cards -----
   if (m === 'GET' && a === '/stats') return json({ items: await statsOf(DB) });
   if (m === 'POST' && a === '/stats') {
