@@ -7,7 +7,7 @@ import { MODULES as M052_BASE } from './b052-content.js';
 import { REST_051 } from './051/rest.js';
 import { REST_052 } from './052/rest.js';
 import { spread } from './lib/kit.js';
-import { OUTLINE_055 } from './lms-outlines.js';
+import { MODULES as M055 } from './055/index.js';
 import { MODULES as M054 } from './054/index.js';
 import { MODULES as M053 } from './053/index.js';
 import { MODULES as M325 } from './325/index.js';
@@ -22,7 +22,7 @@ export const PROGRAMS = {
   '052': { title: 'Aerodrome Control (theory)', ar: 'مراقبة المطار — نظري', types: ['TWR'], modules: M052 },
   '053': { title: 'Approach Control Procedural (theory)', ar: 'مراقبة الاقتراب الإجرائية — نظري', types: ['APP'], modules: M053 },
   '054': { title: 'Surveillance Control APS / ACS (theory)', ar: 'المراقبة بالرادار APS / ACS — نظري', types: ['APS', 'ACS'], modules: M054 },
-  '055': { title: 'Area Control Procedural (theory)', ar: 'مراقبة المنطقة الإجرائية — نظري', types: ['ACP'], modules: OUTLINE_055 },
+  '055': { title: 'Area Control Procedural (theory)', ar: 'مراقبة المنطقة الإجرائية — نظري', types: ['ACP'], modules: M055 },
   '325': { title: 'OJTI — On-the-Job Training Instructor (theory)', ar: 'مدرب التدريب على رأس العمل OJTI — نظري', types: ['OJTI', 'OJTIR'], tracks: false, modules: M325 },
 };
 export const THEORY_OF = Object.fromEntries(Object.entries(PROGRAMS).flatMap(([k, v]) => v.types.map((t) => [t, k])));

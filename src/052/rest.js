@@ -177,7 +177,7 @@ ${src('المصادر: الملحق 2 ‏4.2؛ Doc 4444 ‏7.12 و7.14؛ Doc 936
         id: 'M5L3', title: 'Coordination between TWR and APP', min: 15,
         objectives: ['List what TWR and APP exchange', 'Apply departure releases and arrival information', 'Coordinate missed approaches and runway changes'],
         body: `
-${flow(['APP → TWR|landing sequence, estimates|inbound release', 'TWR → APP|departure requests, airborne times|aerodrome traffic', 'Both|missed approach, runway change|weather, outages'], 680, 130)}
+${flow(['APP → TWR|landing sequence|estimates', 'TWR → APP|release requests|airborne times', 'Both|missed approach|runway change'], 680, 130)}
 <h3>Departures</h3>
 <p>TWR requests a release from APP when the departure is ready (or as the LOA states); APP releases with any restriction (level, heading, time: "release subject to…", "released not before 25"). TWR passes the airborne time. TWR does not let an IFR departure take off without the release.</p>
 <h3>Arrivals</h3>
@@ -188,7 +188,7 @@ ${key(['IFR departures need an APP release; TWR passes airborne times.', 'APP pa
 ${src('Sources: ICAO Doc 4444, 7.8 and 10.1; local TWR–APP letter of agreement.')}`,
         ar: { title: 'التنسيق بين البرج والاقتراب', objectives: ['ذكر ما يتبادله البرج والاقتراب', 'تطبيق إطلاق المغادرات ومعلومات القدوم', 'تنسيق الاقتراب الفاشل وتغيير المدرج'],
           body: `
-${figA('5.1', 'ما يتبادله البرج والاقتراب.', flow(['APP → TWR|landing sequence, estimates|inbound release', 'TWR → APP|departure requests, airborne times|aerodrome traffic', 'Both|missed approach, runway change|weather, outages'], 680, 130))}
+${figA('5.1', 'ما يتبادله البرج والاقتراب.', flow(['APP → TWR|landing sequence|estimates', 'TWR → APP|release requests|airborne times', 'Both|missed approach|runway change'], 680, 130))}
 <h3>المغادرة</h3>
 <p>يطلب البرج الإطلاق من الاقتراب عندما تكون المغادرة جاهزة (أو حسب الاتفاقية)؛ ويطلقها الاقتراب مع أي قيد (مستوى أو اتجاه أو وقت: «${en('release subject to…')}»، «${en('released not before 25')}»). ويُرسل البرج وقت الإقلاع. ولا يسمح البرج بإقلاع مغادرة IFR دون إطلاق.</p>
 <h3>القدوم</h3>

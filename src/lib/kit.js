@@ -9,7 +9,7 @@ export const table = (head, rows) => `<table class="t"><tr>${head.map((h) => `<t
 export const src = (t) => `<p class="small" style="color:#5b6b80">${t}</p>`;
 // a simple flow: labelled boxes left→right with arrows
 export const flow = (items, w = 680, h = 120, cols = [SKY]) => {
-  const n = items.length, bw = Math.min(150, (w - 20 - (n - 1) * 30) / n);
+  const n = items.length, bw = Math.min(200, (w - 20 - (n - 1) * 30) / n);
   let s = defs();
   items.forEach((t, i) => { const x = 10 + i * (bw + 30); s += box(x, 25, bw, h - 50, t, cols[i % cols.length]); if (i < n - 1) s += arrow(x + bw, h / 2, x + bw + 30, h / 2, NAVY); });
   return svg(w, h, s, items.map((t) => t.split('|')[0]).join(' → '));

@@ -345,7 +345,7 @@ ${src('المصادر: Doc 4444 ‏15.7 و12.4.1.')}` },
         objectives: ['Recognise the RA reports from pilots', 'Apply the controller\'s actions during and after an RA', 'Avoid instructions that conflict with an RA'],
         body: `
 <h3>The sequence</h3>
-${flow(['TA|"traffic, traffic"', 'RA|climb / descend / adjust', 'Pilot report|"TCAS RA"', 'Clear of conflict|"returning to …"'], 680, 120)}
+${flow(['TA|"traffic, traffic"', 'RA|climb or descend', 'Pilot report|"TCAS RA"', 'Clear of conflict|"returning to …"'], 680, 120)}
 <h3>Controller actions (Doc 4444, 15.7.3)</h3>
 <ul><li>When a pilot reports "TCAS RA", <b>do not attempt to modify the aircraft's flight path</b> until the pilot reports "clear of conflict".</li><li>Acknowledge: "SVA123, roger". Give traffic information if appropriate.</li><li>While the RA is in progress the controller is not responsible for separation between that aircraft and others affected by the RA.</li><li>When the pilot reports "clear of conflict, returning to FL220" or "clear of conflict, FL220 resumed", resume responsibility, and issue new clearances as needed.</li></ul>
 <h3>Why</h3>
@@ -355,7 +355,7 @@ ${src('Sources: ICAO Doc 4444, 15.7.3; Doc 8168 Vol I; BFU report on Überlingen
         ar: { title: 'تنبيهات الحل في ACAS', objectives: ['التعرف على بلاغات RA من الطيارين', 'تطبيق إجراءات المراقب أثناء RA وبعده', 'تجنب التعليمات المتعارضة مع RA'],
           body: `
 <h3>التسلسل</h3>
-${figA('4.1', 'من TA إلى clear of conflict.', flow(['TA|"traffic, traffic"', 'RA|climb / descend / adjust', 'Pilot report|"TCAS RA"', 'Clear of conflict|"returning to …"'], 680, 120))}
+${figA('4.1', 'من TA إلى clear of conflict.', flow(['TA|"traffic, traffic"', 'RA|climb or descend', 'Pilot report|"TCAS RA"', 'Clear of conflict|"returning to …"'], 680, 120))}
 <h3>إجراءات المراقب (${en('Doc 4444 15.7.3')})</h3>
 <ul><li>عندما يبلّغ الطيار «${en('TCAS RA')}» <b>لا تحاول تعديل مسار الطائرة</b> حتى يبلّغ «${en('clear of conflict')}».</li><li>أقرّ: «${en('SVA123, roger')}». وأعطِ معلومات الحركة إن كان مناسباً.</li><li>أثناء RA لا يكون المراقب مسؤولاً عن الفصل بين تلك الطائرة والطائرات الأخرى المتأثرة بالـ RA.</li><li>عندما يبلّغ الطيار «${en('clear of conflict, returning to FL220')}» أو «${en('clear of conflict, FL220 resumed')}» تعود المسؤولية، وأصدر تصاريح جديدة عند الحاجة.</li></ul>
 <h3>لماذا</h3>
