@@ -152,7 +152,8 @@
 <div class="lp-auth"><button type="button" class="lp-btn lang" id="lp-lang" lang="${en ? 'ar' : 'en'}">🌐 ${t.other}</button>${auth}</div></div></header>
 
 <section class="lp-hero"><div class="lp-in lp-flex"><div class="lp-hero-t"><div class="lp-pill">${t.pill}</div><h1>${t.h1}</h1><p>${t.lead}</p>
-<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div></div>
+<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button><a class="lp-btn line big" href="/language/">🎧 ${en ? 'Aviation Language' : 'لغة الطيران'}</a>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div>
+<p class="lp-langnote">${en ? 'Start here: ICAO alphabet, numbers and phraseology with pronunciation and exercises. Open to everyone, no account needed.' : 'ابدأ من هنا: الأبجدية والأرقام والفريزولوجي لـ ICAO مع النطق والتمارين. مفتوحة للجميع دون تسجيل.'}</p></div>
 <div class="lp-hero-art">${RADAR(t.radar)}</div></div></section>
 
 <section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>${t.numT}</h2><p class="lp-sub">${t.numS}</p>
@@ -192,7 +193,7 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 <div class="lp-qr"><img src="/qr.svg" width="150" height="150" alt="${t.qrT}: atc-training.science"><div><b>${t.qrT}</b><p>${t.qrS}</p>
 <a class="lp-sh copy" href="/qr-atc-training.png" download="atc-training-qr.png">⬇ ${t.qrDl}</a></div></div></div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/language/">${en ? 'Aviation Language' : 'لغة الطيران'}</a><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
     // coming back from a research page: go to the research section
     try { const to = sessionStorage.getItem('lp-to'); if (to) { sessionStorage.removeItem('lp-to'); setTimeout(() => { const x = document.getElementById('lp-' + to); if (x) x.scrollIntoView(); }, 50); } } catch {}
