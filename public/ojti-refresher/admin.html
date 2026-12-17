@@ -82,7 +82,7 @@ function pinView(msg){topbtn.innerHTML='';main.innerHTML=`<section class="card" 
  document.getElementById('pf').addEventListener('submit',async e=>{e.preventDefault();PIN=document.getElementById('pin').value;try{await loadCourses();ss.set('pin',PIN);home()}catch(er){document.getElementById('er').textContent=er.message}})}
 async function loadCourses(){COURSES=await api('/api/admin/courses')}
 
-function home(){topbtn.innerHTML=`<a class="btn alt sm" style="color:#fff;border-color:#fff;text-decoration:none" href="/#/admin?tab=courses">Training portal</a>`;
+function home(){topbtn.innerHTML=`<a class="btn alt sm" style="color:#fff;border-color:#fff;text-decoration:none" href="/#/admin?tab=courses">Training portal</a> <a class="btn alt sm" style="color:#fff;border-color:#fff;text-decoration:none" href="/ojti-refresher/results.html">Tests and Form R2</a>`;
  main.innerHTML=`<div class="grid2"><section class="card noprint" id="left"></section><section class="card" id="right"></section></div>`;drawLeft();drawRight()}
 
 function drawLeft(){const L=document.getElementById('left');
