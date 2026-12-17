@@ -43,8 +43,8 @@ const NAME = { ar: { '051': 'الدروس التأسيسية', '052': 'مراق�
   en: { '051': 'Foundation lessons', '052': 'Aerodrome Control TWR', '053': 'Approach Control Procedural APP', '054': 'Surveillance Control APS / ACS', '055': 'Area Control Procedural ACP', '325': 'On-the-Job Training Instructor OJTI' } };
 const T = {
   ar: { dir: 'rtl', other: '🌐 English', home: 'الصفحة الرئيسية', brand: 'منصة تدريب المراقبة الجوية', mods: 'وحدات', lessons: 'درساً', hours: 'ساعة دراسة تقريباً', ex: 'تمريناً عملياً',
-    lockOpen: 'الدروس التأسيسية 051 مفتوحة للقراءة دون تسجيل. أما الاختبارات فبعد إنشاء حساب وتأكيد البريد، واجتيازها شرط للالتحاق بدورات التخصص.', readNow: 'ابدأ القراءة الآن ←',
-    pre: 'شرط الالتحاق', preTxt: { '052': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.', '053': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.', '054': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.', '055': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.',
+    lockOpen: 'الدروس التأسيسية 051 مفتوحة للقراءة دون تسجيل. أما الاختبارات فبعد إنشاء حساب وتأكيد البريد.', readNow: 'ابدأ القراءة الآن ←',
+    pre: 'شرط الالتحاق', preTxt: { '052': 'رمز الدورة من المدرب واعتماده. ويُستحسن إكمال الدروس التأسيسية 051 أولاً.', '053': 'رمز الدورة من المدرب واعتماده. ويُستحسن إكمال الدروس التأسيسية 051 أولاً.', '054': 'رمز الدورة من المدرب واعتماده. ويُستحسن إكمال الدروس التأسيسية 051 أولاً.', '055': 'رمز الدورة من المدرب واعتماده. ويُستحسن إكمال الدروس التأسيسية 051 أولاً.',
       '325': 'مراقب جوي ممارس حالياً بخبرة تزيد على 3 سنوات. والدورة التنشيطية OJTI Refresher لمن مضى على حصوله على OJTI أكثر من 6 أشهر.', '051': 'لا شرط: مفتوحة للجميع.' }, preNote: 'ثم التسجيل برمز الدورة من المدرب واعتماده.',
     lock: 'تظهر هنا أسماء الوحدات والدروس فقط. يُفتح المحتوى بعد التسجيل برمز الدورة من المدرب واعتماده لك.',
     content: 'الوحدات والدروس', lessonsOf: (n) => `${n} دروس`, test: (n) => `اختبار الوحدة: ${n} أسئلة`,
@@ -55,8 +55,8 @@ const T = {
     note: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
     ctaOpen: 'سجّل مجاناً ببريدك لتبدأ الدروس التأسيسية مباشرة.', cta: 'لديك رمز دورة من مدربك؟ سجّل به، وبعد اعتمادك تُفتح لك الدروس والتمارين.', reg: 'سجّل الآن' },
   en: { dir: 'ltr', other: '🌐 عربي', home: 'Home page', brand: 'ATC Training Platform', mods: 'modules', lessons: 'lessons', hours: 'study hours (approx.)', ex: 'practical exercises',
-    lockOpen: 'The 051 foundation lessons are open to read without an account. The quizzes open after you create an account and confirm your e-mail; passing them is required to join the specialisation courses.', readNow: 'Start reading now →',
-    pre: 'Joining condition', preTxt: { '052': 'Pass the 051 foundation module tests.', '053': 'Pass the 051 foundation module tests.', '054': 'Pass the 051 foundation module tests.', '055': 'Pass the 051 foundation module tests.',
+    lockOpen: 'The 051 foundation lessons are open to read without an account. The quizzes open after you create an account and confirm your e-mail.', readNow: 'Start reading now →',
+    pre: 'Joining condition', preTxt: { '052': 'A course code from your instructor and his approval. Completing the 051 foundation lessons first is recommended.', '053': 'A course code from your instructor and his approval. Completing the 051 foundation lessons first is recommended.', '054': 'A course code from your instructor and his approval. Completing the 051 foundation lessons first is recommended.', '055': 'A course code from your instructor and his approval. Completing the 051 foundation lessons first is recommended.',
       '325': 'A practising air traffic controller with more than 3 years of experience. The OJTI Refresher is for those who obtained OJTI more than 6 months ago.', '051': 'None: open to everyone.' }, preNote: 'Then join with your instructor’s course code and his approval.',
     lock: 'Only the names of the modules and lessons are shown here. The content opens after you join with your instructor’s course code and he approves you.',
     content: 'Modules and lessons', lessonsOf: (n) => `${n} lessons`, test: (n) => `Module test: ${n} questions`,
@@ -94,7 +94,7 @@ function render() {
     <div class="facts">${facts}<span>${Math.max(1, Math.round(studyMin / 60))} ${t.hours}</span></div></div></section>
   <main>
     <div class="lock">${D.open ? '📖' : '🔒'} <span>${D.open ? t.lockOpen : t.lock}${D.open ? ` <a href="/051/" style="font-weight:700;color:var(--b)">${t.readNow}</a>` : ''}</span></div>
-    <div class="card" style="padding:16px 22px"><h2 style="margin-bottom:4px">✅ ${t.pre}</h2><p style="margin:0">${esc(t.preTxt[D.prog] || '')}${D.open ? '' : ' ' + t.preNote}</p></div>
+    <div class="card" style="padding:16px 22px"><h2 style="margin-bottom:4px">✅ ${t.pre}</h2><p style="margin:0">${esc(t.preTxt[D.prog] || '')}${D.open || ['052','053','054','055'].includes(D.prog) ? '' : ' ' + t.preNote}</p></div>
     <div class="card"><h2>${t.content}</h2>${D.modules.map(mod).join('')}</div>
     <div class="card"><h2>${t.req}</h2><div class="req">
       <div class="box"><h3>📘 ${t.theory}</h3><ul>${t.th(D.rules, thLine, nM).map((x) => `<li>${x}</li>`).join('')}</ul></div>

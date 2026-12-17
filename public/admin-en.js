@@ -43,7 +43,7 @@
     'أرشفة الدورة؟ ينتقل سجلها من السجل الرئيسي إلى الأرشيف، ويُغلق دخول متدربيها إلى صفحاتها. يمكن استعادتها لاحقاً.': 'Archive the course? Its log moves from the main log to the archive, and its trainees lose access to its pages. It can be restored later.',
     'استعادة الدورة إلى السجل الرئيسي؟': 'Restore the course to the main log?',
     'شرط الالتحاق': 'Joining condition', 'اجتاز 051': 'passed 051', 'مراقب ممارس': 'practising controller', 'خبرة': 'experience', 'سنوات': 'years', 'حصل على OJTI في': 'OJTI obtained on',
-    'تحقّق من شرط الالتحاق قبل الاعتماد: اجتياز 051 لدورات التخصص، وما أقرّ به المتقدم لدورتي OJTI والتنشيطية.': 'Check the joining condition before approving: 051 passed for specialisation courses, and the applicant’s declaration for OJTI and the refresher.',
+    'راجع عمود شرط الالتحاق قبل الاعتماد: تقدّم المتقدم في 051 (للاطلاع، فرمز الدورة يكفي)، وما أقرّ به لدورتي OJTI والتنشيطية.': 'Review the joining condition before approving: the applicant’s 051 progress (for information; the course code is enough), and his declaration for OJTI and the refresher.', 'لم يُكمل 051': '051 not complete',
     'تمت القراءة': 'Mark as read', 'ردّ المنصة': 'Platform reply', 'اكتب ردك هنا': 'Write your reply here', 'إرسال الرد': 'Send reply',
     'إرسال الرد إلى المرسل من بريد المنصة؟': 'Send the reply to the sender from the platform address?', 'اكتب الرد': 'Write the reply',
     'تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. اكتب ردك تحت الرسالة، فيصل إلى المرسل من عنوان المنصة': 'A copy of each message also reaches the platform inbox. Write your reply under the message: it reaches the sender from the platform address',
