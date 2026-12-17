@@ -45,6 +45,7 @@
     'شرط الالتحاق': 'Joining condition', 'اجتاز 051': 'passed 051', 'مراقب ممارس': 'practising controller', 'خبرة': 'experience', 'سنوات': 'years', 'حصل على OJTI في': 'OJTI obtained on',
     'راجع عمود شرط الالتحاق قبل الاعتماد: تقدّم المتقدم في 051 (للاطلاع، فرمز الدورة يكفي)، وما أقرّ به لدورتي OJTI والتنشيطية.': 'Review the joining condition before approving: the applicant’s 051 progress (for information; the course code is enough), and his declaration for OJTI and the refresher.', 'لم يُكمل 051': '051 not complete',
     'الأبحاث والتقارير': 'Research and reports', 'صفحات وصف الدورات': 'Course outline pages', 'لغة الطيران': 'Aviation Language',
+    'تعذّر تحميل جزء من الصفحة العامة:': 'Part of the public page could not be loaded:', 'أرسل هذه الرسالة إلى المطوّر ليصلحها. بقية الأجزاء ظاهرة أدناه.': 'Send this message to the developer to fix it. The other parts are shown below.', 'تعذّر عرض الصفحة العامة:': 'The public page could not be displayed:', 'أرسل هذه الرسالة إلى المطوّر ليصلحها.': 'Send this message to the developer to fix it.',
     'تمت القراءة': 'Mark as read', 'ردّ المنصة': 'Platform reply', 'اكتب ردك هنا': 'Write your reply here', 'إرسال الرد': 'Send reply',
     'إرسال الرد إلى المرسل من بريد المنصة؟': 'Send the reply to the sender from the platform address?', 'اكتب الرد': 'Write the reply',
     'تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. اكتب ردك تحت الرسالة، فيصل إلى المرسل من عنوان المنصة': 'A copy of each message also reaches the platform inbox. Write your reply under the message: it reaches the sender from the platform address',

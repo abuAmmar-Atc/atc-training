@@ -389,8 +389,22 @@ function interestCard(d) {
   <td style="width:45%"><div style="display:flex;align-items:center;gap:6px"><div style="height:8px;border-radius:6px;background:var(--blue);width:${Math.max(2, Math.round(100 * x.visitors / totalC))}%"></div><span class="small muted">${Math.round(100 * x.visitors / totalC)}%</span></div></td></tr>`).join('')}</table></div>` : empty}</div>`;
 }
 // public home page (chief instructor): news and events, messages from «راسلنا», ratings
+// any display error is shown instead of a blank tab
 async function tabSite() {
-  const [n, msgs, r, bot, st, vs, ins] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats'), api('/admin/site/visits'), api('/admin/site/interest')]);
+  try { await tabSiteInner(); }
+  catch (e) { pane().innerHTML = `<div class="msg err"><b>تعذّر عرض الصفحة العامة:</b> <span dir="auto">${esc(e.message || e)}</span><div class="small">أرسل هذه الرسالة إلى المطوّر ليصلحها.</div></div>`; console.error(e); }
+}
+async function tabSiteInner() {
+  // each part loads on its own: one failure no longer empties the whole tab, and the reason is shown
+  const FAIL = [];
+  const part = (path, name, empty) => api(path).catch((e) => { FAIL.push(`${name}: ${e.message}${e.data && e.data.detail ? ' — ' + e.data.detail : ''} (${e.status || '—'})`); return empty; });
+  const Z = { visitors: 0, views: 0 };
+  const [n, msgs, r, bot, st, vs, ins] = await Promise.all([
+    part('/admin/site/news', 'الأخبار والفعاليات', { items: [] }), part('/admin/site/messages', 'رسائل «راسلنا»', { items: [], from: {} }),
+    part('/admin/site/ratings', 'التقييمات', { items: [], summary: { n: 0, avg: 0 } }), part('/admin/site/bot', 'بوت الأخبار', { items: [], runs: [], sources: [] }),
+    part('/admin/site/stats', 'بطاقات الأرقام', { items: [] }), part('/admin/site/visits', 'الزيارات', { today: Z, yesterday: Z, d7: Z, d30: Z, all: Z, days: [], areas: [] }),
+    part('/admin/site/interest', 'الاهتمام والدول', { ev: [], countries: [], news: [] })]);
+  const failCard = FAIL.length ? `<div class="msg err"><b>تعذّر تحميل جزء من الصفحة العامة:</b><ul style="margin:6px 0 0;padding-inline-start:20px">${FAIL.map((f) => `<li dir="auto">${esc(f)}</li>`).join('')}</ul><div class="small">أرسل هذه الرسالة إلى المطوّر ليصلحها. بقية الأجزاء ظاهرة أدناه.</div></div>` : '';
   // visitors: visible to the chief instructor only
   const AREA = { home: 'الصفحة الرئيسية والبوابة', sample: 'الدروس النموذجية', lessons: 'الدروس النظرية', practical: 'التدريب العملي', privacy: 'سياسة الخصوصية', research: 'الأبحاث والتقارير', outline: 'صفحات وصف الدورات', language: 'لغة الطيران' };
   const tile = (label, x) => `<div class="course" style="gap:2px"><span class="small muted">${label}</span><b style="font-size:24px">${(x.visitors || 0).toLocaleString('en')}</b><span class="small muted">${tr('زائر', 'visitors')} · ${(x.views || 0).toLocaleString('en')} ${tr('مشاهدة', 'views')}</span></div>`;
@@ -426,7 +440,7 @@ async function tabSite() {
   <div class="actions"><button class="btn small">حفظ</button><button type="button" class="btn small ghost" onclick="resetStat(${x.slot})">الأصلي</button></div></form>`).join('')}</div></div>`;
   const today = new Date().toISOString().slice(0, 10);
   const unread = msgs.items.filter((x) => !x.seen).length;
-  pane().innerHTML = visitsCard + interestCard(ins) + botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
+  pane().innerHTML = failCard + visitsCard + interestCard(ins) + botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
   <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="research">أبحاث وتقارير</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
   <label>العنوان</label><input name="title" required maxlength="160"><label>ملخص قصير (اختياري)</label><input name="summary" maxlength="400">
   <div class="row"><div><label>الرابط (اختياري)</label><input name="url" dir="ltr" placeholder="https://"></div><div><label>المكان (للفعاليات)</label><input name="place" maxlength="120"></div></div>
