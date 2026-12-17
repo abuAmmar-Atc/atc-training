@@ -34,7 +34,7 @@
       conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
       fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
       notice: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
-      privacy: 'سياسة الخصوصية', shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
+      privacy: 'سياسة الخصوصية', prevN: 'الخبر السابق', nextN: 'الخبر التالي', newsN: (i) => `الخبر ${i}`, pause: '❚❚ إيقاف', play: '▶ تشغيل', shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
       shareText: 'منصة تدريب المراقبة الجوية: دروس بمعايير ICAO بالعربية والإنجليزية، ودروس نموذجية مجانية.',
       foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
       date: 'ar-SA-u-ca-gregory-nu-latn',
@@ -65,7 +65,7 @@
       conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
       fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
       notice: 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.',
-      privacy: 'Privacy policy', shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
+      privacy: 'Privacy policy', prevN: 'Previous item', nextN: 'Next item', newsN: (i) => `News item ${i}`, pause: '❚❚ Pause', play: '▶ Play', shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
       shareText: 'ATC Training Platform: ICAO-based lessons in Arabic and English, with free sample lessons.',
       foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
       date: 'en-GB',
@@ -120,7 +120,14 @@
       <h3>${esc(en ? s.title : s.ar)}</h3>${en ? '' : `<div class="en" dir="ltr">${esc(s.title)}</div>`}<p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
     const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}
       ${pick(x, 'source') ? `<div class="src">${t.source}: ${esc(pick(x, 'source'))}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? t.details : x.source ? t.readSrc : t.read} ↗</a>` : ''}</li>`;
-    const news = D.news.length ? `<ul class="lp-news">${D.news.map((x) => item(x, false)).join('')}</ul>` : `<p class="lp-empty">${t.noNews}</p>`;
+    // news: one item at a time, the next one every 5 seconds (pause button, arrows and dots; stops while pointed at or focused)
+    const news = !D.news.length ? `<p class="lp-empty">${t.noNews}</p>` : D.news.length === 1 ? `<ul class="lp-news">${item(D.news[0], false)}</ul>`
+      : `<div class="lp-slider" id="lp-slider" role="region" aria-roledescription="carousel" aria-label="${t.newsH}">
+        <ul class="lp-news lp-slides" aria-live="off">${D.news.map((x, i) => item(x, false).replace('<li class="lp-news-it">', `<li class="lp-news-it lp-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${D.news.length}"${i ? ' hidden' : ''}>`)).join('')}</ul>
+        <div class="lp-ctl"><button type="button" class="lp-arw" data-go="-1" aria-label="${t.prevN}">${en ? '‹' : '›'}</button>
+        <span class="lp-dots">${D.news.map((_, i) => `<button type="button" class="lp-dot${i ? '' : ' on'}" data-i="${i}" aria-label="${t.newsN(i + 1)}"></button>`).join('')}</span>
+        <button type="button" class="lp-arw" data-go="1" aria-label="${t.nextN}">${en ? '›' : '‹'}</button>
+        <button type="button" class="lp-pause" id="lp-pause">${t.pause}</button></div></div>`;
     const events = D.events.length ? `<ul class="lp-news">${D.events.map((x) => item(x, true)).join('')}</ul>` : `<p class="lp-empty">${t.noEv}</p>`;
     const auth = signed ? `<a class="lp-btn gold" href="#/home">${t.mine}</a>` : `<a class="lp-btn line" href="#/login">${t.login}</a><a class="lp-btn gold" href="#/register">${t.register}</a>`;
     const rsum = D.rating.n ? `<b>${D.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(D.rating.avg)}</span> <small>${t.rateOf(D.rating.n)}</small>` : `<small>${t.rateFirst}</small>`;
@@ -179,6 +186,21 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
     const chosen = () => +((root.querySelector('.lp-stars input:checked') || {}).value || 0);
     stars.forEach((l, i) => { l.onmouseenter = () => paint(i + 1); l.querySelector('input').onchange = () => paint(i + 1); });
     root.querySelector('.lp-stars').onmouseleave = () => paint(chosen());
+    const sl = document.getElementById('lp-slider');
+    if (sl) {
+      const slides = [...sl.querySelectorAll('.lp-slide')], dots = [...sl.querySelectorAll('.lp-dot')], pb = sl.querySelector('#lp-pause');
+      let cur = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, hold = false;
+      const show = (i) => { cur = (i + slides.length) % slides.length; slides.forEach((s, k) => (s.hidden = k !== cur)); dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-current', k === cur ? 'true' : 'false'); }); };
+      const label = () => (pb.textContent = paused ? t.play : t.pause);
+      clearInterval(window.__lpNewsTimer);
+      window.__lpNewsTimer = setInterval(() => { if (!paused && !hold && document.body.contains(sl)) show(cur + 1); }, 5000);
+      sl.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => show(cur + +b.dataset.go)));
+      dots.forEach((d) => (d.onclick = () => show(+d.dataset.i)));
+      pb.onclick = () => { paused = !paused; label(); };
+      sl.onmouseenter = () => (hold = true); sl.onmouseleave = () => (hold = false);
+      sl.addEventListener('focusin', () => (hold = true)); sl.addEventListener('focusout', () => (hold = false));
+      label(); show(0);
+    }
     const cp = document.getElementById('lp-copy');
     cp.onclick = async () => { try { await navigator.clipboard.writeText(shareUrl()); } catch { const i = document.createElement('input'); i.value = shareUrl(); document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); }
       cp.textContent = t.copied; setTimeout(() => (cp.textContent = t.copy), 2000); };
