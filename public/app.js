@@ -374,8 +374,10 @@ function interestCard(d) {
   const CH = { wa: 'WhatsApp', x: 'X', in: 'LinkedIn', tg: 'Telegram', fb: 'Facebook', em: 'البريد', copy: 'نسخ الرابط', more: 'مشاركة الجوال', qr: 'تنزيل رمز QR' };
   const shares = d.ev.filter((x) => x.kind === 'sh').sort((a, b) => b.n - a.n);
   let names; try { names = new Intl.DisplayNames([LANG === 'en' ? 'en' : 'ar'], { type: 'region' }); } catch { names = null; }
-  const flag = (c) => (/^[A-Z]{2}$/.test(c) && c !== 'XX' ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '🌐');
-  const cname = (c) => (c === 'XX' || c === 'T1' ? 'غير معروف' : (names && names.of(c)) || c);
+  const flag = (c) => (/^[A-Z]{2}$/.test(c || '') && !['XX', 'T1', 'A1', 'A2', 'AP', 'EU'].includes(c) ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '🌐');
+  // Cloudflare also reports special codes (XX unknown, T1 Tor, A1/A2 proxies…) that some browsers, such as Safari, refuse to name
+  const cname = (c) => { if (c === 'T1') return 'شبكة Tor'; if (!/^[A-Z]{2}$/.test(c || '') || ['XX', 'A1', 'A2', 'AP', 'EU'].includes(c)) return 'غير معروف';
+    try { return (names && names.of(c)) || c; } catch { return c; } };
   const totalC = d.countries.reduce((s, x) => s + x.visitors, 0) || 1;
   const empty = '<p class="muted">لا توجد بيانات بعد.</p>';
   return `<div class="card"><h2>اهتمام الزوار ودولهم <span class="badge">آخر 30 يوماً · تظهر لك فقط</span></h2>
