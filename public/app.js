@@ -32,7 +32,17 @@ const ERR_EN = {
   'اختر كلمة مرور مختلفة عن الحالية': 'Choose a password different from the current one', 'رمز الدورة غير صحيح أو التسجيل فيها مغلق': 'The course code is wrong or registration is closed',
   'تعذّر الاتصال': 'Could not connect',
 };
-const errText = (m) => (LANG === 'en' ? ERR_EN[m] || (/^محاولات كثيرة/.test(m) ? 'Too many attempts. Try again in 15 minutes or ask your instructor to reset your password.' : m) : m);
+const errText = (m) => {
+  if (LANG !== 'en') return m;
+  if (ERR_EN[m]) return ERR_EN[m];
+  if (/^محاولات كثيرة/.test(m)) return 'Too many attempts. Try again in 15 minutes or ask your instructor to reset your password.';
+  const k = m.match(/^يُشترط اجتياز اختبارات وحدات الدروس التأسيسية 051.*?\(أنجزت (\d+) من (\d+)\)/);
+  if (k) return `Passing the 051 foundation module tests is required before joining this course (${k[1]} of ${k[2]} done). Register a public account, complete 051, then join with the course code.`;
+  return m;
+};
+Object.assign(ERR_EN, { 'دورة OJTI للمراقبين الجويين الممارسين فقط. أكّد أنك مراقب جوي ممارس حالياً.': 'The OJTI course is for practising air traffic controllers only. Confirm that you are one.',
+  'يُشترط أكثر من 3 سنوات خبرة في المراقبة الجوية للالتحاق بدورة OJTI.': 'More than 3 years of air traffic control experience is required for the OJTI course.',
+  'اكتب تاريخ حصولك على OJTI.': 'Enter the date you obtained OJTI.', 'الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.': 'The refresher course is for those who obtained OJTI more than 6 months ago.' });
 const NEUTRAL = { short: 'ATC', name: 'منصة تدريب المراقبة الجوية', sub: 'ATC Training Portal' };
 let BRAND = NEUTRAL;
 function applyBrand(b) { BRAND = b || NEUTRAL; b = BRAND; const el = document.querySelector('.top .brand');
@@ -201,6 +211,7 @@ function viewRegister() {
   <form id="f"><label>${tr('الاسم الكامل', 'Full name')}</label><input name="name" autocomplete="name" required>
   <label>${tr('البريد الإلكتروني', 'E-mail')}</label><input name="email" type="email" dir="ltr" autocomplete="email" required>
   <label>${tr('رمز الدورة', 'Course code')} <span class="muted small">${tr('(اختياري — من المدرب)', '(optional — from your instructor)')}</span></label><input name="code" id="code" dir="ltr" placeholder="ACS-XXXX">
+  <div id="condBox"></div>
   <div id="empw" hidden><label>${tr('الرقم الوظيفي / رقم المتدرب', 'Staff / trainee number')}</label><input name="emp_id" dir="ltr"></div>
   <label>${tr('كلمة المرور (8 خانات على الأقل)', 'Password (at least 8 characters)')}</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
   <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
@@ -211,6 +222,7 @@ function viewRegister() {
   <p class="center small"><a href="#/login">${tr('لدي حساب', 'I already have an account')}</a> · <a href="#/">${tr('الصفحة الرئيسية', 'Home page')}</a></p></div>`;
   const code = document.getElementById('code'), empw = document.getElementById('empw');
   code.oninput = () => { empw.hidden = !code.value.trim(); empw.querySelector('input').required = !empw.hidden; };
+  watchCode(code, document.getElementById('condBox'));
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = form(e.target); const m = document.getElementById('m');
     if (b.password !== b.confirm) return msg(m, tr('كلمتا المرور غير متطابقتين', 'The two passwords do not match'));
@@ -312,7 +324,9 @@ function viewHome() {
     : !isStaff() && ME.status === 'active' ? `<div class="card"><h2>${tr('صفحات التدريب', 'Training pages')}</h2><p class="small muted">${tr('تظهر لك كل صفحات البوابة للاطلاع. 🔒 = غير متاحة لحسابك.', 'Every page of the portal is listed. 🔒 = not open to your account.')}</p><div class="grid">${PROGS.map((p) => progCard(p, '', '', ACCESS[p.type] || { theory: false, practical: false })).join('')}</div></div>` : '';
   $app.innerHTML = `${mailNote}${instr}${pub ? all : `<div class="card"><h2>${tr('دوراتي', 'My courses')}</h2>${cards ? `<div class="grid">${cards}</div>` : `<p class="muted">${tr('لا توجد دورات بعد.', 'No courses yet.')}</p>`}</div>${all}`}${deviceNote()}${liveCard()}
   <div class="card"><h3>${tr('تقاريري', 'My reports')}</h3><p class="small muted">${tr('تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.', 'Your exercises, their automatic results, and your instructor’s assessment of each.')}</p><button class="btn" onclick="myRecord()">${tr('عرض تقاريري', 'Open my reports')}</button></div>
-  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><form id="j" class="row"><input name="code" dir="ltr" placeholder="${tr('رمز الدورة', 'Course code')}" required><button class="btn" style="flex:0">${tr('إرسال الطلب', 'Send request')}</button></form><div id="m"></div></div>`;
+  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><p class="small muted">${tr('الالتحاق بدورات التخصص (052 إلى 055) بعد اجتياز اختبارات 051، ودورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات، والتنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر. ويعتمد المدرب كل طلب.', 'Specialisation courses (052 to 055) open after passing the 051 tests; OJTI is for practising controllers with more than 3 years of experience; the refresher is for OJTI holders of more than 6 months. The instructor approves every request.')}</p>
+  <form id="j"><div class="row"><input name="code" id="jcode" dir="ltr" placeholder="${tr('رمز الدورة', 'Course code')}" required><button class="btn" style="flex:0">${tr('إرسال الطلب', 'Send request')}</button></div><div id="jcond"></div></form><div id="m"></div></div>`;
+  watchCode(document.getElementById('jcode'), document.getElementById('jcond'));
   document.getElementById('j').onsubmit = async (e) => {
     e.preventDefault();
     try { const d = await api('/join', { body: form(e.target) }); await loadMe(); viewHome(); msg(document.getElementById('m'), tr(`أُرسل طلب الانضمام إلى ${d.course}`, `Your request to join ${d.course} was sent`), 'ok'); }
@@ -441,13 +455,47 @@ function viewHomePages() {
     + (p.theory ? `<a class="btn ghost" href="${p.theory}admin">تقارير النظري ${p.n}</a>` : ''))).join('')}</div>`;
 }
 
+// the joining condition kept with a request
+function condText(info) {
+  let i = null; try { i = info ? JSON.parse(info) : null; } catch {}
+  if (!i) return '<span class="muted">—</span>';
+  if (i['051']) return '<span class="badge ok">اجتاز 051</span>';
+  if (i.years) return `<span class="badge">مراقب ممارس</span> خبرة ${esc(i.years)} سنوات${i.unit ? ' · ' + esc(i.unit) : ''}`;
+  if (i.ojti_date) return `حصل على OJTI في <span dir="ltr">${esc(i.ojti_date)}</span>`;
+  return '—';
+}
+// conditions asked when joining by course code (shown once the code's course type is known)
+function condFields(type) {
+  if (type === 'OJTI') return `<label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="active" value="1" style="width:auto;margin-top:4px" required>
+    <span>${tr('أُقرّ بأنني مراقب جوي ممارس حالياً.', 'I confirm that I am a practising air traffic controller.')}</span></label>
+    <label>${tr('سنوات الخبرة في المراقبة الجوية', 'Years of air traffic control experience')}</label><input name="years" type="number" min="0" max="60" step="0.5" dir="ltr" required>
+    <label>${tr('الوحدة أو جهة العمل (اختياري)', 'Unit or employer (optional)')}</label><input name="unit" maxlength="80">
+    <p class="small muted">${tr('دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات. يتحقق المدرب من ذلك قبل الاعتماد.', 'The OJTI course is for practising controllers with more than 3 years of experience. The instructor checks this before approval.')}</p>`;
+  if (type === 'OJTIR') return `<label>${tr('تاريخ حصولك على OJTI', 'Date you obtained OJTI')}</label><input name="ojti_date" type="date" dir="ltr" required>
+    <p class="small muted">${tr('الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر. يتحقق المدرب من ذلك قبل الاعتماد.', 'The refresher is for holders of OJTI for more than 6 months. The instructor checks this before approval.')}</p>`;
+  return '';
+}
+// looks the code up and fills `box` with its conditions; returns the course info or null
+let codeTimer = null;
+function watchCode(input, box, after) {
+  const run = async () => {
+    const v = input.value.trim(); box.innerHTML = ''; if (v.length < 4) { if (after) after(null); return; }
+    try { const r = await fetch('/api/course-code?code=' + encodeURIComponent(v)); const d = await r.json(); if (!r.ok) throw 0;
+      box.innerHTML = `<p class="small" style="margin:4px 0">${tr('الدورة:', 'Course:')} <b>${esc(d.title)}</b></p>` + (d.needs051
+        ? `<div class="msg info">${tr('هذه الدورة تشترط اجتياز اختبارات الدروس التأسيسية 051 أولاً. إن لم تجتزها بعد فسجّل دون رمز، وأكمل 051، ثم انضم برمز الدورة.', 'This course requires passing the 051 foundation tests first. If you have not yet, register without a code, complete 051, then join with the course code.')}</div>`
+        : condFields(d.type));
+      if (after) after(d);
+    } catch { if (after) after(null); }
+  };
+  input.addEventListener('input', () => { clearTimeout(codeTimer); codeTimer = setTimeout(run, 450); });
+}
 function tabRequests() {
   const withCourse = OV.requests.filter((r) => r.course_id);
   const outside = OV.requests.filter((r) => !r.course_id);
   const opts = courseOptions();
   pane().innerHTML = `<div class="card"><h2>طلبات الانضمام برمز دورة</h2>
-  ${withCourse.length ? `<div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>الدورة</th><th>التاريخ</th><th></th></tr>
-  ${withCourse.map((r) => `<tr><td>${esc(r.name)} ${r.status === 'active' ? '<span class="badge">متدرب حالي</span>' : ''}</td><td dir="ltr">${esc(r.emp_id)}</td><td>${esc(r.course_title)}</td><td class="small">${esc(r.created_at.slice(0, 16))}</td>
+  ${withCourse.length ? `<p class="small muted">تحقّق من شرط الالتحاق قبل الاعتماد: اجتياز 051 لدورات التخصص، وما أقرّ به المتقدم لدورتي OJTI والتنشيطية.</p><div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>الدورة</th><th>شرط الالتحاق</th><th>التاريخ</th><th></th></tr>
+  ${withCourse.map((r) => `<tr><td>${esc(r.name)} ${r.status === 'active' ? '<span class="badge">متدرب حالي</span>' : ''}</td><td dir="ltr">${esc(r.emp_id)}</td><td>${esc(r.course_title)}</td><td class="small">${condText(r.info)}</td><td class="small">${esc(r.created_at.slice(0, 16))}</td>
   <td class="actions"><button class="btn small ok" onclick="approve(${r.user_id},${r.course_id})">اعتماد</button><button class="btn small bad" onclick="reject(${r.user_id},${r.course_id})">رفض</button></td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد طلبات.</p>'}</div>
   ${OV.perms.chief ? '' : '<!--'}<div class="card"><h2>خارج الدورات</h2><p class="muted small">سجّلوا بدون رمز دورة صحيح. لا يدخلون أي دورة حتى تعتمدهم وتختار دورتهم، أو ترفضهم.</p>
   ${outside.length ? `<div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>التاريخ</th><th>إضافة إلى دورة</th><th></th></tr>

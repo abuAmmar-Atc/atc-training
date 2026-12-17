@@ -42,6 +42,8 @@
     'السجل الرئيسي يضم الدورات الفعّالة. اختر رمز الدورة لترى المتدربين فيها وسجل كل من تدرّب. عند أرشفة الدورة ينتقل سجلها من السجل الرئيسي إلى الأرشيف، ويبقى محفوظاً.': 'The main log holds the active courses. Choose a course code to see its trainees and the record of everyone who trained. When a course is archived, its log moves from the main log to the archive and stays kept.',
     'أرشفة الدورة؟ ينتقل سجلها من السجل الرئيسي إلى الأرشيف، ويُغلق دخول متدربيها إلى صفحاتها. يمكن استعادتها لاحقاً.': 'Archive the course? Its log moves from the main log to the archive, and its trainees lose access to its pages. It can be restored later.',
     'استعادة الدورة إلى السجل الرئيسي؟': 'Restore the course to the main log?',
+    'شرط الالتحاق': 'Joining condition', 'اجتاز 051': 'passed 051', 'مراقب ممارس': 'practising controller', 'خبرة': 'experience', 'سنوات': 'years', 'حصل على OJTI في': 'OJTI obtained on',
+    'تحقّق من شرط الالتحاق قبل الاعتماد: اجتياز 051 لدورات التخصص، وما أقرّ به المتقدم لدورتي OJTI والتنشيطية.': 'Check the joining condition before approving: 051 passed for specialisation courses, and the applicant’s declaration for OJTI and the refresher.',
     'تمت القراءة': 'Mark as read', 'ردّ المنصة': 'Platform reply', 'اكتب ردك هنا': 'Write your reply here', 'إرسال الرد': 'Send reply',
     'إرسال الرد إلى المرسل من بريد المنصة؟': 'Send the reply to the sender from the platform address?', 'اكتب الرد': 'Write the reply',
     'تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. اكتب ردك تحت الرسالة، فيصل إلى المرسل من عنوان المنصة': 'A copy of each message also reaches the platform inbox. Write your reply under the message: it reaches the sender from the platform address',

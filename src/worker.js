@@ -1,6 +1,6 @@
 // SACA ATC Training Portal — Cloudflare Worker (API + protected course pages)
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
-import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
+import { lms, lmsSummary, lmsGuest, PROGRAMS, THEORY_OF } from './lms.js';
 import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
 import { site, siteAdmin, sitemap } from './site.js';
 import { runBot } from './bot.js';
@@ -138,6 +138,48 @@ async function audienceOf(env, u) {
 const PUBLIC_THEORY = ['BASIC'];
 const publicOk = (u) => u && u.status === 'active' && !u.must_change && !!u.email_verified;
 
+// ---------- conditions for joining a course ----------
+// TWR, APP, APS, ACS, ACP: the 051 foundation module tests must be passed first.
+// OJTI: an active air traffic controller with more than 3 years' experience. OJTI Refresher: OJTI held for more than 6 months.
+// The trainee's declaration is kept with the request; the instructor checks it before approving.
+const NEEDS_051 = ['TWR', 'APP', 'APS', 'ACS', 'ACP'];
+async function passed051(env, uid) {
+  const finals = PROGRAMS['051'].modules.filter((m) => m.ready).map((m) => m.id + 'F');
+  try {
+    const r = await env.DB.prepare(`SELECT COUNT(DISTINCT quiz) n FROM lms_attempts WHERE user_id=? AND prog='051' AND passed=1 AND quiz IN (${finals.map(() => '?').join(',')})`).bind(uid, ...finals).first();
+    return { done: r.n, total: finals.length, ok: r.n >= finals.length };
+  } catch { return { done: 0, total: finals.length, ok: false }; }   // no quiz taken yet on this platform
+}
+let enrInfoReady = false;
+async function ensureEnrInfo(DB) {
+  if (enrInfoReady) return;
+  const cols = (await DB.prepare('PRAGMA table_info(enrollments)').all()).results.map((c) => c.name);
+  if (!cols.includes('info')) await DB.prepare('ALTER TABLE enrollments ADD COLUMN info TEXT').run();
+  enrInfoReady = true;
+}
+// returns { error } or { info } for a request to join course c
+async function joinCheck(env, uid, c, b) {
+  if (NEEDS_051.includes(c.type)) {
+    const s = uid ? await passed051(env, uid) : { ok: false, done: 0, total: 9 };
+    if (!s.ok) return { error: `يُشترط اجتياز اختبارات وحدات الدروس التأسيسية 051 قبل الالتحاق بهذه الدورة (أنجزت ${s.done} من ${s.total}). سجّل بحساب عام، وأكمل 051، ثم انضم برمز الدورة.` };
+    return { info: { '051': 'passed' } };
+  }
+  if (c.type === 'OJTI') {
+    const years = Number(b.years);
+    if (!b.active) return { error: 'دورة OJTI للمراقبين الجويين الممارسين فقط. أكّد أنك مراقب جوي ممارس حالياً.' };
+    if (!(years > 3)) return { error: 'يُشترط أكثر من 3 سنوات خبرة في المراقبة الجوية للالتحاق بدورة OJTI.' };
+    return { info: { active: true, years: Math.min(60, years), unit: String(b.unit || '').slice(0, 80) } };
+  }
+  if (c.type === 'OJTIR') {
+    const d = String(b.ojti_date || ''); const t = Date.parse(d);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(t)) return { error: 'اكتب تاريخ حصولك على OJTI.' };
+    const six = new Date(); six.setMonth(six.getMonth() - 6);
+    if (t > six.getTime()) return { error: 'الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.' };
+    return { info: { ojti_date: d } };
+  }
+  return { info: null };
+}
+
 async function currentUser(req, env) {
   const t = getCookie(req, 'sid'); if (!t) return null;
   const u = await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?')
@@ -250,8 +292,9 @@ async function handle(req, env) {
   // theory lesson pages /051/ … /055/: one page file serves every programme
   if (PROGRAMS[seg]) {
     const u = await currentUser(req, env);
-    if (!u) return Response.redirect(`${url.origin}/#/login?next=${encodeURIComponent(p)}`, 302);
-    let ok = false; for (const t of PROGRAMS[seg].types) if (!ok && (await canAccessPage(env, u, t, 'theory'))) ok = true;
+    const guest051 = !u && seg === '051' && !/admin/.test(p);   // 051 lessons are open to read without an account
+    if (!u && !guest051) return Response.redirect(`${url.origin}/#/login?next=${encodeURIComponent(p)}`, 302);
+    let ok = guest051; for (const t of PROGRAMS[seg].types) if (!ok && (await canAccessPage(env, u, t, 'theory'))) ok = true;
     if (!ok) return Response.redirect(`${url.origin}/#/home`, 302);
     const rest = p.split('/').slice(2).join('/');
     if (/^admin(\.html)?$/.test(rest) && !isStaff(u)) return Response.redirect(`${url.origin}/${seg}/`, 302);
@@ -328,8 +371,10 @@ async function api(req, env, url) {
     if (!b.consent) return err('وافق على سياسة حماية البيانات للمتابعة');
     let course = null;
     if (String(b.code || '').trim()) {
-      course = await DB.prepare('SELECT id,title FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
+      course = await DB.prepare('SELECT id,title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
       if (!course) return err('رمز الدورة غير صحيح أو التسجيل فيها مغلق. اتركه فارغاً للتسجيل بحساب عام.');
+      const chk = await joinCheck(env, 0, course, b); if (chk.error) return err(chk.error);
+      course.info = chk.info;
     }
     let id = cleanId(b.emp_id);
     if (course && !id) return err('اكتب الرقم الوظيفي / رقم المتدرب للتسجيل في الدورة');
@@ -343,7 +388,7 @@ async function api(req, env, url) {
     const res = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source,email,email_verified) VALUES(?,?,'trainee',?,'pending','self',?,0)")
       .bind(id, cleanName(b.name), await hashPw(b.password), email).run();
     const uid = res.meta.last_row_id;
-    if (course) await DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'pending')").bind(uid, course.id).run();
+    if (course) { await ensureEnrInfo(DB); await DB.prepare("INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,'pending',?)").bind(uid, course.id, course.info ? JSON.stringify(course.info) : null).run(); }
     let sent;
     try { sent = await mailLink(env, url, { id: uid, name: cleanName(b.name) }, 'verify', email); } catch (e) { return mailErr(e); }
     return json({ ok: true, email, course: course && course.title, dev_link: sent.dev_link });
@@ -359,6 +404,11 @@ async function api(req, env, url) {
     await DB.prepare("UPDATE users SET email=?, email_verified=1, status=CASE WHEN status='pending' THEN 'active' ELSE status END WHERE id=?").bind(t.email, u.id).run();
     if (u.status === 'rejected' || u.status === 'disabled') return json({ ok: true, signed_in: false });
     return json({ ok: true, signed_in: true }, 200, { 'set-cookie': await newSession(env, u.id, url) });
+  }
+  // what a course code is for (so the form can ask for the right conditions); open registration only
+  if (m === 'GET' && p === '/course-code') {
+    const c = await DB.prepare('SELECT title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(url.searchParams.get('code'))).first();
+    return c ? json({ title: c.title, type: c.type, needs051: NEEDS_051.includes(c.type) }) : err('رمز الدورة غير صحيح أو التسجيل فيها مغلق', 404);
   }
   // new activation link (the answer is the same whether or not the address exists)
   if (m === 'POST' && p === '/resend') {
@@ -424,6 +474,8 @@ async function api(req, env, url) {
 
   // ----- signed in -----
   const u = await currentUser(req, env);
+  // 051 can be read without an account (no quizzes)
+  if (!u && m === 'GET' && (p === '/lms/051/course' || p === '/lms/course')) return json(lmsGuest());
   if (!u) return err('يلزم تسجيل الدخول', 401);
 
   if (m === 'GET' && p === '/me') {
@@ -459,10 +511,12 @@ async function api(req, env, url) {
 
   if (m === 'POST' && p === '/join') {
     const b = await body(req);
-    const c = await DB.prepare('SELECT id,title FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
+    const c = await DB.prepare('SELECT id,title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
     if (!c) return err('رمز الدورة غير صحيح أو التسجيل فيها مغلق');
-    await DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'pending') ON CONFLICT(user_id,course_id) DO UPDATE SET status='pending' WHERE status IN ('rejected','removed')")
-      .bind(u.id, c.id).run();
+    const chk = await joinCheck(env, u.id, c, b); if (chk.error) return err(chk.error);
+    await ensureEnrInfo(DB);
+    await DB.prepare("INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,'pending',?) ON CONFLICT(user_id,course_id) DO UPDATE SET status='pending', info=excluded.info WHERE status IN ('rejected','removed','pending')")
+      .bind(u.id, c.id, chk.info ? JSON.stringify(chk.info) : null).run();
     return json({ ok: true, course: c.title });
   }
 
@@ -590,8 +644,9 @@ async function admin(req, env, url, a, u) {
         (SELECT GROUP_CONCAT(ci.user_id) FROM course_instructors ci WHERE ci.course_id=c.id) instructor_ids,
         (SELECT GROUP_CONCAT(g.type || '|' || g.until) FROM course_grants g WHERE g.course_id=c.id AND g.until > datetime('now')) grants
       FROM courses c WHERE ${sqlScope(scope, 'c.id')} ORDER BY c.archived, c.id DESC`).all()).results;
+    await ensureEnrInfo(DB);
     const requests = (await DB.prepare(`SELECT u.id user_id,u.name,u.emp_id,u.status,u.created_at,
-        c.id course_id,c.title course_title,c.type course_type
+        c.id course_id,c.title course_title,c.type course_type,e.info
       FROM users u LEFT JOIN enrollments e ON e.user_id=u.id AND e.status='pending'
       LEFT JOIN courses c ON c.id=e.course_id
       WHERE u.role='trainee' AND NOT (u.source='self' AND u.email IS NOT NULL AND u.email_verified=0) AND (u.status='pending' OR e.course_id IS NOT NULL)
