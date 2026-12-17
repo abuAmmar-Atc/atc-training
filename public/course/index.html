@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محتوى الدورة ومتطلباتها — منصة تدريب المراقبة الجوية</title>
+<meta name="description" content="وحدات الدورة ودروسها ومتطلبات إنهائها النظرية والعملية — منصة تدريب المراقبة الجوية.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ATC Training Platform"><meta property="og:image" content="https://atc-training.science/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF;--g:#F2B33D;--ok:#1F7A4D}
+*{box-sizing:border-box}body{margin:0;background:#F4F7FB;color:var(--n);font:16px/1.8 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+header{background:var(--n);color:#fff}header .in{max-width:960px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.hero{background:var(--n);color:#fff;padding:22px 0 30px}.hero .in{max-width:960px;margin:0 auto;padding:0 20px}
+.hero .n{font:700 34px Inter,sans-serif;color:var(--g)}.hero h1{margin:4px 0 6px;font-size:clamp(24px,4vw,34px);line-height:1.35}.hero p{margin:0;color:#C9D6E8}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.facts span{background:rgba(255,255,255,.1);border-radius:999px;padding:4px 14px;font-size:14px}
+main{max-width:960px;margin:-14px auto 30px;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:clamp(16px,3vw,28px)}
+h2{margin:0 0 10px;font-size:21px}.muted{color:var(--mut)}.small{font-size:14px}
+.lock{display:flex;gap:10px;align-items:flex-start;background:#FFF8EC;border:1px solid #F2D9A8;color:#7A5A12;border-radius:12px;padding:12px 14px;font-size:15px}
+details{border:1px solid var(--ln);border-radius:12px;margin-top:8px;background:#FBFCFE}summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}summary .c{font-weight:400;color:var(--mut);font-size:14px;white-space:nowrap}details[open] summary{border-bottom:1px solid var(--ln)}
+.trk{display:inline-block;background:#EAF1FB;color:var(--b);border-radius:999px;padding:0 10px;font-size:12px;margin-inline-start:6px}
+ol.ls{margin:0;padding:8px 14px 12px;padding-inline-start:36px}ol.ls li{padding:3px 0}ol.ls li .m{color:var(--mut);font-size:13px}
+.req{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.req .box{border:1px solid var(--ln);border-radius:14px;padding:16px}
+.req h3{margin:0 0 8px;font-size:18px}.req ul{margin:0;padding-inline-start:20px}.req li{margin:4px 0}
+.ex{columns:2 260px;margin:8px 0 0;padding-inline-start:20px;font-size:14px;direction:ltr;text-align:left}.ex li{break-inside:avoid;margin:2px 0}
+.cta{background:var(--n);color:#fff;border-radius:16px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.cta p{margin:0;color:#C9D6E8}.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--g);color:var(--n)}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/#/welcome"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button class="hb" id="lang" onclick="toggle()">🌐 English</button><a class="hb" href="/#/welcome" id="home">الصفحة الرئيسية</a></div></div></header>
+<div id="root"><p style="padding:30px;text-align:center">…</p></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NAME = { ar: { '051': 'الدروس التأسيسية', '052': 'مراقبة المطار TWR', '053': 'مراقبة الاقتراب الإجرائية APP', '054': 'المراقبة بالرادار APS / ACS', '055': 'مراقبة المنطقة الإجرائية ACP', '325': 'مدرب التدريب على رأس العمل OJTI' },
+  en: { '051': 'Foundation lessons', '052': 'Aerodrome Control TWR', '053': 'Approach Control Procedural APP', '054': 'Surveillance Control APS / ACS', '055': 'Area Control Procedural ACP', '325': 'On-the-Job Training Instructor OJTI' } };
+const T = {
+  ar: { dir: 'rtl', other: '🌐 English', home: 'الصفحة الرئيسية', brand: 'منصة تدريب المراقبة الجوية', mods: 'وحدات', lessons: 'درساً', hours: 'ساعة دراسة تقريباً', ex: 'تمريناً عملياً',
+    lockOpen: 'الدروس التأسيسية 051 مفتوحة للقراءة دون تسجيل. أما الاختبارات فبعد إنشاء حساب وتأكيد البريد، واجتيازها شرط للالتحاق بدورات التخصص.', readNow: 'ابدأ القراءة الآن ←',
+    pre: 'شرط الالتحاق', preTxt: { '052': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.', '053': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.', '054': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.', '055': 'اجتياز اختبارات وحدات الدروس التأسيسية 051.',
+      '325': 'مراقب جوي ممارس حالياً بخبرة تزيد على 3 سنوات. والدورة التنشيطية OJTI Refresher لمن مضى على حصوله على OJTI أكثر من 6 أشهر.', '051': 'لا شرط: مفتوحة للجميع.' }, preNote: 'ثم التسجيل برمز الدورة من المدرب واعتماده.',
+    lock: 'تظهر هنا أسماء الوحدات والدروس فقط. يُفتح المحتوى بعد التسجيل برمز الدورة من المدرب واعتماده لك.',
+    content: 'الوحدات والدروس', lessonsOf: (n) => `${n} دروس`, test: (n) => `اختبار الوحدة: ${n} أسئلة`,
+    req: 'متطلبات إنهاء الدورة', theory: 'المواد النظرية', practical: 'التمارين العملية',
+    th: (r, nL, nM) => [typeof nL === 'string' ? nL : `دراسة ${nL} درساً في ${nM} وحدات، بالترتيب.`, `اجتياز اختبار كل درس (${r.quizN} أسئلة) بدرجة ${r.pass}% على الأقل، ليُفتح الدرس التالي.`, `اجتياز اختبار كل وحدة (${r.finalN} أسئلة) بدرجة ${r.pass}% على الأقل.`, 'يمكن إعادة الاختبار، وتُحتسب أفضل نتيجة.'],
+    pr: (n) => [typeof n === 'string' ? n : `إنجاز ${n} تمريناً على المحاكي، بإشراف المدرب.`, 'يحسب المحاكي نتيجة آلية لكل تمرين (الأخطاء والتنبيهات).', 'يقيّم المدرب كل تمرين وفق كفاءات المراقب الجوي (ICAO Doc 10056): مُرضٍ أو غير مُرضٍ.'],
+    noPr: 'لا توجد تمارين محاكاة لهذه الدورة؛ متطلباتها نظرية فقط.', exList: 'قائمة التمارين', track: { APS: 'مسار الاقتراب APS', ACS: 'مسار المنطقة ACS' },
+    note: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
+    ctaOpen: 'سجّل مجاناً ببريدك لتبدأ الدروس التأسيسية مباشرة.', cta: 'لديك رمز دورة من مدربك؟ سجّل به، وبعد اعتمادك تُفتح لك الدروس والتمارين.', reg: 'سجّل الآن' },
+  en: { dir: 'ltr', other: '🌐 عربي', home: 'Home page', brand: 'ATC Training Platform', mods: 'modules', lessons: 'lessons', hours: 'study hours (approx.)', ex: 'practical exercises',
+    lockOpen: 'The 051 foundation lessons are open to read without an account. The quizzes open after you create an account and confirm your e-mail; passing them is required to join the specialisation courses.', readNow: 'Start reading now →',
+    pre: 'Joining condition', preTxt: { '052': 'Pass the 051 foundation module tests.', '053': 'Pass the 051 foundation module tests.', '054': 'Pass the 051 foundation module tests.', '055': 'Pass the 051 foundation module tests.',
+      '325': 'A practising air traffic controller with more than 3 years of experience. The OJTI Refresher is for those who obtained OJTI more than 6 months ago.', '051': 'None: open to everyone.' }, preNote: 'Then join with your instructor’s course code and his approval.',
+    lock: 'Only the names of the modules and lessons are shown here. The content opens after you join with your instructor’s course code and he approves you.',
+    content: 'Modules and lessons', lessonsOf: (n) => `${n} lessons`, test: (n) => `Module test: ${n} questions`,
+    req: 'Course completion requirements', theory: 'Theory', practical: 'Practical exercises',
+    th: (r, nL, nM) => [typeof nL === 'string' ? nL : `Study ${nL} lessons in ${nM} modules, in order.`, `Pass each lesson quiz (${r.quizN} questions) with at least ${r.pass}% to open the next lesson.`, `Pass each module test (${r.finalN} questions) with at least ${r.pass}%.`, 'Quizzes can be retaken; the best score counts.'],
+    pr: (n) => [typeof n === 'string' ? n : `Complete ${n} simulator exercises under the instructor’s supervision.`, 'The simulator gives an automatic result for each exercise (errors and alerts).', 'The instructor assesses each exercise against the air traffic controller competencies (ICAO Doc 10056): satisfactory or not yet satisfactory.'],
+    noPr: 'There are no simulator exercises for this course; its requirements are theory only.', exList: 'List of exercises', track: { APS: 'Approach track APS', ACS: 'Area track ACS' },
+    note: 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.',
+    ctaOpen: 'Register free with your e-mail to start the foundation lessons right away.', cta: 'Have a course code from your instructor? Register with it; once approved, the lessons and exercises open.', reg: 'Register now' },
+};
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+let D = null;
+function render() {
+  const t = T[LANG], en = LANG === 'en'; document.documentElement.lang = LANG; document.documentElement.dir = t.dir;
+  $('#lang').textContent = t.other; $('#home').textContent = t.home; $('#bn').textContent = t.brand;
+  if (!D) return;
+  const name = NAME[LANG][D.prog] || (en ? D.title : D.ar);
+  document.title = `${D.prog} ${name} | ${t.req} — ${t.brand}`;
+  const nEx = D.practical.reduce((n, s) => n + s.list.length, 0), nM = D.modules.length;
+  // programmes with tracks (054: APS or ACS): a trainee studies the common modules plus his track only
+  const tracks = [...new Set(D.modules.map((m) => m.track).filter(Boolean))];
+  const common = D.modules.filter((m) => !m.track);
+  const perTrack = tracks.map((k) => { const ms = common.concat(D.modules.filter((m) => m.track === k)); const ex = (D.practical.find((s) => s.sim === k) || { list: [] }).list.length;
+    return { k, mods: ms.length, lessons: ms.reduce((n, m) => n + m.lessons.length, 0), minutes: ms.reduce((n, m) => n + m.lessons.reduce((q, l) => q + (l.min || 0), 0), 0), ex }; });
+  const studyMin = tracks.length ? Math.max(...perTrack.map((x) => x.minutes)) : D.minutes;
+  const thLine = tracks.length ? (en ? `Study the common modules and your track's modules, in order: ${perTrack.map((x) => `${x.lessons} lessons in ${x.mods} modules for ${t.track[x.k]}`).join(', or ')}.`
+    : `دراسة الوحدات المشتركة ثم وحدتي مسارك، بالترتيب: ${perTrack.map((x) => `${x.lessons} درساً في ${x.mods} وحدات في ${t.track[x.k]}`).join('، أو ')}.`) : D.lessons;
+  const prLine = tracks.length ? (en ? `Complete your track's simulator exercises under the instructor's supervision: ${perTrack.map((x) => `${x.ex} for ${t.track[x.k]}`).join(', or ')}.`
+    : `إنجاز تمارين محاكي مسارك بإشراف المدرب: ${perTrack.map((x) => `${x.ex} تمريناً في ${t.track[x.k]}`).join('، أو ')}.`) : nEx;
+  const facts = tracks.length ? perTrack.map((x) => `<span>${esc(t.track[x.k])}: ${x.lessons} ${t.lessons} · ${x.ex} ${t.ex}</span>`).join('')
+    : `<span>${nM} ${t.mods}</span><span>${D.lessons} ${t.lessons}</span>${nEx ? `<span>${nEx} ${t.ex}</span>` : ''}`;
+  const mod = (m) => `<details><summary><span>${esc(m.id)} · ${esc(en ? m.title : m.ar)}${m.track ? `<span class="trk">${esc(t.track[m.track] || m.track)}</span>` : ''}</span><span class="c">${t.lessonsOf(m.lessons.length)}${D.open ? '' : ' · 🔒'}</span></summary>
+    <ol class="ls">${m.lessons.map((l) => `<li>${esc(en ? l.title : l.ar)}${l.min ? ` <span class="m">· ${l.min} ${en ? 'min' : 'دقيقة'}</span>` : ''}</li>`).join('')}<li style="list-style:none;margin-top:4px" class="m">📝 ${t.test(D.rules.finalN)}</li></ol></details>`;
+  $('#root').innerHTML = `<section class="hero"><div class="in"><div class="n">${esc(D.prog)}</div><h1>${esc(name)}</h1><p dir="ltr" style="text-align:${en ? 'left' : 'right'}">${esc(en ? '' : D.title)}</p>
+    <div class="facts">${facts}<span>${Math.max(1, Math.round(studyMin / 60))} ${t.hours}</span></div></div></section>
+  <main>
+    <div class="lock">${D.open ? '📖' : '🔒'} <span>${D.open ? t.lockOpen : t.lock}${D.open ? ` <a href="/051/" style="font-weight:700;color:var(--b)">${t.readNow}</a>` : ''}</span></div>
+    <div class="card" style="padding:16px 22px"><h2 style="margin-bottom:4px">✅ ${t.pre}</h2><p style="margin:0">${esc(t.preTxt[D.prog] || '')}${D.open ? '' : ' ' + t.preNote}</p></div>
+    <div class="card"><h2>${t.content}</h2>${D.modules.map(mod).join('')}</div>
+    <div class="card"><h2>${t.req}</h2><div class="req">
+      <div class="box"><h3>📘 ${t.theory}</h3><ul>${t.th(D.rules, thLine, nM).map((x) => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="box"><h3>🛩 ${t.practical}</h3>${nEx ? `<ul>${t.pr(prLine).map((x) => `<li>${x}</li>`).join('')}</ul>
+        ${D.practical.map((s) => `<details><summary><span>${t.exList}: ${esc(en ? s.en : s.ar)}</span><span class="c">${s.list.length}</span></summary><ol class="ex">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>`).join('')}`
+        : `<p class="muted" style="margin:0">${t.noPr}</p>`}</div></div>
+      <p class="small muted" style="margin:14px 0 0">ⓘ ${t.note}</p></div>
+    <div class="cta"><p>${D.open ? t.ctaOpen : t.cta}</p><span style="display:flex;gap:8px;flex-wrap:wrap">${D.open ? `<a class="btn" style="background:#fff" href="/051/">${t.readNow}</a>` : ''}<a class="btn" href="/#/register">${t.reg}</a></span></div>
+  </main>`;
+}
+function toggle() { LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
+(async () => {
+  render();
+  const p = new URLSearchParams(location.search).get('p') || '051';
+  try { const r = await fetch('/api/public/outline?p=' + encodeURIComponent(p)); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'error'); D = d; render();
+    const c = document.createElement('link'); c.rel = 'canonical'; c.href = 'https://atc-training.science/course/?p=' + encodeURIComponent(d.prog); document.head.appendChild(c); }
+  catch (x) { $('#root').innerHTML = `<p style="padding:30px;text-align:center">${esc(x.message)} · <a href="/#/welcome">${T[LANG].home}</a></p>`; }
+})();
+</script>
+</body>
+</html>

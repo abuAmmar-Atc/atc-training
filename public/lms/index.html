@@ -90,6 +90,8 @@ html[dir=ltr] .side .it{text-align:left}html[dir=ltr] .keys{border-left:4px soli
 const I18N = {
   ar: { title: () => `${PROG} — ${PT.ar}`, sub: '', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
     soon: 'قيد الإعداد', modTest: (n) => `اختبار الوحدة ${n}`, staff: 'معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.',
+    guestHi: 'تصفّح الدروس التأسيسية 051', guestIntro: 'اقرأ الدروس بحرية دون تسجيل. أما الاختبارات وحفظ تقدّمك فتُفتح بعد إنشاء حساب وتأكيد بريدك، واجتياز اختبارات 051 شرط للالتحاق ببقية الدورات.',
+    guestQuiz: 'للاختبار سجّل مجاناً ببريدك، أو ادخل إن كان لديك حساب.', register: 'سجّل مجاناً', signin: 'دخول', guest: 'زائر', read: 'ابدأ القراءة',
     hello: (n) => `مرحباً ${n}`, intro: (p) => `${PROG === '051' ? 'هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP).' : `هذه الدروس النظرية لبرنامج ${PROG}: ${PT.ar}.`} اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${p}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.`,
     note: 'غيّر لغة الدروس في أي وقت من الزر أعلى الصفحة. الاختبارات باللغة الإنجليزية، والمصطلحات الدولية (ICAO) تبقى بالإنجليزية. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.',
     start: 'ابدأ الدرس الأول', cont: 'تابع من حيث توقفت', allDone: 'أنهيت كل الوحدات المتاحة. أحسنت.', notYet: 'دروس هذا البرنامج قيد الإعداد، وستظهر هنا عند اكتمالها.',
@@ -101,6 +103,8 @@ const I18N = {
     next: 'الدرس التالي', toTest: 'إلى اختبار الوحدة', retry: 'إعادة الاختبار', home: 'الصفحة الرئيسية' },
   en: { title: () => `${PROG} — ${PT.en}`, sub: '', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
     soon: 'Coming soon', modTest: (n) => `Module ${n} test`, staff: 'Instructor preview: every lesson is open and your results do not count for any course.',
+    guestHi: 'Browse the 051 foundation lessons', guestIntro: 'Read the lessons freely without an account. The quizzes and saving your progress open after you create an account and confirm your e-mail; passing the 051 quizzes is required to join the other courses.',
+    guestQuiz: 'To take the quiz, register free with your e-mail, or sign in if you have an account.', register: 'Register free', signin: 'Sign in', guest: 'Visitor', read: 'Start reading',
     hello: (n) => `Welcome, ${n}`, intro: (p) => `${PROG === '051' ? 'These are the 051 foundation lessons before moving on to a specialisation (TWR · APS · ACS · ACP).' : `These are the theory lessons of programme ${PROG}: ${PT.en}.`} Read each lesson, then answer its short quiz. The pass mark is <b>${p}%</b>, and the next lesson opens only after you pass. Each module ends with a module test.`,
     note: 'Switch the lesson language at any time with the button at the top. Tests are in English. You can retake any quiz; every attempt is recorded for your instructor.',
     start: 'Start the first lesson', cont: 'Continue where you left off', allDone: 'You have completed every available module. Well done.', notYet: 'The lessons of this programme are being prepared and will appear here when ready.',
@@ -122,7 +126,8 @@ const lt = (l) => (AR() && l.ar && l.ar.title ? l.ar.title : l.title);
 const mt = (m) => (AR() ? m.ar : m.title);
 // course name in the header; the two names the server gives in Arabic have an English version
 const COURSE_EN = { 'تعلّم ذاتي': 'Self-study', 'معاينة المدرب': 'Instructor preview' };
-function whoLine() { if (!D) return; const c = D.course.title; $('#who').textContent = `${D.me.name} · ${AR() ? c : COURSE_EN[c] || c}`; }
+function whoLine() { if (!D) return; if (D.me.guest) { $('#who').textContent = L().guest; return; } const c = D.course.title; $('#who').textContent = `${D.me.name} · ${AR() ? c : COURSE_EN[c] || c}`; }
+const guestCta = () => `<div class="msg">${L().guestQuiz}</div><a class="btn or" href="/#/register">${L().register}</a> <a class="btn ghost" href="/#/login?next=/051/">${L().signin}</a>`;
 function chrome() {
   document.documentElement.lang = LANG; document.documentElement.dir = AR() ? 'rtl' : 'ltr';
   document.title = L().title() + ' | ' + BR.short;
@@ -150,7 +155,7 @@ async function api(path, b) {
 }
 const passed = (q) => D.progress[q] && D.progress[q].passed;
 function sequence() { const s = []; for (const m of D.modules) { if (!m.ready) break; for (const l of m.lessons) s.push(l.id); s.push(m.id + 'F'); } return s; }
-function unlocked(q) { if (D.me.staff) return true; const s = sequence(); const i = s.indexOf(q); return i === 0 || (i > 0 && passed(s[i - 1])); }
+function unlocked(q) { if (D.me.staff) return true; if (D.me.guest) return !/F$/.test(q); const s = sequence(); const i = s.indexOf(q); return i === 0 || (i > 0 && passed(s[i - 1])); }
 const go = (q) => (/F$/.test(q) ? `quiz('${q}')` : `lesson('${q}')`);
 
 function side() {
@@ -173,8 +178,9 @@ window.home = () => {
   const s = sequence(); const next = s.find((q) => !passed(q));
   $('#main').innerHTML = `<div class="welcome">
     ${D.me.staff ? `<div class="msg">${L().staff}</div>` : ''}
-    <h2>${esc(L().hello(D.me.name))}</h2><p>${L().intro(D.pass)}</p><p class="small" style="color:var(--mut)">${L().note}</p>
-    ${!s.length ? `<div class="msg">${L().notYet}</div>` : next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
+    ${D.me.guest ? `<h2>${L().guestHi}</h2><p>${L().guestIntro}</p><button class="btn or" onclick="lesson('${s[0]}')">${L().read}</button> <a class="btn ghost" href="/#/register">${L().register}</a>` : `
+    <h2>${esc(L().hello(D.me.name))}</h2><p>${L().intro(D.pass)}</p><p class="small" style="color:var(--mut)">${L().note}</p>`}
+    ${D.me.guest ? '' : !s.length ? `<div class="msg">${L().notYet}</div>` : next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
     <div class="grid">${D.modules.map((m) => { const n = m.lessons.length + 1; const d = m.ready ? m.lessons.filter((l) => passed(l.id)).length + (passed(m.id + 'F') ? 1 : 0) : 0;
       return `<div class="card"><b>${esc(m.id.slice(1))}. ${esc(mt(m))}</b>${AR() ? `<span class="en" style="font-size:13px;color:var(--mut)">${esc(m.title)}</span>` : ''}${m.ready ? `<div class="meter"><i style="width:${Math.round(100 * d / n)}%"></i></div>` : `<div><span class="soon">${L().soon}</span></div>`}</div>`; }).join('')}</div></div>`;
 };
@@ -188,11 +194,12 @@ window.lesson = (id, keepScroll) => {
     <h2>${esc(A ? l.ar.title : l.title)}</h2>
     <div class="obj"><b>${L().obj}</b><ul>${(A ? l.ar.objectives : l.objectives).map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>
     ${A ? l.ar.body : l.body}</article>
-    <div class="cta"><button class="btn or" onclick="quiz('${id}')">${L().startQuiz(l.quizN)}</button>
+    <div class="cta">${D.me.guest ? (() => { const s = sequence(); const nx = s.slice(s.indexOf(id) + 1).find((q) => !/F$/.test(q)); return guestCta() + (nx ? ` <button class="btn ghost" onclick="lesson('${nx}')">${L().next}</button>` : ''); })() : `<button class="btn or" onclick="quiz('${id}')">${L().startQuiz(l.quizN)}</button>`}
     ${passed(id) ? `<span class="small" style="color:var(--ok)">${L().passedIt(D.progress[id].best)}</span>` : ''}</div>`;
 };
 
 window.quiz = (q) => {
+  if (D.me.guest) { $('#main').innerHTML = `<div class="welcome">${guestCta()}</div>`; return; }
   if (!unlocked(q)) return;
   CUR = q; side(); scrollTo(0, 0); history.replaceState(null, '', '#' + q);
   let pool, n;

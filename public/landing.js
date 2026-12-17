@@ -34,7 +34,7 @@
       conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
       fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
       notice: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
-      resK: 'للمراقبين الجويين', resT: 'أبحاث وتقارير', resS: 'دراسات وتقارير في إدارة الحركة الجوية وسلامتها، محلياً وعالمياً: ملخص وأبرز النقاط بالعربية، مع رابط المصدر الأصلي.', noRes: 'لا توجد مواد منشورة حالياً.', readRes: 'اقرأ الملخص والنقاط ←',
+      outline: 'الوحدات ومتطلبات الإنهاء ←', resK: 'للمراقبين الجويين', resT: 'أبحاث وتقارير', resS: 'دراسات وتقارير في إدارة الحركة الجوية وسلامتها، محلياً وعالمياً: ملخص وأبرز النقاط بالعربية، مع رابط المصدر الأصلي.', noRes: 'لا توجد مواد منشورة حالياً.', readRes: 'اقرأ الملخص والنقاط ←',
       privacy: 'سياسة الخصوصية', prevN: 'الخبر السابق', nextN: 'الخبر التالي', newsN: (i) => `الخبر ${i}`, pause: '❚❚ إيقاف', play: '▶ تشغيل', shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
       shareText: 'منصة تدريب المراقبة الجوية: دروس بمعايير ICAO بالعربية والإنجليزية، ودروس نموذجية مجانية.',
       foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
@@ -66,7 +66,7 @@
       conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
       fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
       notice: 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.',
-      resK: 'For air traffic controllers', resT: 'Research and reports', resS: 'Studies and reports on air traffic management and safety, local and global: a summary and key points, with a link to the original source.', noRes: 'Nothing published at the moment.', readRes: 'Read the summary and key points →',
+      outline: 'Modules and completion requirements →', resK: 'For air traffic controllers', resT: 'Research and reports', resS: 'Studies and reports on air traffic management and safety, local and global: a summary and key points, with a link to the original source.', noRes: 'Nothing published at the moment.', readRes: 'Read the summary and key points →',
       privacy: 'Privacy policy', prevN: 'Previous item', nextN: 'Next item', newsN: (i) => `News item ${i}`, pause: '❚❚ Pause', play: '▶ Play', shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
       shareText: 'ATC Training Platform: ICAO-based lessons in Arabic and English, with free sample lessons.',
       foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
@@ -122,8 +122,8 @@
     document.title = en ? 'ATC Training Platform | Air traffic control lessons and simulators (ICAO)' : 'منصة تدريب المراقبة الجوية | دروس ومحاكيات المراقبة الجوية بمعايير ICAO';
     const signed = !!me;
     const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(pick(x, 'value'))}</b><span>${esc(pick(x, 'label'))}</span><small>${esc(pick(x, 'note'))}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t.srcLink} ↗</a>` : ''}</small></div>`).join('');
-    const cat = D.catalog.map((c) => `<div class="lp-prog"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
-      <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div></div>`).join('');
+    const cat = D.catalog.map((c) => `<a class="lp-prog" href="/course/?p=${esc(c.id)}"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
+      <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div><div class="go">${t.outline}</div></a>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
       <h3>${esc(en ? s.title : s.ar)}</h3>${en ? '' : `<div class="en" dir="ltr">${esc(s.title)}</div>`}<p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
     const item = (x, ev) => `<li class="lp-news-it"${ev ? '' : ` data-nid="${x.id}"`}><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}

@@ -30,6 +30,14 @@ export const THEORY_OF = Object.fromEntries(Object.entries(PROGRAMS).flatMap(([k
 // Arabic text: 051 keeps it in b051-ar.js; the other programmes keep it inside each lesson (l.ar)
 const arOf = (prog, l) => l.ar || (prog === '051' && AR_LESSONS[l.id]) || { title: (prog === '051' && AR_TITLES[l.id]) || l.arTitle || l.title, objectives: [], body: '' };
 
+// public outline of a programme: names of modules and lessons, no content
+export function courseOutline(prog) {
+  const P = PROGRAMS[prog]; if (!P) return null;
+  const modules = P.modules.map((m) => ({ id: m.id, title: m.title, ar: m.ar, track: m.track || '',
+    lessons: m.lessons.map((l) => ({ id: l.id, title: l.title, ar: arOf(prog, l).title || l.title, min: l.min || 0 })) }));
+  return { prog, title: P.title, ar: P.ar, modules, rules: { pass: Math.round(PASS * 100), quizN: QUIZ_N, finalN: FINAL_N },
+    lessons: modules.reduce((n, m) => n + m.lessons.length, 0), minutes: modules.reduce((n, m) => n + m.lessons.reduce((k, l) => k + l.min, 0), 0) };
+}
 // one lesson for the public home page samples (no quiz)
 export function sampleLesson(prog, id) {
   const P = PROGRAMS[prog]; if (!P) return null;
@@ -99,6 +107,13 @@ async function ensureTables(DB) {
   READY = true;
 }
 
+// 051 for visitors without an account: the lessons to read, without the quizzes (they open after registration)
+export function lmsGuest() {
+  const ix = indexOf(viewOf('051', ''));
+  return { me: { name: '', emp_id: '', staff: false, guest: true }, program: { id: '051', title: PROGRAMS['051'].title, ar: PROGRAMS['051'].ar, track: '' }, brand: null,
+    course: { id: 0, title: 'اطلاع' }, pass: Math.round(PASS * 100), progress: {},
+    modules: publicContent('051', ix).map((m) => ({ ...m, finalN: 0, lessons: m.lessons.map((l) => ({ ...l, bank: [], quizN: 0 })) })) };
+}
 export async function lms(req, env, url, path, u, h) {
   const { json, err, body, isStaff, scopeOf, inScope, sqlScope, canAccess } = h; const DB = env.DB; const m = req.method; let r;
   let prog = '051', p = path;

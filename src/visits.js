@@ -24,6 +24,7 @@ export function areaOf(p) {
   if (/^\/(twr|app|aps|acs|acp|ojti|ojti-refresher)(\/|$)/.test(p)) return 'practical';
   if (p.startsWith('/privacy')) return 'privacy';
   if (p.startsWith('/research')) return 'research';
+  if (p.startsWith('/course')) return 'outline';
   return '';
 }
 export async function countVisit(req, env, url) {
