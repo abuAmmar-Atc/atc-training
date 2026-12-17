@@ -165,18 +165,24 @@ async function joinCheck(env, uid, c, b) {
     const s = uid ? await passed051(env, uid) : { ok: false, done: 0, total: 0 };
     return { info: { '051': s.ok ? 'passed' : `${s.done}/${s.total || 9}` } };
   }
+  // OJTI and OJTI Refresher: the rating(s) the controller holds, so the material and scenarios fit the unit
+  const RATINGS = ['TWR', 'APP', 'ACC'];
+  const rating = (c.type === 'OJTI' || c.type === 'OJTIR')
+    ? RATINGS.filter((k) => b['rating_' + k] || (Array.isArray(b.rating) ? b.rating.includes(k) : b.rating === k)) : [];
+  if ((c.type === 'OJTI' || c.type === 'OJTIR') && !rating.length)
+    return { error: 'حدّد الرخصة المؤهل عليها: برج، اقتراب، أو منطقة.' };
   if (c.type === 'OJTI') {
     const years = Number(b.years);
     if (!b.active) return { error: 'دورة OJTI للمراقبين الجويين الممارسين فقط. أكّد أنك مراقب جوي ممارس حالياً.' };
     if (!(years > 3)) return { error: 'يُشترط أكثر من 3 سنوات خبرة في المراقبة الجوية للالتحاق بدورة OJTI.' };
-    return { info: { active: true, years: Math.min(60, years), unit: String(b.unit || '').slice(0, 80) } };
+    return { info: { active: true, years: Math.min(60, years), unit: String(b.unit || '').slice(0, 80), rating } };
   }
   if (c.type === 'OJTIR') {
     const d = String(b.ojti_date || ''); const t = Date.parse(d);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(t)) return { error: 'اكتب تاريخ حصولك على OJTI.' };
     const six = new Date(); six.setMonth(six.getMonth() - 6);
     if (t > six.getTime()) return { error: 'الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.' };
-    return { info: { ojti_date: d } };
+    return { info: { ojti_date: d, rating, unit: String(b.unit || '').slice(0, 80) } };
   }
   return { info: null };
 }
