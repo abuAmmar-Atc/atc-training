@@ -146,3 +146,6 @@ nav#nav a,nav#nav button{white-space:nowrap;flex:none;padding:6px 9px}nav#nav .w
 .lp .lp-arw{width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:#fff;color:var(--n);font-size:20px;line-height:1;cursor:pointer}
 .lp-dots{display:flex;gap:6px}.lp .lp-dot{width:10px;height:10px;border-radius:50%;border:0;background:#C9D3E0;padding:0;cursor:pointer}.lp .lp-dot.on{background:var(--b);width:22px;border-radius:6px}
 .lp .lp-pause{margin-inline-start:auto;border:1px solid var(--ln);background:#fff;color:var(--n);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.lp-res{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.lp-res .d{font-size:13px;color:#B7791F;font-weight:600}.lp-res h3{margin:0;font-size:17px;line-height:1.5}.lp-res p{margin:0;color:var(--mut);font-size:15px;line-height:1.75}
+.lp-res a{margin-top:auto;font-weight:600;font-size:14px;text-decoration:none;padding-top:6px}

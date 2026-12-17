@@ -68,8 +68,9 @@ export async function site(req, env, url, p, h) {
       lessons: P.modules.reduce((n, mm) => n + mm.lessons.length, 0), open: PUBLIC_PROGS.includes(id) })).sort((x, y) => x.id.localeCompare(y.id));
     const samples = SAMPLES.map(([prog, id, sub, sub_en]) => { const l = sampleLesson(prog, id); return l && { prog, id, sub, sub_en, title: l.title, ar: l.ar.title, min: l.min, module: l.module }; }).filter(Boolean);
     const news = (await DB.prepare("SELECT id,title,summary,url,date,source,source_en,title_en,summary_en FROM site_news WHERE kind='news' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
+    const research = (await DB.prepare("SELECT id,title,summary,url,date,source,source_en,title_en,summary_en FROM site_news WHERE kind='research' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
     const events = (await DB.prepare("SELECT id,title,summary,url,date,place,place_en,source,source_en,title_en,summary_en FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
-    return json({ catalog, samples, news, events, stats: await statsOf(DB), rating: await rating(DB) });
+    return json({ catalog, samples, news, research, events, stats: await statsOf(DB), rating: await rating(DB) });
   }
   if (m === 'GET' && p === '/sample') {
     const prog = url.searchParams.get('p'), id = url.searchParams.get('l');
@@ -121,7 +122,7 @@ export async function siteAdmin(req, env, url, a, u, h) {
   await ensure(DB);
   if (m === 'GET' && a === '/news') return json({ items: (await DB.prepare('SELECT * FROM site_news ORDER BY date DESC, id DESC LIMIT 200').all()).results });
   if (m === 'POST' && a === '/news') {
-    const b = await body(req); const kind = b.kind === 'event' ? 'event' : 'news';
+    const b = await body(req); const kind = ['event', 'research'].includes(b.kind) ? b.kind : 'news';
     const title = clip(b.title, 160), date = okDate(b.date);
     if (title.length < 3) return err('اكتب العنوان');
     if (!date) return err('اختر التاريخ');
@@ -154,7 +155,7 @@ export async function siteAdmin(req, env, url, a, u, h) {
   if (m === 'GET' && a === '/visits') return json(await visitStats(env));
   if (m === 'GET' && a === '/interest') {
     const r = await interestStats(env);
-    const news = (await DB.prepare('SELECT id,title,date,source FROM site_news WHERE kind=\'news\' ORDER BY date DESC, id DESC LIMIT 60').all()).results;
+    const news = (await DB.prepare("SELECT id,kind,title,date,source FROM site_news WHERE kind IN ('news','research') ORDER BY date DESC, id DESC LIMIT 80").all()).results;
     return json({ ...r, news });
   }
   // ----- statistics cards -----
@@ -178,7 +179,7 @@ export async function siteAdmin(req, env, url, a, u, h) {
     const items = (await DB.prepare("SELECT * FROM bot_items WHERE status='pending' ORDER BY date DESC, id DESC LIMIT 100").all()).results
       .map((x) => ({ ...x, stats: JSON.parse(x.stats || '[]') }));
     const runs = (await DB.prepare('SELECT r.* FROM bot_runs r JOIN (SELECT source, MAX(id) id FROM bot_runs GROUP BY source) l ON l.id=r.id').all()).results;
-    return json({ items, runs, sources: (await sourcesOf(DB)).map(({ id, name, url, custom, type }) => ({ id, name, url, custom, type })), ai: !!env.AI });
+    return json({ items, runs, sources: (await sourcesOf(DB)).map(({ id, name, url, custom, type, cat }) => ({ id, name, url, custom, type, cat: cat || 'news' })), ai: !!env.AI });
   }
   if (m === 'POST' && a === '/bot/run') { const b = await body(req); return json({ ok: true, report: await runBot(env, b.source || '') }); }
   if (m === 'POST' && a === '/bot/source') {
@@ -196,8 +197,8 @@ export async function siteAdmin(req, env, url, a, u, h) {
     if (mm[2] === 'publish') {
       const b = await body(req); const src = SOURCES.find((x) => x.id === it.source);
       const title = clip(b.title || it.title_ar, 160); if (title.length < 3) return err('اكتب العنوان');
-      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,title_en,summary_en,source_en,created_by) VALUES('news',?,?,?,?,?,?,?,?,?)")
-        .bind(title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source,
+      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,title_en,summary_en,source_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)")
+        .bind(it.cat === 'research' ? 'research' : 'news', title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source,
           clip(b.title_en ?? it.title_en, 160) || null, clip(b.summary_en ?? it.summary_en, 400) || null, src ? src.name_en : it.source, u.id).run();
     }
     await DB.prepare('UPDATE bot_items SET status=? WHERE id=?').bind(mm[2] === 'publish' ? 'published' : 'dismissed', it.id).run();

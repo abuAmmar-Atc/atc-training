@@ -352,7 +352,7 @@ function interestCard(d) {
   const empty = '<p class="muted">لا توجد بيانات بعد.</p>';
   return `<div class="card"><h2>اهتمام الزوار ودولهم <span class="badge">آخر 30 يوماً · تظهر لك فقط</span></h2>
   <p class="small muted">يُحسب كل زائر مرة واحدة في اليوم لكل خبر أو درس أو قناة. الدولة تُعرف من الشبكة كما يبلّغ بها Cloudflare، دون حفظ العنوان.</p>
-  <h3>الأخبار</h3>${news.length ? `<div class="scroll"><table class="tbl"><tr><th>الخبر</th><th>ظهر لـ</th><th>فتحه</th><th>الاهتمام</th></tr>${news.map((x) => `<tr><td>${esc(x.title)}<div class="small muted">${esc(x.date)}${x.source ? ' · ' + esc(x.source) : ''}</div></td><td>${x.v}</td><td>${x.c}</td>
+  <h3>الأخبار والأبحاث</h3>${news.length ? `<div class="scroll"><table class="tbl"><tr><th>الخبر</th><th>ظهر لـ</th><th>فتحه</th><th>الاهتمام</th></tr>${news.map((x) => `<tr><td>${esc(x.title)}<div class="small muted">${x.kind === 'research' ? 'أبحاث ومستجدات · ' : ''}${esc(x.date)}${x.source ? ' · ' + esc(x.source) : ''}</div></td><td>${x.v}</td><td>${x.c}</td>
   <td><b>${x.v ? Math.round(100 * x.c / x.v) : 0}%</b></td></tr>`).join('')}</table></div>` : empty}
   <div class="row" style="align-items:flex-start;margin-top:12px">
   <div><h3>الدروس النموذجية الأكثر قراءة</h3>${lessons.length ? `<table class="tbl"><tr><th>الدرس</th><th>القرّاء</th></tr>${lessons.map((x) => `<tr><td>${esc(SAMP[x.ref] || x.ref)}</td><td>${x.n}</td></tr>`).join('')}</table>` : empty}</div>
@@ -379,17 +379,17 @@ async function tabSite() {
   <p class="small muted">يزور المصادر الرسمية كل يوم الساعة 6 صباحاً، ويجهّز لكل خبر جديد عنواناً وملخصاً بالعربية مع رابط المصدر. لا يُنشر شيء قبل اعتمادك، ويمكنك تعديل العنوان والملخص قبل النشر.${bot.ai ? '' : ' <b>تنبيه:</b> خدمة الذكاء الاصطناعي غير متاحة هنا، فتظهر العناوين الأصلية دون ملخص.'}</p>
   <div class="scroll"><table class="tbl"><tr><th>المصدر</th><th>آخر تشغيل</th><th>الرابط المقروء</th><th></th></tr>${bot.sources.map((x) => { const rr = runOf(x.id); return `<tr><td>${esc(x.name)}</td>
   <td class="small">${rr ? (rr.ok ? `<span class="badge ok">نجح</span> ${rr.found} جديد` : `<span class="badge bad">تعذّر</span> ${esc(rr.note)}`) + `<div class="muted">${esc(rr.at.slice(0, 16))}</div>` : '<span class="muted">لم يعمل بعد</span>'}</td>
-  <td><input dir="ltr" class="small" style="min-width:220px" id="src-${x.id}" value="${esc(x.url)}"></td>
+  <td><input dir="ltr" class="small" style="min-width:220px" id="src-${x.id}" value="${esc(x.url)}"><div class="small muted">${x.cat === 'research' ? 'أبحاث ومستجدات' : 'أخبار'}</div></td>
   <td class="actions"><button class="btn small ghost" onclick="saveSrc('${x.id}')">حفظ الرابط</button><button class="btn small" onclick="runBot('${x.id}')">تشغيل الآن</button></td></tr>`; }).join('')}</table></div>
   <div class="actions" style="margin:10px 0"><button class="btn" onclick="runBot('')">تشغيل البوت لكل المصادر الآن</button><span id="botm" class="small"></span></div>
   ${bot.items.map((x) => `<div class="course" style="margin-bottom:10px"><div class="small muted">${esc(srcName(x.source))} · ${esc(x.date || '')} · <a href="${esc(x.url)}" target="_blank" rel="noopener">الخبر الأصلي ↗</a></div>
-  <div class="small muted" dir="auto">${esc(x.title_src || '')}</div>
+  <div>${x.cat === 'research' ? '<span class="badge ok">أبحاث ومستجدات</span>' : '<span class="badge">خبر</span>'}</div><div class="small muted" dir="auto">${esc(x.title_src || '')}</div>
   <label class="small">العنوان</label><input id="bt-${x.id}" value="${esc(x.title_ar || '')}">
   <label class="small">الملخص</label><textarea id="bs-${x.id}" rows="2" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit">${esc(x.summary_ar || '')}</textarea>
   ${x.stats.length ? `<div class="small" style="background:var(--sky);border-radius:8px;padding:8px 10px"><b>إحصاءات وجدها البوت:</b>${x.stats.map((t, i) => `<div style="margin-top:6px"><b dir="ltr">${esc(t.value)}</b> — ${esc(t.label_ar)}
   <div class="muted" dir="auto">«${esc(t.quote)}»</div><select id="sl-${x.id}-${i}" style="width:auto;padding:4px"><option value="1">البطاقة 1</option><option value="2">البطاقة 2</option><option value="3">البطاقة 3</option><option value="4">البطاقة 4</option></select>
   <button class="btn small ghost" onclick="useStat(${x.id},${i})">ضعها في البطاقة</button></div>`).join('')}</div>` : ''}
-  <div class="actions" style="margin-top:8px"><button class="btn small ok" onclick="botAct(${x.id},'publish')">نشر في الأخبار</button><button class="btn small ghost" onclick="botAct(${x.id},'dismiss')">تجاهل</button></div></div>`).join('') || '<p class="muted">لا توجد أخبار بانتظار الاعتماد.</p>'}</div>`;
+  <div class="actions" style="margin-top:8px"><button class="btn small ok" onclick="botAct(${x.id},'publish')">${x.cat === 'research' ? 'نشر في الأبحاث والمستجدات' : 'نشر في الأخبار'}</button><button class="btn small ghost" onclick="botAct(${x.id},'dismiss')">تجاهل</button></div></div>`).join('') || '<p class="muted">لا توجد أخبار بانتظار الاعتماد.</p>'}</div>`;
   const statsCard = `<div class="card"><h2>بطاقات «الطيران بالأرقام»</h2><p class="small muted">الأرقام الأربعة في الصفحة العامة. عدّلها يدوياً، أو ضع فيها رقماً وجده البوت بعد التحقق منه في المصدر.</p>
   <div class="grid">${st.items.map((x) => `<form class="course" data-slot="${x.slot}" onsubmit="saveStat(event)"><b>البطاقة ${x.slot}</b>
   <input name="value" value="${esc(x.value)}" placeholder="الرقم" required><input name="label" value="${esc(x.label)}" placeholder="ماذا يعدّ" required>
@@ -398,13 +398,13 @@ async function tabSite() {
   const today = new Date().toISOString().slice(0, 10);
   const unread = msgs.items.filter((x) => !x.seen).length;
   pane().innerHTML = visitsCard + interestCard(ins) + botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
-  <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
+  <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="research">أبحاث ومستجدات</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
   <label>العنوان</label><input name="title" required maxlength="160"><label>ملخص قصير (اختياري)</label><input name="summary" maxlength="400">
   <div class="row"><div><label>الرابط (اختياري)</label><input name="url" dir="ltr" placeholder="https://"></div><div><label>المكان (للفعاليات)</label><input name="place" maxlength="120"></div></div>
   <label>المصدر (اختياري)</label><input name="source" maxlength="120" placeholder="مثل: الهيئة العامة للطيران المدني">
   <div id="nm"></div><button class="btn" style="margin-top:10px">نشر</button></form>
   <div class="scroll" style="margin-top:14px"><table class="tbl"><tr><th>النوع</th><th>التاريخ</th><th>العنوان</th><th></th></tr>
-  ${n.items.map((x) => `<tr><td>${x.kind === 'event' ? '<span class="badge warn">فعالية</span>' : '<span class="badge">خبر</span>'}</td><td class="small" dir="ltr">${esc(x.date)}</td>
+  ${n.items.map((x) => `<tr><td>${x.kind === 'event' ? '<span class="badge warn">فعالية</span>' : x.kind === 'research' ? '<span class="badge ok">أبحاث ومستجدات</span>' : '<span class="badge">خبر</span>'}</td><td class="small" dir="ltr">${esc(x.date)}</td>
   <td>${esc(x.title)}${x.url ? ` <a class="small" href="${esc(x.url)}" target="_blank" rel="noopener">↗</a>` : ''}${x.place ? `<div class="small muted">${esc(x.place)}</div>` : ''}</td>
   <td><button class="btn small bad" onclick="delNews(${x.id})">حذف</button></td></tr>`).join('') || '<tr><td colspan=4 class="muted">لا يوجد شيء منشور.</td></tr>'}</table></div></div>
   <div class="card"><h2>رسائل «راسلنا» ${unread ? `<span class="badge warn">${unread} جديدة</span>` : ''}</h2><p class="small muted">تصل نسخة من كل رسالة إلى بريد المنصة أيضاً. اكتب ردك تحت الرسالة، فيصل إلى المرسل من عنوان المنصة <b dir="ltr">${esc((msgs.from || {}).address || '')}</b>، ويعود جوابه إلى البريد نفسه.</p>
