@@ -65,7 +65,7 @@ function toggle() { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setIt
 const AU = 'audio/';
 const clean = (t) => String(t).replace(/[{}]/g, '');
 
-// ---------- playback: the recorded clips of the 104 course ----------
+// ---------- playback: recorded clips ----------
 const PLAYER = new Audio(); PLAYER.preload = 'none'; let PLAYING = null, QUEUE = [];
 function stopAll() { PLAYER.pause(); QUEUE = []; document.querySelectorAll('.playing').forEach((x) => x.classList.remove('playing')); document.querySelectorAll('audio').forEach((a) => a.pause()); }
 function play(src, el) { stopAll(); playList([src], el); }
@@ -100,6 +100,27 @@ const TERMS = [
   ['AFTN', 'The ground network that carries written aeronautical messages between stations.', 'الشبكة الأرضية التي تنقل رسائل الطيران المكتوبة بين المحطات.'],
   ['MAYDAY', 'Distress: grave and imminent danger, immediate help needed. Said three times.', 'استغاثة: خطر جسيم ووشيك يحتاج مساعدة فورية. تُقال ثلاث مرات.'],
   ['PAN PAN', 'Urgency: a condition about safety that needs attention but not immediate help. Said three times.', 'طوارئ عاجلة: حالة تمس السلامة تحتاج اهتماماً دون مساعدة فورية. تُقال ثلاث مرات.'],
+];
+// terms from ICAO documents (meanings in our own words; the source document is named for further reading)
+const ICAO = [
+  ['ATC clearance', 'Authorisation for an aircraft to proceed under the conditions given by an air traffic control unit.', 'إذن من وحدة المراقبة الجوية للطائرة بالمضي وفق الشروط التي تحددها.', 'Doc 4444'],
+  ['Clearance limit', 'The point up to which an aircraft is cleared.', 'النقطة التي يمتد إليها تصريح الطائرة.', 'Doc 4444'],
+  ['Read-back', 'Repeating a clearance or instruction so the controller can confirm it was understood; safety-related parts must always be read back.', 'إعادة التصريح أو التعليمة ليتأكد المراقب من فهمها، والعناصر المتعلقة بالسلامة تُعاد دائماً.', 'Doc 4444'],
+  ['Manoeuvring area', 'The part of an aerodrome used for take-off, landing and taxiing, not including aprons.', 'جزء المطار المخصص للإقلاع والهبوط والتحرك، دون الساحات.', 'Annex 14'],
+  ['Movement area', 'The manoeuvring area together with the aprons.', 'منطقة المناورة مع الساحات.', 'Annex 14'],
+  ['Apron', 'An area where aircraft park, load and unload passengers and cargo, refuel and receive maintenance.', 'منطقة لوقوف الطائرات وصعود الركاب ونزولهم وتحميل البضائع والتزود بالوقود والصيانة.', 'Annex 14'],
+  ['Runway-holding position', 'A marked position where aircraft and vehicles stop before a runway and hold unless Tower authorises them to go on.', 'موضع محدد قبل المدرج تقف عنده الطائرات والمركبات ولا تتجاوزه إلا بإذن البرج.', 'Annex 14'],
+  ['Altitude', 'The vertical distance of a level measured from mean sea level.', 'المسافة الرأسية لمستوى ما مقيسة من متوسط سطح البحر.', 'Annex 2'],
+  ['Height', 'The vertical distance of a level measured from a chosen datum, such as the aerodrome.', 'المسافة الرأسية لمستوى ما مقيسة من مرجع محدد، مثل المطار.', 'Annex 2'],
+  ['Flight level', 'A surface of constant pressure referenced to 1013.2 hPa, named in hundreds of feet (FL 350).', 'سطح ضغط ثابت مرجعه 1013.2 هكتوباسكال، ويُسمّى بمئات الأقدام (FL 350).', 'Annex 2'],
+  ['Transition altitude / level', 'Below the transition altitude levels are flown as altitudes on QNH; at and above the transition level they are flight levels.', 'تحت ارتفاع الانتقال يُطار بالارتفاع على QNH، وعند مستوى الانتقال وما فوقه يُطار بمستويات الطيران.', 'Doc 4444'],
+  ['QNH / QFE', 'QNH set on the altimeter shows altitude above sea level; QFE shows height above the aerodrome.', 'QNH يجعل مقياس الارتفاع يُظهر الارتفاع عن سطح البحر، وQFE يُظهر الارتفاع عن المطار.', 'Doc 8400'],
+  ['Identification', 'The moment a particular aircraft is seen on the surveillance display and positively identified (“IDENTIFIED”).', 'حين تُرى الطائرة على شاشة المراقبة ويُتعرّف عليها يقيناً («IDENTIFIED»).', 'Doc 4444'],
+  ['Vectoring', 'Navigational guidance given as specific headings, based on a surveillance system.', 'توجيه الطائرة باتجاهات محددة اعتماداً على نظام المراقبة.', 'Doc 4444'],
+  ['SSR code (squawk)', 'The four-digit code set on the transponder; 7500 unlawful interference, 7600 radio failure, 7700 emergency.', 'الرمز الرباعي على المرسِل المستجيب: 7500 تدخل غير مشروع، 7600 عطل لاسلكي، 7700 طوارئ.', 'Doc 4444'],
+  ['ETA', 'Estimated time of arrival.', 'الوقت المقدَّر للوصول.', 'Annex 2'],
+  ['Aeronautical station', 'A land station of the aeronautical mobile service, such as Tower or Ground.', 'محطة أرضية في خدمة الاتصال المتنقل الجوي، مثل البرج أو الأرضي.', 'Annex 10 Vol II'],
+  ['Language proficiency', 'Pilots and controllers must show at least Level 4 (Operational) on the ICAO scale in the language used on the radio.', 'يلزم الطيار والمراقب مستوى 4 (تشغيلي) على الأقل في مقياس ICAO للغة المستخدمة في الاتصال.', 'Annex 1'],
 ];
 const WORDS = [
   ['ACKNOWLEDGE', 'Let me know that you have received and understood this message.', 'أكّد لي أنك استلمت الرسالة وفهمتها.'],
@@ -159,7 +180,7 @@ const LXAR = { LX1: ['تهجئة: اكتب ما تسمع', 'اكتب الحرو�
 // ---------- text exercises ----------
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const sample = (a, n) => shuffle(a).slice(0, n);
-const POOL = () => WORDS.concat(TERMS);
+const POOL = () => WORDS.concat(TERMS, ICAO);
 const NUMQ = [
   ['Flight level', 'FL 180', 'FLIGHT LEVEL WUN AIT ZERO', ['FLIGHT LEVEL WUN EIGHTY', 'FLIGHT LEVEL WUN HUNDRED AIT ZERO', 'WUN AIT ZERO FEET']],
   ['Heading', 'HDG 080', 'HEADING ZERO AIT ZERO', ['HEADING EIGHTY', 'HEADING AIT ZERO', 'HEADING ZERO EIGHTY']],
@@ -174,7 +195,7 @@ const NUMQ = [
   ['Time', '09:20 (minutes only)', 'TIME TOO ZERO', ['TIME NINE TWENTY', 'TIME TWENTY PAST NINE', 'TIME ZERO NINER']],
   ['Call sign', 'SVA 238', 'SAUDIA TOO TREE AIT', ['SAUDIA TWO HUNDRED THIRTY-EIGHT', 'SIERRA VICTOR ALFA TOO TREE AIT', 'SAUDIA TWENTY-THREE AIT']],
 ];
-// [instruction, correct readback, wrong readbacks, what matters] — the 104 course examples
+// [instruction, correct readback, wrong readbacks, what matters]
 const RB = [
   ['SAFETY 1, CROSS RUNWAY 34C, REPORT VACATED', 'CROSS RUNWAY 34C, WILCO, SAFETY 1', ['ROGER, SAFETY 1', 'CROSSING, SAFETY 1', 'CROSS RUNWAY 34L, WILCO, SAFETY 1'], ['المدرج مع التصريح وWILCO للإبلاغ', 'the runway with the clearance, and WILCO for the report']],
   ['AIRFIELD 2, HOLD SHORT OF RUNWAY 16L', 'HOLDING SHORT OF RUNWAY 16L, AIRFIELD 2', ['ROGER, AIRFIELD 2', 'HOLD SHORT, AIRFIELD 2', 'HOLDING SHORT OF RUNWAY 16R, AIRFIELD 2'], ['«HOLDING SHORT» ورقم المدرج', '“HOLDING SHORT” and the runway']],
@@ -211,7 +232,7 @@ const TABS = [['alpha', '🔤', 'الأبجدية', 'Alphabet'], ['nums', '🔢'
 let TAB = (location.hash.slice(1) || 'alpha'); if (!TABS.some((t) => t[0] === TAB)) TAB = 'alpha';
 let RUN = null; const SHOW = {};
 function go(t) { stopAll(); TAB = t; RUN = null; history.replaceState(null, '', '#' + t); render(); scrollTo({ top: 0, behavior: 'smooth' }); }
-const voiceNote = () => `<p class="small muted" style="margin:4px 0 12px">🎧 ${tr('المقاطع الصوتية من دورة اتصالات المطار ومصطلحاتها (104)، بأصوات عصبية ومؤثر لاسلكي.', 'Recordings from the Airport Communication Methods & Terminologies course (104), neural voices with a radio effect.')}</p>`;
+const voiceNote = () => `<p class="small muted" style="margin:4px 0 12px">🎧 ${tr('مقاطع صوتية بأصوات عصبية مع مؤثر يحاكي البث اللاسلكي.', 'Recordings in neural voices with a radio effect.')}</p>`;
 const exLines = (k) => DATA.ex[k].lines;
 const full = (k) => `<audio controls preload="none" src="${AU + DATA.ex[k].file}" style="width:100%;margin:6px 0" onplay="PLAYER.pause()"></audio>`;
 
@@ -237,6 +258,9 @@ function vTerms() {
   return `<div class="card"><h2>${tr('طرق الاتصال ومصطلحاته', 'Communication methods and terms')}</h2>
   <p class="muted">${tr('المصطلحات الأساسية في اتصالات المطار. المعاني بصياغتنا للتعليم، والمرجع ملحق ICAO رقم 10، المجلد الثاني.', 'Core terms of airport communication. Meanings are in our own words; the reference is ICAO Annex 10, Volume II.')}</p>
   <div style="overflow-x:auto"><table><tr><th>${tr('المصطلح', 'Term')}</th><th>${tr('المعنى', 'Meaning')}</th></tr>${TERMS.map(row).join('')}</table></div></div>
+  <div class="card"><h2>${tr('مصطلحات من وثائق ICAO', 'Terms from ICAO documents')}</h2>
+  <p class="muted">${tr('مصطلحات تشغيلية من ملاحق ICAO ووثائقها. المعاني بصياغتنا للتعليم، وبجانب كل مصطلح الوثيقة التي تجد فيها تعريفه الرسمي.', 'Operational terms from the ICAO Annexes and documents. Meanings are in our own words; each term names the document that holds its official definition.')}</p>
+  <div style="overflow-x:auto"><table><tr><th>${tr('المصطلح', 'Term')}</th><th>${tr('المعنى', 'Meaning')}</th></tr>${ICAO.map((w) => `<tr><td class="t">${esc(w[0])}<div class="small muted" style="font-weight:400">ICAO ${esc(w[3])}</div></td><td>${LANG === 'en' ? esc(w[1]) : `${esc(w[2])}<div class="small muted ltr">${esc(w[1])}</div>`}</td></tr>`).join('')}</table></div></div>
   <div class="card"><h2>${tr('الكلمات والعبارات القياسية', 'Standard words and phrases')}</h2>
   <p class="muted">${tr('لكل كلمة معنى واحد متفق عليه. استمع إليها في الاستخدام الفعلي:', 'Each word has one agreed meaning. Hear them in real use:')}</p>${full('EX06')}
   <div style="overflow-x:auto"><table><tr><th>${tr('الكلمة', 'Word')}</th><th>${tr('المعنى', 'Meaning')}</th></tr>${WORDS.map(row).join('')}</table></div>
@@ -244,7 +268,7 @@ function vTerms() {
 }
 function vPhrase() {
   return `<div class="card"><h2>${tr('أمثلة صوتية نموذجية', 'Model examples')}</h2>
-  <p class="muted">${tr('محادثات اتصالات المطار من الدورة 104: المركبات والبرج والأرضي ومركز العمليات والطوارئ. اضغط 🔊 لسماع كل سطر، أو شغّل المحادثة كاملة.', 'Airport communication exchanges from course 104: vehicles, Tower and Ground, Operations Control and emergencies. Press 🔊 for each line, or play the whole exchange.')}</p>${voiceNote()}</div>
+  <p class="muted">${tr('محادثات اتصالات المطار: المركبات والبرج والأرضي ومركز العمليات والطوارئ. اضغط 🔊 لسماع كل سطر، أو شغّل المحادثة كاملة.', 'Airport communication exchanges: vehicles, Tower and Ground, Operations Control and emergencies. Press 🔊 for each line, or play the whole exchange.')}</p>${voiceNote()}</div>
   ${['EX05', 'EX06', 'EX07', 'EX08', 'EX09', 'EX10', 'EX11', 'EX12'].map((k) => `<div class="card"><h2>${esc(LANG === 'en' ? DATA.ex[k].title : EXAR[k])}</h2>${full(k)}
     ${exLines(k).map((l) => `<div class="tx ${l[0] === 'G' || l[0] === 'O' ? 'atc' : 'pil'}"><span class="who">${esc(tr(ROLE[l[0]][0], ROLE[l[0]][1]))}</span><span>${esc(clean(l[1]))}</span>${pBtn(l[2])}</div>`).join('')}
     <div class="note" style="margin-top:10px">${esc(tr(EXNOTE[k][0], EXNOTE[k][1]))}</div></div>`).join('')}`;
@@ -257,12 +281,12 @@ function vAircraft() {
   const ph = [['على الأرض والمطار', 'On the ground', ['EX13', 'EX14', 'EX15']], ['الاقتراب والمنطقة', 'Approach and area', ['EX16', 'EX17', 'EX18']], ['الهبوط', 'Landing', ['EX19', 'EX20']]];
   return `<div class="card"><h2>${tr('اتصالات الطائرات مرحلةً مرحلة', 'Aircraft communication, phase by phase')}</h2>
   <p class="muted">${tr('رحلة كاملة من جدة إلى الرياض ورحلة وصول إلى جدة: تصريح المغادرة والوجهة، والتحرك، والإقلاع، والمغادرة بالرادار، ومراقبة المنطقة، والاقتراب، والهبوط. اضغط 🔊 لكل سطر، أو شغّل المحادثة كاملة.', 'A full departure from Jeddah to Riyadh and an arrival to Jeddah: ATC clearance and destination, taxi, take-off, departure radar, area control, approach and landing. Press 🔊 for each line, or play the whole exchange.')}</p>
-  <p class="small muted" style="margin:4px 0 0">🎧 ${tr('بالأصوات ومؤثر اللاسلكي نفسها المستخدمة في الدورة 104.', 'In the same voices and radio effect as course 104.')}</p></div>
+  <p class="small muted" style="margin:4px 0 0">🎧 ${tr('بالأصوات ومؤثر اللاسلكي نفسها في بقية الأمثلة.', 'In the same voices and radio effect as the other examples.')}</p></div>
   ${ph.map((p) => `<h3 style="margin:6px 4px 0">${tr(p[0], p[1])}</h3>` + p[2].map((k) => dialog(k, LANG === 'en' ? DATA.ex[k].title : DATA.ex[k].ar, tr(ACNOTE[k][0], ACNOTE[k][1]), ACROLE)).join('')).join('')}`;
 }
 function vListen() {
   return `<div class="card"><h2>${tr('تمارين الاستماع', 'Listening exercises')}</h2>
-  <p class="muted">${tr('ستة تمارين من الدورة 104. في كل تمرين يُذاع كل بند مرتين، فاكتب إجابتك في التوقف بعد المرة الثانية، ثم اكشف الإجابة لتتحقق.', 'Six exercises from course 104. Each item is played twice; write your answer in the pause after the second play, then reveal the answer to check.')}</p>${voiceNote()}</div>
+  <p class="muted">${tr('ستة تمارين استماع. في كل تمرين يُذاع كل بند مرتين، فاكتب إجابتك في التوقف بعد المرة الثانية، ثم اكشف الإجابة لتتحقق.', 'Six listening exercises. Each item is played twice; write your answer in the pause after the second play, then reveal the answer to check.')}</p>${voiceNote()}</div>
   ${DATA.lx.map((x) => `<div class="card"><h2>${x.id} · ${esc(LANG === 'en' ? x.title : LXAR[x.id][0])}</h2><p class="muted" style="margin:0">${esc(LANG === 'en' ? x.task : LXAR[x.id][1])}</p>
     <audio controls preload="none" src="${AU + x.file}" style="width:100%;margin:10px 0" onplay="PLAYER.pause()"></audio>
     ${x.id === 'LX3' ? `<button class="btn s" onclick="go('ex');startEx('lx3')">${tr('حلّه تفاعلياً ←', 'Answer it interactively →')}</button>` : ''}
@@ -270,7 +294,7 @@ function vListen() {
     ${SHOW[x.id] ? `<ol class="ltr" style="padding-inline-start:22px;margin:10px 0 0">${x.items.map((it) => `<li style="margin:6px 0"><div class="small muted">${it.tr.map((l) => esc(clean(l[1]))).join(' / ')}</div><b>${x.id === 'LX3' ? esc(it.a + ') ' + it.o['ABCD'.indexOf(it.a)]) : esc(it.a)}</b></li>`).join('')}</ol>` : ''}</div>`).join('')}`;
 }
 function vEx() {
-  if (!RUN) return `<div class="card"><h2>${tr('اختبر نفسك', 'Self-test')}</h2><p class="muted">${tr('تمارين قصيرة تتغير أسئلتها في كل مرة، مبنية على مصطلحات الدورة 104 وأمثلتها. لا تُحفظ نتائجها، فتدرّب بحرية.', 'Short exercises built on the terms and examples of course 104, with different questions each time. Results are not saved, so practise freely.')}</p>
+  if (!RUN) return `<div class="card"><h2>${tr('اختبر نفسك', 'Self-test')}</h2><p class="muted">${tr('تمارين قصيرة تتغير أسئلتها في كل مرة، مبنية على المصطلحات والأمثلة في هذه الصفحة. لا تُحفظ نتائجها، فتدرّب بحرية.', 'Short exercises built on the terms and examples on this page, with different questions each time. Results are not saved, so practise freely.')}</p>
     <div class="pick">${Object.entries(EX).map(([k, e]) => `<button onclick="startEx('${k}')"><b>${tr(e.ar, e.en)}</b><span>${tr(e.sub[0], e.sub[1])}</span></button>`).join('')}</div></div>`;
   const q = RUN.qs[RUN.i];
   if (!q) {
