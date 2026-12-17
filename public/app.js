@@ -389,7 +389,7 @@ function interestCard(d) {
 async function tabSite() {
   const [n, msgs, r, bot, st, vs, ins] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats'), api('/admin/site/visits'), api('/admin/site/interest')]);
   // visitors: visible to the chief instructor only
-  const AREA = { home: 'الصفحة الرئيسية والبوابة', sample: 'الدروس النموذجية', lessons: 'الدروس النظرية', practical: 'التدريب العملي', privacy: 'سياسة الخصوصية' };
+  const AREA = { home: 'الصفحة الرئيسية والبوابة', sample: 'الدروس النموذجية', lessons: 'الدروس النظرية', practical: 'التدريب العملي', privacy: 'سياسة الخصوصية', research: 'الأبحاث والتقارير', outline: 'صفحات وصف الدورات', language: 'لغة الطيران' };
   const tile = (label, x) => `<div class="course" style="gap:2px"><span class="small muted">${label}</span><b style="font-size:24px">${(x.visitors || 0).toLocaleString('en')}</b><span class="small muted">${tr('زائر', 'visitors')} · ${(x.views || 0).toLocaleString('en')} ${tr('مشاهدة', 'views')}</span></div>`;
   const maxV = Math.max(1, ...vs.days.map((d) => d.visitors));
   const visitsCard = `<div class="card"><h2>الزيارات <span class="badge">تظهر لك فقط</span></h2>

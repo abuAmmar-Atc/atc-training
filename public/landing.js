@@ -124,7 +124,9 @@
     document.title = en ? 'ATC Training Platform | Air traffic control lessons and simulators (ICAO)' : 'منصة تدريب المراقبة الجوية | دروس ومحاكيات المراقبة الجوية بمعايير ICAO';
     const signed = !!me;
     const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(pick(x, 'value'))}</b><span>${esc(pick(x, 'label'))}</span><small>${esc(pick(x, 'note'))}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t.srcLink} ↗</a>` : ''}</small></div>`).join('');
-    const cat = D.catalog.map((c) => `<a class="lp-prog" href="/course/?p=${esc(c.id)}"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
+    const langCard = `<a class="lp-prog" href="/language/"><div class="n">ABC</div><div class="t">${en ? 'Aviation Language' : 'لغة الطيران'}</div>
+      <div class="m">${en ? 'ICAO alphabet, numbers and standard words with pronunciation · phraseology and readback · exercises' : 'الأبجدية والأرقام والكلمات القياسية مع النطق · الفريزولوجي وإعادة القراءة · تمارين'}</div><div class="tag open">${en ? 'Open · start here' : 'مفتوحة · ابدأ من هنا'}</div><div class="go">${en ? 'Open the page →' : 'افتح الصفحة ←'}</div></a>`;
+    const cat = langCard + D.catalog.map((c) => `<a class="lp-prog" href="/course/?p=${esc(c.id)}"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
       <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div><div class="go">${t.outline}</div></a>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
       <h3>${esc(en ? s.title : s.ar)}</h3>${en ? '' : `<div class="en" dir="ltr">${esc(s.title)}</div>`}<p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');

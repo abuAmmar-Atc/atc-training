@@ -178,7 +178,7 @@ window.home = () => {
   const s = sequence(); const next = s.find((q) => !passed(q));
   $('#main').innerHTML = `<div class="welcome">
     ${D.me.staff ? `<div class="msg">${L().staff}</div>` : ''}
-    ${D.me.guest ? `<h2>${L().guestHi}</h2><p>${L().guestIntro}</p><button class="btn or" onclick="lesson('${s[0]}')">${L().read}</button> <a class="btn ghost" href="/#/register">${L().register}</a>` : `
+    ${D.me.guest ? `<h2>${L().guestHi}</h2><p>${L().guestIntro}</p><p class="small">🎧 ${document.documentElement.lang === 'en' ? 'Before you start: <a href="/language/">Aviation Language</a> — ICAO alphabet, numbers, standard words and phraseology with pronunciation.' : 'قبل البدء: <a href="/language/">لغة الطيران</a> — الأبجدية والأرقام والكلمات القياسية والفريزولوجي مع النطق.'}</p><button class="btn or" onclick="lesson('${s[0]}')">${L().read}</button> <a class="btn ghost" href="/#/register">${L().register}</a>` : `
     <h2>${esc(L().hello(D.me.name))}</h2><p>${L().intro(D.pass)}</p><p class="small" style="color:var(--mut)">${L().note}</p>`}
     ${D.me.guest ? '' : !s.length ? `<div class="msg">${L().notYet}</div>` : next ? `<button class="btn or" onclick="${go(next)}">${s.indexOf(next) === 0 ? L().start : L().cont}</button>` : `<div class="msg">${L().allDone}</div>`}
     <div class="grid">${D.modules.map((m) => { const n = m.lessons.length + 1; const d = m.ready ? m.lessons.filter((l) => passed(l.id)).length + (passed(m.id + 'F') ? 1 : 0) : 0;

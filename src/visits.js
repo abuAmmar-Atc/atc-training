@@ -25,6 +25,7 @@ export function areaOf(p) {
   if (p.startsWith('/privacy')) return 'privacy';
   if (p.startsWith('/research')) return 'research';
   if (p.startsWith('/course')) return 'outline';
+  if (p.startsWith('/language')) return 'language';
   return '';
 }
 export async function countVisit(req, env, url) {
