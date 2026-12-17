@@ -3,7 +3,7 @@
 import { PROGRAMS, sampleLesson } from './lms.js';
 import { sendMail, contactMail, replyMail, mailReady } from './mail.js';
 import { ensureBot, runBot, sourcesOf, SOURCES } from './bot.js';
-import { visitStats } from './visits.js';
+import { visitStats, countEvent, interestStats } from './visits.js';
 
 // the four statistics cards on the home page; the chief instructor can update them (also from a statistic the bot found)
 const DEFAULT_STATS = [
@@ -77,6 +77,8 @@ export async function site(req, env, url, p, h) {
     const l = sampleLesson(prog, id);
     return json({ prog, program: { title: PROGRAMS[prog].title, ar: PROGRAMS[prog].ar }, lesson: l });
   }
+  // interest counters from the public pages (no personal data; once a day per visitor)
+  if (m === 'POST' && p === '/event') { try { await countEvent(req, env, await body(req)); } catch {} return new Response(null, { status: 204 }); }
   if (m === 'POST' && p === '/rate') {
     const b = await body(req); const stars = Math.round(Number(b.stars));
     if (!(stars >= 1 && stars <= 5)) return err('اختر من 1 إلى 5 نجوم');
@@ -150,6 +152,11 @@ export async function siteAdmin(req, env, url, a, u, h) {
   }
   if ((mm = a.match(/^\/messages\/(\d+)\/seen$/)) && m === 'POST') { await DB.prepare('UPDATE site_messages SET seen=1 WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
   if (m === 'GET' && a === '/visits') return json(await visitStats(env));
+  if (m === 'GET' && a === '/interest') {
+    const r = await interestStats(env);
+    const news = (await DB.prepare('SELECT id,title,date,source FROM site_news WHERE kind=\'news\' ORDER BY date DESC, id DESC LIMIT 60').all()).results;
+    return json({ ...r, news });
+  }
   // ----- statistics cards -----
   if (m === 'GET' && a === '/stats') return json({ items: await statsOf(DB) });
   if (m === 'POST' && a === '/stats') {

@@ -336,9 +336,33 @@ window.go = go;
 const pane = () => document.getElementById('pane');
 const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
+// visitors' interest (last 30 days): news shown and opened, sample lessons read, share channels, countries
+function interestCard(d) {
+  const N = (k, r) => (d.ev.find((x) => x.kind === k && x.ref === String(r)) || {}).n || 0;
+  const news = d.news.map((x) => ({ ...x, v: N('nv', x.id), c: N('nc', x.id) })).filter((x) => x.v || x.c)
+    .sort((a, b) => (b.v ? b.c / b.v : 0) - (a.v ? a.c / a.v : 0) || b.v - a.v);
+  const SAMP = { '051-M9L1': 'مراحل الطوارئ وخدمة الإنذار (051)', '054-M3L2': 'مسافات الاضطراب الخلفي (054)', '055-M4L2': 'تقنية رقم ماخ (055)' };
+  const lessons = d.ev.filter((x) => x.kind === 'sl').sort((a, b) => b.n - a.n);
+  const CH = { wa: 'WhatsApp', x: 'X', in: 'LinkedIn', tg: 'Telegram', fb: 'Facebook', em: 'البريد', copy: 'نسخ الرابط', more: 'مشاركة الجوال', qr: 'تنزيل رمز QR' };
+  const shares = d.ev.filter((x) => x.kind === 'sh').sort((a, b) => b.n - a.n);
+  let names; try { names = new Intl.DisplayNames([LANG === 'en' ? 'en' : 'ar'], { type: 'region' }); } catch { names = null; }
+  const flag = (c) => (/^[A-Z]{2}$/.test(c) && c !== 'XX' ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '🌐');
+  const cname = (c) => (c === 'XX' || c === 'T1' ? 'غير معروف' : (names && names.of(c)) || c);
+  const totalC = d.countries.reduce((s, x) => s + x.visitors, 0) || 1;
+  const empty = '<p class="muted">لا توجد بيانات بعد.</p>';
+  return `<div class="card"><h2>اهتمام الزوار ودولهم <span class="badge">آخر 30 يوماً · تظهر لك فقط</span></h2>
+  <p class="small muted">يُحسب كل زائر مرة واحدة في اليوم لكل خبر أو درس أو قناة. الدولة تُعرف من الشبكة كما يبلّغ بها Cloudflare، دون حفظ العنوان.</p>
+  <h3>الأخبار</h3>${news.length ? `<div class="scroll"><table class="tbl"><tr><th>الخبر</th><th>ظهر لـ</th><th>فتحه</th><th>الاهتمام</th></tr>${news.map((x) => `<tr><td>${esc(x.title)}<div class="small muted">${esc(x.date)}${x.source ? ' · ' + esc(x.source) : ''}</div></td><td>${x.v}</td><td>${x.c}</td>
+  <td><b>${x.v ? Math.round(100 * x.c / x.v) : 0}%</b></td></tr>`).join('')}</table></div>` : empty}
+  <div class="row" style="align-items:flex-start;margin-top:12px">
+  <div><h3>الدروس النموذجية الأكثر قراءة</h3>${lessons.length ? `<table class="tbl"><tr><th>الدرس</th><th>القرّاء</th></tr>${lessons.map((x) => `<tr><td>${esc(SAMP[x.ref] || x.ref)}</td><td>${x.n}</td></tr>`).join('')}</table>` : empty}</div>
+  <div><h3>قنوات المشاركة</h3>${shares.length ? `<table class="tbl"><tr><th>القناة</th><th>مرات المشاركة</th></tr>${shares.map((x) => `<tr><td>${esc(CH[x.ref] || x.ref)}</td><td>${x.n}</td></tr>`).join('')}</table>` : empty}</div></div>
+  <h3 style="margin-top:12px">دول الزوار</h3>${d.countries.length ? `<div class="scroll"><table class="tbl"><tr><th>الدولة</th><th>الزوار</th><th></th></tr>${d.countries.map((x) => `<tr><td>${flag(x.country)} ${esc(cname(x.country))}</td><td>${x.visitors}</td>
+  <td style="width:45%"><div style="display:flex;align-items:center;gap:6px"><div style="height:8px;border-radius:6px;background:var(--blue);width:${Math.max(2, Math.round(100 * x.visitors / totalC))}%"></div><span class="small muted">${Math.round(100 * x.visitors / totalC)}%</span></div></td></tr>`).join('')}</table></div>` : empty}</div>`;
+}
 // public home page (chief instructor): news and events, messages from «راسلنا», ratings
 async function tabSite() {
-  const [n, msgs, r, bot, st, vs] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats'), api('/admin/site/visits')]);
+  const [n, msgs, r, bot, st, vs, ins] = await Promise.all([api('/admin/site/news'), api('/admin/site/messages'), api('/admin/site/ratings'), api('/admin/site/bot'), api('/admin/site/stats'), api('/admin/site/visits'), api('/admin/site/interest')]);
   // visitors: visible to the chief instructor only
   const AREA = { home: 'الصفحة الرئيسية والبوابة', sample: 'الدروس النموذجية', lessons: 'الدروس النظرية', practical: 'التدريب العملي', privacy: 'سياسة الخصوصية' };
   const tile = (label, x) => `<div class="course" style="gap:2px"><span class="small muted">${label}</span><b style="font-size:24px">${(x.visitors || 0).toLocaleString('en')}</b><span class="small muted">${tr('زائر', 'visitors')} · ${(x.views || 0).toLocaleString('en')} ${tr('مشاهدة', 'views')}</span></div>`;
@@ -373,7 +397,7 @@ async function tabSite() {
   <div class="actions"><button class="btn small">حفظ</button><button type="button" class="btn small ghost" onclick="resetStat(${x.slot})">الأصلي</button></div></form>`).join('')}</div></div>`;
   const today = new Date().toISOString().slice(0, 10);
   const unread = msgs.items.filter((x) => !x.seen).length;
-  pane().innerHTML = visitsCard + botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
+  pane().innerHTML = visitsCard + interestCard(ins) + botCard + statsCard + `<div class="card"><h2>الأخبار والفعاليات</h2><p class="small muted">تظهر في الصفحة الرئيسية العامة: آخر 6 أخبار، والفعاليات التي لم يمضِ تاريخها. <a href="#/welcome">معاينة الصفحة</a></p>
   <form id="nf"><div class="row"><select name="kind"><option value="news">خبر</option><option value="event">فعالية</option></select><input name="date" type="date" value="${today}" required></div>
   <label>العنوان</label><input name="title" required maxlength="160"><label>ملخص قصير (اختياري)</label><input name="summary" maxlength="400">
   <div class="row"><div><label>الرابط (اختياري)</label><input name="url" dir="ltr" placeholder="https://"></div><div><label>المكان (للفعاليات)</label><input name="place" maxlength="120"></div></div>

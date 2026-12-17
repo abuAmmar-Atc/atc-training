@@ -92,6 +92,7 @@ function toggle() { LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setIt
     const r = await fetch('/api/public/sample?p=' + encodeURIComponent(q.get('p') || '') + '&l=' + encodeURIComponent(q.get('l') || ''));
     const d = await r.json(); if (!r.ok) throw new Error(d.error || 'تعذّر تحميل الدرس');
     D = d; render();
+    try { navigator.sendBeacon('/api/public/event', new Blob([JSON.stringify({ kind: 'sl', ref: d.prog + '-' + d.lesson.id })], { type: 'application/json' })); } catch {}
   } catch (x) { $('#main').innerHTML = `<div class="msg">${esc(x.message)}</div><p><a href="/">الصفحة الرئيسية</a></p>`; $('#lang').hidden = true; }
 })();
 </script>

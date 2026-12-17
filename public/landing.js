@@ -105,6 +105,12 @@
     return [['wa', 'WhatsApp', `https://wa.me/?text=${xu}`], ['x', 'X', `https://x.com/intent/post?text=${x}&url=${u}`], ['in', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
       ['tg', 'Telegram', `https://t.me/share/url?url=${u}&text=${x}`], ['fb', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`], ['em', t.mail, `mailto:?subject=${encodeURIComponent(t.brand)}&body=${xu}`]]; };
 
+  // interest counters (once a day per visitor on the server; nothing personal is sent)
+  const ping = (kind, ref) => { try { const b = new Blob([JSON.stringify({ kind, ref: String(ref) })], { type: 'application/json' });
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/public/event', b))) fetch('/api/public/event', { method: 'POST', body: b, keepalive: true }); } catch {} };
+  const seenNews = new Set();
+  const newsShown = (id) => { if (id && !seenNews.has(id)) { seenNews.add(id); ping('nv', id); } };
+
   let DATA = null;
   window.renderLanding = async function (root, me, api) {
     if (!DATA) { try { DATA = await api('/public/home'); } catch { DATA = { catalog: [], samples: [], news: [], events: [], rating: { n: 0, avg: 0 } }; } }
@@ -118,12 +124,12 @@
       <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div></div>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
       <h3>${esc(en ? s.title : s.ar)}</h3>${en ? '' : `<div class="en" dir="ltr">${esc(s.title)}</div>`}<p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
-    const item = (x, ev) => `<li class="lp-news-it"><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}
-      ${pick(x, 'source') ? `<div class="src">${t.source}: ${esc(pick(x, 'source'))}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${ev ? t.details : x.source ? t.readSrc : t.read} ↗</a>` : ''}</li>`;
+    const item = (x, ev) => `<li class="lp-news-it"${ev ? '' : ` data-nid="${x.id}"`}><div class="d">${esc(fmtDate(x.date, t.date))}${ev && pick(x, 'place') ? ' · ' + esc(pick(x, 'place')) : ''}</div><b>${esc(pick(x, 'title'))}</b>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}
+      ${pick(x, 'source') ? `<div class="src">${t.source}: ${esc(pick(x, 'source'))}</div>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"${ev ? '' : ` data-nc="${x.id}"`}>${ev ? t.details : x.source ? t.readSrc : t.read} ↗</a>` : ''}</li>`;
     // news: one item at a time, the next one every 5 seconds (pause button, arrows and dots; stops while pointed at or focused)
     const news = !D.news.length ? `<p class="lp-empty">${t.noNews}</p>` : D.news.length === 1 ? `<ul class="lp-news">${item(D.news[0], false)}</ul>`
       : `<div class="lp-slider" id="lp-slider" role="region" aria-roledescription="carousel" aria-label="${t.newsH}">
-        <ul class="lp-news lp-slides" aria-live="off">${D.news.map((x, i) => item(x, false).replace('<li class="lp-news-it">', `<li class="lp-news-it lp-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${D.news.length}"${i ? ' hidden' : ''}>`)).join('')}</ul>
+        <ul class="lp-news lp-slides" aria-live="off">${D.news.map((x, i) => item(x, false).replace('<li class="lp-news-it"', `<li class="lp-news-it lp-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} / ${D.news.length}"${i ? ' hidden' : ''}`)).join('')}</ul>
         <div class="lp-ctl"><button type="button" class="lp-arw" data-go="-1" aria-label="${t.prevN}">${en ? '‹' : '›'}</button>
         <span class="lp-dots">${D.news.map((_, i) => `<button type="button" class="lp-dot${i ? '' : ' on'}" data-i="${i}" aria-label="${t.newsN(i + 1)}"></button>`).join('')}</span>
         <button type="button" class="lp-arw" data-go="1" aria-label="${t.nextN}">${en ? '›' : '‹'}</button>
@@ -170,7 +176,7 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 </div></section>
 
 <section id="lp-share" class="lp-sec"><div class="lp-in lp-share"><div><div class="lp-kick">${t.shareK}</div><h2>${t.shareT}</h2><p class="lp-sub">${t.shareS}</p></div>
-<div class="lp-share-btns">${shareLinks(t).map(([k, label, href]) => `<a class="lp-sh ${k}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('')}
+<div class="lp-share-btns">${shareLinks(t).map(([k, label, href]) => `<a class="lp-sh ${k}" data-sh="${k}" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`).join('')}
 <button type="button" class="lp-sh copy" id="lp-copy">${t.copy}</button>${navigator.share ? `<button type="button" class="lp-sh more" id="lp-more">${t.shareMore}</button>` : ''}
 <div class="lp-link" dir="ltr">atc-training.science</div></div>
 <div class="lp-qr"><img src="/qr.svg" width="150" height="150" alt="${t.qrT}: atc-training.science"><div><b>${t.qrT}</b><p>${t.qrS}</p>
@@ -190,7 +196,7 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
     if (sl) {
       const slides = [...sl.querySelectorAll('.lp-slide')], dots = [...sl.querySelectorAll('.lp-dot')], pb = sl.querySelector('#lp-pause');
       let cur = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, hold = false;
-      const show = (i) => { cur = (i + slides.length) % slides.length; slides.forEach((s, k) => (s.hidden = k !== cur)); dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-current', k === cur ? 'true' : 'false'); }); };
+      const show = (i) => { cur = (i + slides.length) % slides.length; slides.forEach((s, k) => (s.hidden = k !== cur)); newsShown(slides[cur].dataset.nid); dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-current', k === cur ? 'true' : 'false'); }); };
       const label = () => (pb.textContent = paused ? t.play : t.pause);
       clearInterval(window.__lpNewsTimer);
       window.__lpNewsTimer = setInterval(() => { if (!paused && !hold && document.body.contains(sl)) show(cur + 1); }, 5000);
@@ -201,11 +207,17 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
       sl.addEventListener('focusin', () => (hold = true)); sl.addEventListener('focusout', () => (hold = false));
       label(); show(0);
     }
+    // a single news item is visible at once; clicks on news and share channels
+    if (!sl) root.querySelectorAll('[data-nid]').forEach((li) => newsShown(li.dataset.nid));
+    root.querySelectorAll('[data-nc]').forEach((a) => a.addEventListener('click', () => ping('nc', a.dataset.nc)));
+    root.querySelectorAll('[data-sh]').forEach((a) => a.addEventListener('click', () => ping('sh', a.dataset.sh)));
+    root.querySelector('a[download]') && root.querySelector('a[download]').addEventListener('click', () => ping('sh', 'qr'));
     const cp = document.getElementById('lp-copy');
+    cp.addEventListener('click', () => ping('sh', 'copy'));
     cp.onclick = async () => { try { await navigator.clipboard.writeText(shareUrl()); } catch { const i = document.createElement('input'); i.value = shareUrl(); document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); }
       cp.textContent = t.copied; setTimeout(() => (cp.textContent = t.copy), 2000); };
     const more = document.getElementById('lp-more');
-    if (more) more.onclick = () => navigator.share({ title: t.brand, text: t.shareText, url: shareUrl() }).catch(() => {});
+    if (more) more.onclick = () => ping('sh', 'more') || navigator.share({ title: t.brand, text: t.shareText, url: shareUrl() }).catch(() => {});
     const note = (el, msg, ok) => { el.innerHTML = `<div class="lp-msg ${ok ? 'ok' : 'err'}">${esc(en ? ERR_EN[msg] || msg : msg)}</div>`; };
     document.getElementById('lp-rate').onsubmit = async (e) => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target).entries()); const m = document.getElementById('lp-rm');
