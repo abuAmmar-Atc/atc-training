@@ -10,7 +10,7 @@
   const T = {
     ar: {
       dir: 'rtl', other: 'English', brand: 'منصة تدريب المراقبة الجوية',
-      nav: [['about', 'عن المراقبة الجوية'], ['numbers', 'بالأرقام'], ['news', 'الأخبار والفعاليات'], ['research', 'أبحاث ومستجدات'], ['learn', 'تعلّم معنا'], ['samples', 'دروس نموذجية'], ['contact', 'راسلنا'], ['share', 'شارك']],
+      nav: [['about', 'عن المراقبة الجوية'], ['numbers', 'بالأرقام'], ['news', 'الأخبار والفعاليات'], ['research', 'أبحاث وتقارير'], ['learn', 'تعلّم معنا'], ['samples', 'دروس نموذجية'], ['contact', 'راسلنا'], ['share', 'شارك']],
       login: 'دخول', register: 'سجّل الآن', mine: 'صفحاتي',
       pill: 'تدريب بمعايير ICAO · عربي وإنجليزي', h1: 'كل رحلة آمنة تبدأ بمراقبٍ مُدرَّب',
       lead: 'دروس نظرية لكل تخصص، ومحاكيات للبرج والاقتراب والمنطقة مع طيار آلي وتقييم فوري، في مكان واحد.', learnBtn: 'تعلّم معنا', regBtn: 'سجّل هنا',
@@ -34,7 +34,7 @@
       conK: 'راسلنا', conT: 'تواصل معنا', conS: 'لأي سؤال أو اقتراح أو طلب حذف حساب. نرد على بريدك، أو راسلنا مباشرة على',
       fName: 'الاسم', fEmail: 'البريد الإلكتروني', fSubj: 'الموضوع (اختياري)', fMsg: 'رسالتك', conBtn: 'أرسل الرسالة', conOk: 'وصلت رسالتك، وسنرد على بريدك قريباً.',
       notice: 'لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.',
-      resK: 'للمراقبين الجويين', resT: 'أبحاث ومستجدات', resS: 'دراسات وتقارير ومستجدات في إدارة الحركة الجوية وسلامتها، محلياً وعالمياً، مع رابط المصدر الأصلي.', noRes: 'لا توجد مواد منشورة حالياً.', readRes: 'اقرأ في موقع المصدر',
+      resK: 'للمراقبين الجويين', resT: 'أبحاث وتقارير', resS: 'دراسات وتقارير في إدارة الحركة الجوية وسلامتها، محلياً وعالمياً: ملخص وأبرز النقاط بالعربية، مع رابط المصدر الأصلي.', noRes: 'لا توجد مواد منشورة حالياً.', readRes: 'اقرأ الملخص والنقاط ←',
       privacy: 'سياسة الخصوصية', prevN: 'الخبر السابق', nextN: 'الخبر التالي', newsN: (i) => `الخبر ${i}`, pause: '❚❚ إيقاف', play: '▶ تشغيل', shareK: 'انشر الفائدة', shareT: 'شارك المنصة', shareS: 'أرسل رابط المنصة لزملائك ومن يهتم بالطيران والمراقبة الجوية.', shareMore: 'مشاركة…', qrT: 'رمز QR للمنصة', qrS: 'امسحه بكاميرا الجوال لفتح المنصة، أو نزّله لطباعته في عرض أو منشور.', qrDl: 'تنزيل رمز QR', copy: 'نسخ الرابط', copied: 'نُسخ الرابط ✓', mail: 'البريد',
       shareText: 'منصة تدريب المراقبة الجوية: دروس بمعايير ICAO بالعربية والإنجليزية، ودروس نموذجية مجانية.',
       foot: 'منصة تدريب المراقبة الجوية · مشروع تعليمي شخصي، غير تابع لأي جهة رسمية. الأرقام منقولة من مصادرها المذكورة.', sections: 'الأقسام', radar: 'شاشة رادار توضيحية',
@@ -42,7 +42,7 @@
     },
     en: {
       dir: 'ltr', other: 'عربي', brand: 'ATC Training Platform',
-      nav: [['about', 'About ATC'], ['numbers', 'In numbers'], ['news', 'News & events'], ['research', 'Research'], ['learn', 'Learn with us'], ['samples', 'Sample lessons'], ['contact', 'Contact'], ['share', 'Share']],
+      nav: [['about', 'About ATC'], ['numbers', 'In numbers'], ['news', 'News & events'], ['research', 'Research & reports'], ['learn', 'Learn with us'], ['samples', 'Sample lessons'], ['contact', 'Contact'], ['share', 'Share']],
       login: 'Sign in', register: 'Register', mine: 'My pages',
       pill: 'ICAO-based training · Arabic and English', h1: 'Every safe flight starts with a trained controller',
       lead: 'Theory lessons for every specialisation, and tower, approach and area simulators with an automatic pilot and instant assessment, in one place.', learnBtn: 'Learn with us', regBtn: 'Register here',
@@ -66,7 +66,7 @@
       conK: 'Contact', conT: 'Get in touch', conS: 'For any question, suggestion or account deletion. We reply to your e-mail, or write to us directly at',
       fName: 'Name', fEmail: 'E-mail', fSubj: 'Subject (optional)', fMsg: 'Your message', conBtn: 'Send message', conOk: 'Your message was received; we will reply to your e-mail soon.',
       notice: 'We do not grant a technical certificate or professional licence; we help with training and learning, sharing information and raising awareness.',
-      resK: 'For air traffic controllers', resT: 'Research and developments', resS: 'Studies, reports and developments in air traffic management and safety, local and global, with a link to the original source.', noRes: 'Nothing published at the moment.', readRes: 'Read on the source website',
+      resK: 'For air traffic controllers', resT: 'Research and reports', resS: 'Studies and reports on air traffic management and safety, local and global: a summary and key points, with a link to the original source.', noRes: 'Nothing published at the moment.', readRes: 'Read the summary and key points →',
       privacy: 'Privacy policy', prevN: 'Previous item', nextN: 'Next item', newsN: (i) => `News item ${i}`, pause: '❚❚ Pause', play: '▶ Play', shareK: 'Spread the word', shareT: 'Share the platform', shareS: 'Send the platform link to colleagues and anyone interested in aviation and air traffic control.', shareMore: 'Share…', qrT: 'Platform QR code', qrS: 'Scan it with a phone camera to open the platform, or download it to print in a presentation or poster.', qrDl: 'Download QR code', copy: 'Copy link', copied: 'Link copied ✓', mail: 'E-mail',
       shareText: 'ATC Training Platform: ICAO-based lessons in Arabic and English, with free sample lessons.',
       foot: 'ATC Training Platform · a personal educational project, not affiliated with any official body. Figures are quoted from the sources named.', sections: 'Sections', radar: 'Illustrative radar screen',
@@ -137,7 +137,7 @@
         <button type="button" class="lp-arw" data-go="1" aria-label="${t.nextN}">${en ? '›' : '‹'}</button>
         <button type="button" class="lp-pause" id="lp-pause">${t.pause}</button></div></div>`;
     const research = (D.research || []).length ? `<div class="lp-grid3">${D.research.map((x) => `<article class="lp-res" data-nid="${x.id}"><div class="d">${esc(fmtDate(x.date, t.date))}${pick(x, 'source') ? ' · ' + esc(pick(x, 'source')) : ''}</div>
-      <h3>${esc(pick(x, 'title'))}</h3>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-nc="${x.id}">${t.readRes} ↗</a>` : ''}</article>`).join('')}</div>` : `<p class="lp-empty">${t.noRes}</p>`;
+      <h3>${esc(pick(x, 'title'))}</h3>${pick(x, 'summary') ? `<p>${esc(pick(x, 'summary'))}</p>` : ''}<a href="/research/?id=${x.id}">${t.readRes}</a></article>`).join('')}</div>` : `<p class="lp-empty">${t.noRes}</p>`;
     const events = D.events.length ? `<ul class="lp-news">${D.events.map((x) => item(x, true)).join('')}</ul>` : `<p class="lp-empty">${t.noEv}</p>`;
     const auth = signed ? `<a class="lp-btn gold" href="#/home">${t.mine}</a>` : `<a class="lp-btn line" href="#/login">${t.login}</a><a class="lp-btn gold" href="#/register">${t.register}</a>`;
     const rsum = D.rating.n ? `<b>${D.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(D.rating.avg)}</span> <small>${t.rateOf(D.rating.n)}</small>` : `<small>${t.rateFirst}</small>`;
@@ -190,6 +190,8 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 
 <footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
+    // coming back from a research page: go to the research section
+    try { const to = sessionStorage.getItem('lp-to'); if (to) { sessionStorage.removeItem('lp-to'); setTimeout(() => { const x = document.getElementById('lp-' + to); if (x) x.scrollIntoView(); }, 50); } } catch {}
     root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const x = document.getElementById('lp-' + b.dataset.to); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     document.getElementById('lp-lang').onclick = () => { setLang(en ? 'ar' : 'en'); const y = scrollY; window.renderLanding(root, me, api).then(() => scrollTo(0, y)); if (window.onLangChange) window.onLangChange(); };
     // stars light up to the one under the pointer, then stay on the chosen one

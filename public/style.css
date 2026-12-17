@@ -149,3 +149,4 @@ nav#nav a,nav#nav button{white-space:nowrap;flex:none;padding:6px 9px}nav#nav .w
 .lp-res{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px}
 .lp-res .d{font-size:13px;color:#B7791F;font-weight:600}.lp-res h3{margin:0;font-size:17px;line-height:1.5}.lp-res p{margin:0;color:var(--mut);font-size:15px;line-height:1.75}
 .lp-res a{margin-top:auto;font-weight:600;font-size:14px;text-decoration:none;padding-top:6px}
+.lp-res a{color:var(--b)}.lp-res:hover{border-color:#B9C9E0;box-shadow:0 4px 18px rgba(11,37,69,.08)}

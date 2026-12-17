@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أبحاث وتقارير — منصة تدريب المراقبة الجوية</title>
+<meta property="og:type" content="article"><meta property="og:site_name" content="ATC Training Platform">
+<meta property="og:image" content="https://atc-training.science/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF;--g:#F2B33D}
+*{box-sizing:border-box}body{margin:0;background:#F4F7FB;color:var(--n);font:17px/1.9 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+header{background:var(--n);color:#fff}header .in{max-width:900px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+main{max-width:900px;margin:20px auto;padding:0 16px}
+article{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:clamp(18px,4vw,40px)}
+.crumb{font-size:14px;color:var(--mut);margin-bottom:6px}.crumb a{color:var(--b);text-decoration:none}
+.kind{display:inline-block;background:#E7F6EE;color:#1F7A4D;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.4;margin:10px 0 6px}.meta{color:#B7791F;font-weight:600;font-size:15px}
+.sum{font-size:19px;color:#22364f;margin:18px 0 6px}h2{font-size:19px;color:var(--b);margin:26px 0 6px}
+ul.pts{margin:0;padding-inline-start:24px}ul.pts li{margin:6px 0}
+.src{margin-top:26px;background:var(--n);color:#fff;border-radius:14px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.src p{margin:0;color:#C9D6E8;font-size:15px}.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;font-weight:700;text-decoration:none;border:0;cursor:pointer;font:inherit;font-size:15px}
+.btn.gold{background:var(--g);color:var(--n)}.btn.wa{background:#1E8E4E;color:#fff}.btn.ghost{background:#fff;color:var(--n);border:1px solid var(--ln)}
+.note{font-size:13px;color:var(--mut);margin-top:14px}.share{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.more{margin-top:18px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:18px 22px}.more h3{margin:0 0 8px;font-size:17px}
+.more a{display:block;padding:8px 0;border-top:1px solid var(--ln);color:var(--n);text-decoration:none;font-weight:600}.more a small{display:block;color:var(--mut);font-weight:400}
+.msg{background:#fff;border-radius:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button class="hb" id="lang" onclick="toggle()">🌐 English</button><a class="hb" href="/#/welcome" id="home">الصفحة الرئيسية</a></div></div></header>
+<main id="main"><p>…</p></main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SITE = 'https://atc-training.science';
+const T = {
+  ar: { dir: 'rtl', other: '🌐 English', home: 'الصفحة الرئيسية', brand: 'منصة تدريب المراقبة الجوية', sec: 'أبحاث وتقارير', kind: { research: 'بحث / تقرير', news: 'خبر' },
+    src: 'المصدر', pts: 'أبرز النقاط', full: 'اقرأ النص الكامل في موقع المصدر ↗', srcNote: (s) => `النص الكامل وحقوقه لـ ${s}.`, note: 'الملخص والنقاط بصياغة المنصة لتسهيل الاطلاع، وليست نقلاً حرفياً للمصدر. ارجع إلى المصدر الأصلي للتفاصيل الدقيقة.',
+    wa: 'شارك عبر WhatsApp', copy: 'نسخ الرابط', copied: 'نُسخ ✓', more: 'المزيد من الأبحاث والتقارير', loc: 'ar-SA-u-ca-gregory-nu-latn' },
+  en: { dir: 'ltr', other: '🌐 عربي', home: 'Home page', brand: 'ATC Training Platform', sec: 'Research and reports', kind: { research: 'Research / report', news: 'News' },
+    src: 'Source', pts: 'Key points', full: 'Read the full text on the source website ↗', srcNote: (s) => `The full text and its rights belong to ${s}.`, note: 'The summary and points are written by the platform for easy reading; they are not quoted from the source. See the original for exact details.',
+    wa: 'Share on WhatsApp', copy: 'Copy link', copied: 'Copied ✓', more: 'More research and reports', loc: 'en-GB' },
+};
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+let D = null;
+const fmt = (d) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(T[LANG].loc, { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d; } };
+function render() {
+  const t = T[LANG], en = LANG === 'en'; document.documentElement.lang = LANG; document.documentElement.dir = t.dir;
+  $('#lang').textContent = t.other; $('#home').textContent = t.home; $('#bn').textContent = t.brand;
+  if (!D) return;
+  const x = D.item, pick = (k) => (en && x[k + '_en']) || x[k] || '';
+  const title = pick('title'), src = pick('source'), pts = (en && x.points_en ? x.points_en : x.points || '').split(/\r?\n|\\n/).map((s) => s.trim()).filter(Boolean);
+  const url = SITE + '/research/?id=' + x.id;
+  document.title = title + ' | ' + t.sec + ' — ' + t.brand;
+  const set = (sel, attr, val, tag, key) => { let m = document.querySelector(sel); if (!m) { m = document.createElement(tag); m.setAttribute(key[0], key[1]); document.head.appendChild(m); } m.setAttribute(attr, val); };
+  set('link[rel=canonical]', 'href', url, 'link', ['rel', 'canonical']);
+  set('meta[name=description]', 'content', (pick('summary') || title).slice(0, 200), 'meta', ['name', 'description']);
+  set('meta[property="og:title"]', 'content', title, 'meta', ['property', 'og:title']);
+  $('#main').innerHTML = `<article><div class="crumb"><a href="/#/welcome">${t.home}</a> · <a href="/#/welcome" onclick="try{sessionStorage.setItem('lp-to','research')}catch(e){}">${t.sec}</a></div>
+  <span class="kind">${t.kind[x.kind] || t.kind.research}</span><h1>${esc(title)}</h1><div class="meta">${esc(fmt(x.date))}${src ? ' · ' + t.src + ': ' + esc(src) : ''}</div>
+  ${pick('summary') ? `<p class="sum">${esc(pick('summary'))}</p>` : ''}
+  ${pts.length ? `<h2>${t.pts}</h2><ul class="pts">${pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+  ${x.url ? `<div class="src"><p>${t.srcNote(esc(src || t.src))}</p><a class="btn gold" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" id="out">${t.full}</a></div>` : ''}
+  <p class="note">${t.note}</p>
+  <div class="share"><a class="btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(title + ' ' + url)}">${t.wa}</a><button class="btn ghost" id="cp">${t.copy}</button></div></article>
+  ${D.more.length ? `<div class="more"><h3>${t.more}</h3>${D.more.map((m) => `<a href="/research/?id=${m.id}">${esc((en && m.title_en) || m.title)}<small>${esc(fmt(m.date))}${((en && m.source_en) || m.source) ? ' · ' + esc((en && m.source_en) || m.source) : ''}</small></a>`).join('')}</div>` : ''}`;
+  $('#cp').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => {}).finally(() => ($('#cp').textContent = t.copied)); };
+}
+function toggle() { LANG = LANG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
+(async () => {
+  render();
+  const id = new URLSearchParams(location.search).get('id');
+  try {
+    const r = await fetch('/api/public/item?id=' + encodeURIComponent(id || '')); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'تعذّر التحميل');
+    D = d; render();
+    try { navigator.sendBeacon('/api/public/event', new Blob([JSON.stringify({ kind: 'nc', ref: String(d.item.id) })], { type: 'application/json' })); } catch {}
+  } catch (x) { $('#main').innerHTML = `<div class="msg">${esc(LANG === 'en' && x.message === 'غير موجود' ? 'Not found' : x.message)} · <a href="/">${T[LANG].home}</a></div>`; }
+})();
+</script>
+</body>
+</html>

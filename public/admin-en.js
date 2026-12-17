@@ -32,7 +32,7 @@
     'الدروس النموذجية الأكثر قراءة': 'Most read sample lessons', 'الدرس': 'Lesson', 'القرّاء': 'Readers', 'قنوات المشاركة': 'Share channels', 'القناة': 'Channel', 'مرات المشاركة': 'Shares',
     'دول الزوار': 'Visitor countries', 'الدولة': 'Country', 'غير معروف': 'unknown', 'مشاركة الجوال': 'Phone share sheet', 'تنزيل رمز QR': 'QR code download', 'نسخ الرابط': 'Copy link',
     'مراحل الطوارئ وخدمة الإنذار (051)': 'Emergency phases and the alerting service (051)', 'مسافات الاضطراب الخلفي (054)': 'Wake turbulence spacing (054)', 'تقنية رقم ماخ (055)': 'The Mach number technique (055)',
-    'أبحاث ومستجدات': 'Research and developments', 'أخبار': 'News', 'نشر في الأبحاث والمستجدات': 'Publish in research', 'الأخبار والأبحاث': 'News and research',
+    'أبحاث وتقارير': 'Research and reports', 'أخبار': 'News', 'نشر في الأبحاث والتقارير': 'Publish in research and reports', 'أبرز النقاط (سطر لكل نقطة) — تظهر في صفحة البحث الداخلية': 'Key points (one per line) — shown on the internal research page', 'أبرز النقاط (للأبحاث والتقارير، سطر لكل نقطة — اختياري)': 'Key points (for research and reports, one per line — optional)', 'الأخبار والأبحاث': 'News and research',
     'المنظمة الأوروبية لسلامة الملاحة الجوية (EUROCONTROL)': 'EUROCONTROL', 'برنامج أبحاث إدارة الحركة الجوية الأوروبي (SESAR)': 'SESAR Joint Undertaking',
     'منظمة خدمات الملاحة الجوية المدنية (CANSO)': 'CANSO', 'موسوعة سلامة الطيران (SKYbrary)': 'SKYbrary Aviation Safety', 'الاتحاد الدولي لجمعيات المراقبين الجويين (IFATCA)': 'IFATCA',
     'تمت القراءة': 'Mark as read', 'ردّ المنصة': 'Platform reply', 'اكتب ردك هنا': 'Write your reply here', 'إرسال الرد': 'Send reply',

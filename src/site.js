@@ -43,7 +43,7 @@ async function ensure(DB) {
   // columns added after the first release
   const add = async (t, cols) => { const have = (await DB.prepare(`PRAGMA table_info(${t})`).all()).results.map((c) => c.name);
     for (const c of cols) if (!have.includes(c)) await DB.prepare(`ALTER TABLE ${t} ADD COLUMN ${c} TEXT`).run(); };
-  await add('site_news', ['source', 'source_en', 'title_en', 'summary_en', 'place_en']);
+  await add('site_news', ['source', 'source_en', 'title_en', 'summary_en', 'place_en', 'points', 'points_en']);
   await add('site_stats', ['value_en', 'label_en', 'note_en']);
   ready = true;
 }
@@ -71,6 +71,13 @@ export async function site(req, env, url, p, h) {
     const research = (await DB.prepare("SELECT id,title,summary,url,date,source,source_en,title_en,summary_en FROM site_news WHERE kind='research' ORDER BY date DESC, id DESC LIMIT 6").all()).results;
     const events = (await DB.prepare("SELECT id,title,summary,url,date,place,place_en,source,source_en,title_en,summary_en FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
     return json({ catalog, samples, news, research, events, stats: await statsOf(DB), rating: await rating(DB) });
+  }
+  // one published research item or report, for its own page (/research/?id=…)
+  if (m === 'GET' && p === '/item') {
+    const x = await DB.prepare("SELECT id,kind,title,summary,points,title_en,summary_en,points_en,url,date,source,source_en FROM site_news WHERE id=? AND kind IN ('research','news')").bind(+url.searchParams.get('id') || 0).first();
+    if (!x) return err('غير موجود', 404);
+    const more = (await DB.prepare("SELECT id,title,title_en,date,source,source_en FROM site_news WHERE kind=? AND id<>? ORDER BY date DESC, id DESC LIMIT 4").bind(x.kind, x.id).all()).results;
+    return json({ item: x, more });
   }
   if (m === 'GET' && p === '/sample') {
     const prog = url.searchParams.get('p'), id = url.searchParams.get('l');
@@ -115,6 +122,18 @@ function platformAddress(env) {
   return address ? { address, header: `ATC Training <${address}>` } : null;
 }
 
+// site map for search engines: the public pages and every published research item
+export async function sitemap(env) {
+  const S = 'https://atc-training.science';
+  const urls = [[`${S}/`, 'weekly', '1.0'], ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/privacy/`, 'yearly', '0.3']];
+  try { await ensure(env.DB);
+    for (const r of (await env.DB.prepare("SELECT id,date FROM site_news WHERE kind='research' ORDER BY date DESC LIMIT 500").all()).results) urls.push([`${S}/research/?id=${r.id}`, 'monthly', '0.7', r.date]);
+  } catch {}
+  const body = urls.map(([u, f, pr, d]) => `  <url><loc>${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}<changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`,
+    { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+}
+
 // chief instructor: news and events, messages, ratings
 export async function siteAdmin(req, env, url, a, u, h) {
   const { json, err, body, isChief } = h; const DB = env.DB; const m = req.method; let mm;
@@ -126,9 +145,10 @@ export async function siteAdmin(req, env, url, a, u, h) {
     const title = clip(b.title, 160), date = okDate(b.date);
     if (title.length < 3) return err('اكتب العنوان');
     if (!date) return err('اختر التاريخ');
-    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,source,title_en,summary_en,place_en,source_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    await DB.prepare('INSERT INTO site_news(kind,title,summary,url,date,place,source,title_en,summary_en,place_en,source_en,points,points_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(kind, title, clip(b.summary, 400) || null, okUrl(b.url) || null, date, clip(b.place, 120) || null, clip(b.source, 120) || null,
-        clip(b.title_en, 160) || null, clip(b.summary_en, 400) || null, clip(b.place_en, 120) || null, clip(b.source_en, 120) || null, u.id).run();
+        clip(b.title_en, 160) || null, clip(b.summary_en, 400) || null, clip(b.place_en, 120) || null, clip(b.source_en, 120) || null,
+        clip(b.points, 2000) || null, clip(b.points_en, 2000) || null, u.id).run();
     return json({ ok: true });
   }
   if ((mm = a.match(/^\/news\/(\d+)$/)) && m === 'DELETE') { await DB.prepare('DELETE FROM site_news WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
@@ -197,9 +217,10 @@ export async function siteAdmin(req, env, url, a, u, h) {
     if (mm[2] === 'publish') {
       const b = await body(req); const src = SOURCES.find((x) => x.id === it.source);
       const title = clip(b.title || it.title_ar, 160); if (title.length < 3) return err('اكتب العنوان');
-      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,title_en,summary_en,source_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)")
+      await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,title_en,summary_en,source_en,points,points_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(it.cat === 'research' ? 'research' : 'news', title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source,
-          clip(b.title_en ?? it.title_en, 160) || null, clip(b.summary_en ?? it.summary_en, 400) || null, src ? src.name_en : it.source, u.id).run();
+          clip(b.title_en ?? it.title_en, 160) || null, clip(b.summary_en ?? it.summary_en, 400) || null, src ? src.name_en : it.source,
+          clip(b.points ?? it.points_ar, 2000) || null, clip(b.points_en ?? it.points_en, 2000) || null, u.id).run();
     }
     await DB.prepare('UPDATE bot_items SET status=? WHERE id=?').bind(mm[2] === 'publish' ? 'published' : 'dismissed', it.id).run();
     return json({ ok: true });
