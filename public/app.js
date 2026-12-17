@@ -210,7 +210,7 @@ function viewLogin(next) {
 }
 function viewRegister() {
   $app.innerHTML = `<div class="card narrow"><h1>${tr('إنشاء حساب', 'Create an account')}</h1>
-  <p class="muted small">${tr('سجّل ببريدك الإلكتروني، وسيصلك رابط لتفعيل الحساب. إن كنت متدرباً في SACA فاختر دورتك من القائمة، أو اكتب رمز الدورة إن أعطاك إياه المدرب.', 'Register with your e-mail; you will receive a link to activate the account. If your instructor gave you a course code, enter it to join your course.')}</p>
+  <p class="muted small">${tr('سجّل ببريدك الإلكتروني، وسيصلك رابط لتفعيل الحساب. إن كنت متدرباً في SACA فاختر دورتك من القائمة، أو اكتب رمز الدورة إن أعطاك إياه المدرب.', 'Register with your e-mail; you will receive a link to activate the account. If you are a SACA trainee, choose your course from the list, or enter the course code if your instructor gave you one.')}</p>
   <form id="f"><label>${tr('الاسم الكامل', 'Full name')}</label><input name="name" autocomplete="name" required>
   <label>${tr('البريد الإلكتروني', 'E-mail')}</label><input name="email" type="email" dir="ltr" autocomplete="email" required>
   <label class="small" style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" name="saca" id="saca" value="1" style="width:auto">${tr('أنا متدرب في SACA', 'I am a SACA trainee')}</label>
