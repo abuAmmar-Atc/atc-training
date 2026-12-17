@@ -248,6 +248,8 @@ async function isRegistered(env, u) {
 async function canAccessPage(env, u, type, kind) {
   if (await canAccess(env, u, type)) return true;
   if (kind === 'practical' && SIM_TYPES.includes(type)) return (await hasGrant(env, u, type)) || isOjtiDelegate(env, u);
+  // OJTI Refresher participants practise in the OJTI classroom radar (/ojti/)
+  if (kind === 'practical' && type === 'OJTI') return canAccess(env, u, 'OJTIR');
   // 051 foundation lessons: open to every registered trainee (approved in any active course)
   if (kind === 'theory' && type === 'BASIC' && (await isRegistered(env, u))) return true;
   if (kind === 'theory' && PUBLIC_THEORY.includes(type)) return publicOk(u);
@@ -1058,7 +1060,8 @@ const OJ_ALLOWED = { driver: ['hello', 'here', 'scn', 'snap', 'note'], trainee: 
 async function sha(s) { return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
 async function ojtiRadar(req, env, url, p, u) {
   const DB = env.DB; const m = req.method;
-  if (!(await canAccess(env, u, 'OJTI'))) return err('OJTI course only', 403);
+  // the classroom radar serves the full OJTI course and the OJTI Refresher
+  if (!(await canAccess(env, u, 'OJTI')) && !(await canAccess(env, u, 'OJTIR'))) return err('OJTI course only', 403);
   const seat = await DB.prepare('SELECT tbl, role FROM ojti_seats WHERE user_id=?').bind(u.id).first();
   const csrf = (await sha('ojti:' + getCookie(req, 'sid'))).slice(0, 32);
   const table = (n) => env.OJTI.get(env.OJTI.idFromName('table-' + n));
