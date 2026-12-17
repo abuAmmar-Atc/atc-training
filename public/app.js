@@ -1043,4 +1043,15 @@ window.myRecord = async () => {
 };
 
 window.addEventListener('hashchange', route);
+// a page left open across a deployment would keep running the old code: check the version when the user
+// comes back to the page or moves between screens (at most once a minute), and reload when it has changed
+const APP_V = { v: null, at: 0 };
+async function checkVersion() {
+  if (Date.now() - APP_V.at < 60e3) return; APP_V.at = Date.now();
+  try { const { v } = await (await fetch('/api/version', { cache: 'no-store' })).json();
+    if (APP_V.v === null) APP_V.v = v; else if (v && v !== APP_V.v && !document.querySelector('form :focus')) location.reload(); } catch {}
+}
+checkVersion();
+window.addEventListener('hashchange', checkVersion);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 route().catch((e) => { $app.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; });

@@ -412,6 +412,8 @@ async function api(req, env, url) {
   }
   // what a course code is for (so the form can ask for the right conditions); open registration only
   // visitor's approximate position (Cloudflare, city level), only to centre the Flightradar24 link; nothing is stored
+  // the deployed version: an open page reloads itself when it changes
+  if (m === 'GET' && p === '/version') return json({ v: (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || 'dev' });
   if (m === 'GET' && p === '/geo') {
     const cf = req.cf || {}; const lat = Number(cf.latitude), lon = Number(cf.longitude);
     const ok = isFinite(lat) && isFinite(lon) && (lat || lon);
