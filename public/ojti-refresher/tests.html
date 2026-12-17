@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OJTI Refresher · Tests and forms</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0f1626);--card:light-dark(#fff,#18223a);--ink:light-dark(#1f2937,#e6ebf5);--mut:light-dark(#5a6270,#9aa6bd);--blue:#334f8f;--blue2:light-dark(#334f8f,#8fb0f0);--or:#ff6a13;--line:light-dark(#dbe1ec,#2c3a58);--ok:light-dark(#1d7a46,#5fd08f);--bad:light-dark(#b4261a,#ff8a7a);--soft:light-dark(#e8edf6,#22304f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.15;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.top{background:var(--blue);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px) 0}
+.top .in{max-width:1000px;margin:0 auto}
+.kick{font-size:14px;opacity:.85}
+.top h1{font-size:clamp(26px,4.2vw,40px);margin:6px 0 8px}
+.who{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 16px;font-size:15px}
+.who a{color:inherit}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;font-size:15px;background:rgba(255,255,255,.1);min-height:44px;display:flex;align-items:center;gap:6px}
+.tabs a.on{background:var(--bg);color:var(--ink);font-weight:600}
+.tabs a .d{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}
+.tabs a.done .d{background:var(--or)}
+main{max-width:1000px;margin:0 auto;padding:24px max(5vw,16px) 60px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px);box-shadow:0 6px 24px rgba(20,35,70,.06)}
+.card h2{font-size:24px;margin-bottom:6px}.mut{color:var(--mut)}.small{font-size:14px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.alt{background:transparent;color:var(--blue2);border:1.5px solid var(--blue2)}
+.btn.or{background:var(--or)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q:first-of-type{border-top:0}
+.q .n{font-weight:700;color:var(--blue2);margin-right:6px}
+.opts{display:grid;gap:6px;margin-top:8px}
+.opts label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opts label:has(input:checked){border-color:var(--blue2);background:var(--soft)}
+.opts input{margin-top:4px}
+.tf{display:flex;gap:8px;margin-top:8px}
+.tf label{border:1.5px solid var(--line);border-radius:10px;padding:7px 18px;cursor:pointer;font-weight:600}
+.tf label:has(input:checked){border-color:var(--blue2);background:var(--soft)}
+.tf input{position:absolute;opacity:0}
+.res{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;background:var(--soft)}
+.res.ok{color:var(--ok)}.res.no{color:var(--bad)}
+.ans.ok{color:var(--ok)}.ans.no{color:var(--bad)}
+input[type=text],input[type=date],select,textarea{border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);width:100%;min-height:44px}
+textarea{min-height:64px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label.f{display:grid;gap:5px;font-weight:600;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.timer{position:sticky;top:0;z-index:5;background:var(--or);color:#fff;font-weight:700;border-radius:12px;padding:10px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.note{background:var(--soft);border-radius:12px;padding:12px 16px;font-size:15px}
+.err{color:var(--bad);font-size:15px;min-height:1.3em}
+.okmsg{color:var(--ok);font-size:15px;min-height:1.3em}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="kick">OJTI Refresher · Area control</div>
+  <h1>Tests and forms</h1>
+  <div class="who" id="who">Loading…</div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div></header>
+<main id="view"></main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+async function api(p,b){const r=await fetch('/api/ojtir/tests'+p,b===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||('Error '+r.status));e.status=r.status;throw e;}return d;}
+let S=null, TAB=(location.hash.slice(1)||'pre'), TIMER=0, SAVE_T=0;
+const TABS=[['pre','Pre-course test'],['r1','Form R1'],['written','Written test'],['r2','My assessment']];
+function done(k){if(!S)return false;return k==='pre'?!!S.pre.submitted_at:k==='r1'?!!S.r1:k==='written'?S.written.status==='submitted':!!S.r2;}
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===TAB?'on':''} ${done(k)?'done':''}"><span class="d"></span>${l}</a>`).join('');}
+window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||'pre';render();});
+async function load(){try{S=await api('/state');}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/tests.html';return;}$('#who').textContent='';$('#view').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><p><a href="/#/home">Back to the portal</a></p></div>`;return;}
+  $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti/">Classroom Radar</a><a href="/#/home">Portal</a>`;render();}
+
+/* ---------- pre-course test ---------- */
+function vPre(){const P=S.pre;
+  if(P.submitted_at){const rows=P.statements.map((s,i)=>{const ok=P.answers[i]===P.key[i];return `<tr><td>${i+1}</td><td>${esc(s)}</td><td class="ans ${ok?'ok':'no'}">${P.answers[i]==='T'?'True':'False'}</td><td>${P.key[i]==='T'?'True':'False'}</td></tr>`;}).join('');
+    return `<div class="card"><h2>Pre-course test</h2><p class="mut">Sent. This test is not graded: it shows where to focus during the course.</p><p><span class="res">${P.score} of 20 correct</span></p>
+    <table><tr><th>#</th><th>Statement</th><th>Your answer</th><th>Correct</th></tr>${rows}</table></div>`;}
+  return `<div class="card"><h2>Pre-course test</h2><p class="mut">20 statements, about 15 minutes. Mark each True or False. Not graded; you can send it once.</p>
+  <form id="fpre">${P.statements.map((s,i)=>`<div class="q"><span class="n">${i+1}</span>${esc(s)}<div class="tf"><label><input type="radio" name="p${i}" value="T">True</label><label><input type="radio" name="p${i}" value="F">False</label></div></div>`).join('')}
+  <div class="row" style="margin-top:12px"><button class="btn">Send</button><span class="err" id="perr"></span></div></form></div>`;}
+function wirePre(){const f=$('#fpre');if(!f)return;f.onsubmit=async e=>{e.preventDefault();const a=S.pre.statements.map((_,i)=>(f.querySelector(`input[name=p${i}]:checked`)||{}).value||'');
+  if(a.some(x=>!x)){$('#perr').textContent='Answer all 20 statements first.';return;}try{await api('/pre',{answers:a});await load();}catch(x){$('#perr').textContent=x.message;}};}
+
+/* ---------- Form R1 ---------- */
+function vR1(){const d=(S.r1&&S.r1.data)||{};const self=d.self||[];const log=(d.log&&d.log.length?d.log:[{},{},{}]);
+  return `<div class="card"><h2>Form R1 · Pre-course self-assessment and instructing log</h2><p class="mut">Send before Day 1. You can update it until the course starts.${S.r1?` Last saved ${esc(S.r1.updated_at.slice(0,16).replace('T',' '))}.`:''}</p>
+  <form id="fr1"><div class="grid2">
+   <label class="f">Unit<input type="text" name="unit" value="${esc(d.unit)}" maxlength="80"></label>
+   <label class="f">OJTI qualified since<input type="date" name="since" value="${esc(d.since)}"></label>
+   <label class="f">Last OJTI training<input type="date" name="last" value="${esc(d.last)}"></label>
+   <label class="f">Unit training manager<input type="text" name="manager" value="${esc(d.manager)}" maxlength="80"></label></div>
+  <h3 style="margin:18px 0 6px">Self-grade on the nine competencies</h3><p class="small mut">1 safety or standard affected · 2 needs development · 3 meets the standard · 4 above the standard</p>
+  <table><tr><th>Competency</th><th style="width:110px">Self-grade</th><th>One example from your recent instructing</th></tr>
+  ${S.comp.map((c,i)=>`<tr><td><b>${i+1}</b> ${esc(c)}<div class="small mut">${esc(S.look[i])}</div></td><td><select name="g${i}"><option value=""></option>${[1,2,3,4].map(g=>`<option ${self[i]&&self[i].g===g?'selected':''}>${g}</option>`).join('')}</select></td><td><textarea name="x${i}" maxlength="400">${esc(self[i]&&self[i].ex)}</textarea></td></tr>`).join('')}</table>
+  <h3 style="margin:18px 0 6px">Instructing log (recent sessions)</h3>
+  <table id="logt"><tr><th>Date</th><th>Position</th><th>Trainee phase</th><th>Hours</th><th>Any Level 3 or 4?</th></tr>
+  ${log.map((r,i)=>`<tr>${['date','pos','phase','hours','l34'].map(k=>`<td><input type="${k==='date'?'date':'text'}" name="${k}${i}" value="${esc(r[k])}"></td>`).join('')}</tr>`).join('')}</table>
+  <div class="row" style="margin-top:8px"><button type="button" class="btn alt" id="addrow">Add a row</button></div>
+  <label class="f" style="margin-top:16px">What do you most want from this refresher?<textarea name="wants" maxlength="600">${esc(d.wants)}</textarea></label>
+  <div class="row" style="margin-top:14px"><button class="btn">Save Form R1</button><span class="okmsg" id="r1ok"></span><span class="err" id="r1err"></span></div></form></div>`;}
+function wireR1(){const f=$('#fr1');if(!f)return;let rows=f.querySelectorAll('#logt tr').length-1;
+  $('#addrow').onclick=()=>{if(rows>=10)return;$('#logt').insertAdjacentHTML('beforeend','<tr>'+['date','pos','phase','hours','l34'].map(k=>`<td><input type="${k==='date'?'date':'text'}" name="${k}${rows}"></td>`).join('')+'</tr>');rows++;};
+  f.onsubmit=async e=>{e.preventDefault();const v=n=>(f.elements[n]||{}).value||'';
+    const data={unit:v('unit'),since:v('since'),last:v('last'),manager:v('manager'),wants:v('wants'),self:S.comp.map((_,i)=>({g:+v('g'+i)||null,ex:v('x'+i)})),
+      log:[...Array(rows).keys()].map(i=>({date:v('date'+i),pos:v('pos'+i),phase:v('phase'+i),hours:v('hours'+i),l34:v('l34'+i)})).filter(r=>Object.values(r).some(Boolean))};
+    try{await api('/r1',{data});$('#r1ok').textContent='Saved.';$('#r1err').textContent='';S=await api('/state');tabs();}catch(x){$('#r1err').textContent=x.message;}};}
+
+/* ---------- written test ---------- */
+function vWritten(){const W=S.written;clearInterval(TIMER);
+  if(W.status==='submitted')return `<div class="card"><h2>Written test</h2><p><span class="res ${W.passed?'ok':'no'}">${W.score} of 40 · ${W.passed?'Pass':'Not yet'}</span> <span class="small mut">Pass mark ${W.pass} of 40.${W.late?' Sent after the time limit.':''}</span></p>
+    <p class="mut">Sent ${esc(W.submitted_at.slice(0,16).replace('T',' '))}. The result is confirmed by the nominated person within three working days. The questions and answers are not shown, so the test stays the same for every participant.</p></div>`;
+  if(W.status==='not_started')return `<div class="card"><h2>Written test</h2><p class="mut">40 questions, ${W.minutes} minutes, one attempt. Pass mark ${W.pass} of 40.</p>
+    <div class="note">Sit the test at your training unit with the invigilator your unit named (Form R6), camera on in Teams. The clock starts when you press Start and keeps running if you close the page; your answers are saved as you go. At 60 minutes the test is sent as it stands.</div>
+    <form id="fstart" style="margin-top:14px"><label class="f">Invigilator's name<input type="text" name="inv" maxlength="80" required></label>
+    <div class="row" style="margin-top:12px"><button class="btn or">Start the test</button><span class="err" id="serr"></span></div></form></div>`;
+  const a=W.answers||[];
+  return `<div class="timer"><span>Written test · invigilator ${esc(W.invigilator)}</span><span id="clock"></span></div>
+  <div class="card"><form id="fw">${W.questions.map((q,i)=>`<div class="q"><span class="n">${i+1}</span>${esc(q.q)}<div class="opts">${q.o.map((o,j)=>{const L='ABCD'[j];return `<label><input type="radio" name="w${i}" value="${L}" ${a[i]===L?'checked':''}><span><b>${L}</b> ${esc(o)}</span></label>`;}).join('')}</div></div>`).join('')}
+  <div class="row" style="margin-top:14px"><button class="btn or">Send my answers</button><span class="small mut" id="saved"></span><span class="err" id="werr"></span></div></form></div>`;}
+function wAnswers(){const f=$('#fw');return S.written.questions.map((_,i)=>(f.querySelector(`input[name=w${i}]:checked`)||{}).value||'');}
+function wireWritten(){const fs=$('#fstart');if(fs)fs.onsubmit=async e=>{e.preventDefault();try{const r=await api('/written/start',{invigilator:fs.elements.inv.value});S.written=r.written;render();}catch(x){$('#serr').textContent=x.message;}};
+  const f=$('#fw');if(!f)return;let left=S.written.seconds_left;const end=Date.now()+left*1000;
+  const tick=async()=>{left=Math.max(0,Math.round((end-Date.now())/1000));$('#clock').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`;
+    if(left<=0){clearInterval(TIMER);await send(true);}};tick();TIMER=setInterval(tick,1000);
+  f.addEventListener('change',()=>{clearTimeout(SAVE_T);SAVE_T=setTimeout(async()=>{try{await api('/written/save',{answers:wAnswers()});$('#saved').textContent='Saved '+new Date().toLocaleTimeString().slice(0,5);}catch(x){$('#werr').textContent=x.message;}},600);});
+  async function send(auto){const a=wAnswers();const blank=a.filter(x=>!x).length;
+    if(!auto&&blank&&!confirm(`${blank} question(s) not answered. Send anyway?`))return;
+    if(!auto&&!blank&&!confirm('Send your answers? You cannot change them after.'))return;
+    try{const r=await api('/written/submit',{answers:a});clearInterval(TIMER);S.written=r.written;render();}catch(x){$('#werr').textContent=x.message;}}
+  f.onsubmit=e=>{e.preventDefault();send(false);};}
+
+/* ---------- my assessment (Form R2, read only) ---------- */
+function vR2(){const R=S.r2;if(!R)return `<div class="card"><h2>My assessment</h2><p class="mut">Your practical assessment (Form R2) appears here after your assessed run on Day 3.</p></div>`;const d=R.data;
+  return `<div class="card"><h2>My assessment · Form R2</h2><p>Scenario ${esc(d.scenario)} · ${esc(d.date)} · Assessor ${esc(d.assessor)}</p>
+  <p><span class="res ${d.result==='competent'?'ok':'no'}">${d.result==='competent'?'Competent: all nine at 3 or 4':'Not yet competent'}</span>${d.below&&d.below.length?` <span class="small mut">Below 3: ${esc(d.below.join(', '))}</span>`:''}</p>
+  <table><tr><th>Competency</th><th>Grade</th><th>Timed evidence</th></tr>${S.comp.map((c,i)=>`<tr><td>${i+1} ${esc(c)}</td><td><b>${(d.grades[i]||{}).g||''}</b></td><td>${esc((d.grades[i]||{}).ev)}</td></tr>`).join('')}</table>
+  ${d.events&&d.events.length?`<h3 style="margin:16px 0 6px">Interventions</h3><table><tr><th>Time</th><th>Event</th><th>Level used</th><th>Level expected</th><th>In time?</th></tr>${d.events.map(e=>`<tr><td>${esc(e.t)}</td><td>${esc(e.ev)}</td><td>${esc(e.used)}</td><td>${esc(e.exp)}</td><td>${esc(e.ok)}</td></tr>`).join('')}</table>`:''}
+  ${d.notes?`<p class="note" style="margin-top:12px">${esc(d.notes)}</p>`:''}
+  <div class="row" style="margin-top:14px">${R.seen?'<span class="okmsg">You confirmed you have seen this assessment.</span>':'<button class="btn" id="seen">I have seen this assessment</button>'}</div></div>`;}
+function wireR2(){const b=$('#seen');if(b)b.onclick=async()=>{await api('/r2/seen',{});S=await api('/state');render();};}
+
+function render(){if(!S)return;if(!TABS.some(t=>t[0]===TAB))TAB='pre';tabs();
+  $('#view').innerHTML={pre:vPre,r1:vR1,written:vWritten,r2:vR2}[TAB]();({pre:wirePre,r1:wireR1,written:wireWritten,r2:wireR2})[TAB]();}
+load();
+</script>
+</body>
+</html>

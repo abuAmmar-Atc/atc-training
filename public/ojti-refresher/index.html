@@ -189,7 +189,7 @@ async function loginView(msg){tabs.innerHTML='';who.innerHTML='<span>Sign in wit
 async function start(){
  try{const d=await api('/api/ojtir/me');ME=d.me;for(const a of d.answers){S[a.ex]=S[a.ex]||{};if(a.ex==='ex11'){S.ex11.g=S.ex11.g||{};if(a.item===4)S.ex11.h=a.answer;else S.ex11.g[a.item]=+a.answer}else S[a.ex][a.item]=a.answer}
   if(S.ex11&&S.ex11.h&&Object.keys(S.ex11.g||{}).length===4)S.ex11.done=true}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/';return}view.innerHTML='<p class="err">'+esc(e.message)+'</p><p><a href="/#/home">Back to the training portal</a></p>';return}
- who.innerHTML=`<span><b>${esc(ME.name)}</b> · ${esc(ME.code)} · ID ${esc(ME.staff_no)}</span><span class="sync" id="sync"></span><a href="/#/home" style="color:inherit">Portal</a><button type="button" id="so">Sign out</button>`;
+ who.innerHTML=`<span><b>${esc(ME.name)}</b> · ${esc(ME.code)} · ID ${esc(ME.staff_no)}</span><span class="sync" id="sync"></span><a href="/ojti-refresher/tests.html" style="color:inherit;font-weight:600">Tests and forms</a><a href="/ojti/" style="color:inherit">Classroom Radar</a><a href="/#/home" style="color:inherit">Portal</a><button type="button" id="so">Sign out</button>`;
  document.getElementById('so').addEventListener('click',()=>signOut());route()}
 window.addEventListener('hashchange',()=>{if(ME)route()});
 start();

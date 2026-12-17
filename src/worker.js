@@ -1,5 +1,6 @@
 // SACA ATC Training Portal — Cloudflare Worker (API + protected course pages)
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
+import { ojtirTests } from './ojtir-tests.js';
 import { lms, lmsSummary, lmsGuest, PROGRAMS, THEORY_OF } from './lms.js';
 import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
 import { site, siteAdmin, sitemap } from './site.js';
@@ -965,6 +966,8 @@ async function ojtirCourse(env, uid) {
 }
 async function ojtir(req, env, url, p, u) {
   const m = req.method; const DB = env.DB; let r;
+  // tests and forms: pre-course test, written test, Form R1 (participant) and Form R2 (assessor)
+  if (p.startsWith('/tests/')) return ojtirTests(req, env, url, p.slice(6), u, { json, err, body, isStaff, scopeOf, inScope, sqlScope, ojtirCourse });
   if (p === '/me' && m === 'GET') {
     const c = await ojtirCourse(env, u.id);
     if (!c && !isStaff(u)) return err('You are not registered in an open OJTI Refresher course.', 403);
