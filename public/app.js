@@ -41,6 +41,7 @@ const errText = (m) => {
   return m;
 };
 Object.assign(ERR_EN, { 'دورة OJTI للمراقبين الجويين الممارسين فقط. أكّد أنك مراقب جوي ممارس حالياً.': 'The OJTI course is for practising air traffic controllers only. Confirm that you are one.',
+  'حدّد الرخصة المؤهل عليها: برج، اقتراب، أو منطقة.': 'Choose the rating you hold: Tower, Approach or Area.',
   'يُشترط أكثر من 3 سنوات خبرة في المراقبة الجوية للالتحاق بدورة OJTI.': 'More than 3 years of air traffic control experience is required for the OJTI course.',
   'اكتب تاريخ حصولك على OJTI.': 'Enter the date you obtained OJTI.', 'اختر دورتك في SACA من القائمة.': 'Choose your SACA course from the list.', 'الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.': 'The refresher course is for those who obtained OJTI more than 6 months ago.' });
 const NEUTRAL = { short: 'ATC', name: 'منصة تدريب المراقبة الجوية', sub: 'ATC Training Portal' };
@@ -495,18 +496,27 @@ function condText(info) {
 function condCore(i) {
   if (i['051'] === 'passed') return '<span class="badge ok">اجتاز 051</span>';
   if (i['051']) return `<span class="badge">لم يُكمل 051</span> <span dir="ltr">${esc(i['051'])}</span>`;
-  if (i.years) return `<span class="badge">مراقب ممارس</span> خبرة ${esc(i.years)} سنوات${i.unit ? ' · ' + esc(i.unit) : ''}`;
-  if (i.ojti_date) return `حصل على OJTI في <span dir="ltr">${esc(i.ojti_date)}</span>`;
+  if (i.years) return `<span class="badge">مراقب ممارس</span> خبرة ${esc(i.years)} سنوات${i.unit ? ' · ' + esc(i.unit) : ''}` + ratingText(i);
+  if (i.ojti_date) return `حصل على OJTI في <span dir="ltr">${esc(i.ojti_date)}</span>${i.unit ? ' · ' + esc(i.unit) : ''}` + ratingText(i);
   return i.saca ? '' : '—';
 }
 // conditions asked when joining by course code (shown once the code's course type is known)
+const RATING_LBL = { TWR: ['برج (مراقبة المطار)', 'Aerodrome (Tower)'], APP: ['اقتراب', 'Approach'], ACC: ['منطقة', 'Area (ACC)'] };
+function ratingField() {
+  return `<label>${tr('الرخصة المؤهل عليها (اختر واحدة أو أكثر)', 'Rating you hold (choose one or more)')}</label>
+    <div class="row" style="gap:14px;flex-wrap:wrap;margin:4px 0 8px">${Object.keys(RATING_LBL).map((k) => `<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:400;margin:0"><input type="checkbox" name="rating_${k}" value="1" style="width:auto;margin:0"> ${tr(RATING_LBL[k][0], RATING_LBL[k][1])}</label>`).join('')}</div>`;
+}
+function ratingText(i) {
+  return i && Array.isArray(i.rating) && i.rating.length ? ' · <span class="badge">' + i.rating.map((k) => (RATING_LBL[k] || [k])[0]).join(' + ') + '</span>' : '';
+}
 function condFields(type) {
-  if (type === 'OJTI') return `<label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="active" value="1" style="width:auto;margin-top:4px" required>
+  if (type === 'OJTI') return ratingField() + `<label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="active" value="1" style="width:auto;margin-top:4px" required>
     <span>${tr('أُقرّ بأنني مراقب جوي ممارس حالياً.', 'I confirm that I am a practising air traffic controller.')}</span></label>
     <label>${tr('سنوات الخبرة في المراقبة الجوية', 'Years of air traffic control experience')}</label><input name="years" type="number" min="0" max="60" step="0.5" dir="ltr" required>
     <label>${tr('الوحدة أو جهة العمل (اختياري)', 'Unit or employer (optional)')}</label><input name="unit" maxlength="80">
     <p class="small muted">${tr('دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات. يتحقق المدرب من ذلك قبل الاعتماد.', 'The OJTI course is for practising controllers with more than 3 years of experience. The instructor checks this before approval.')}</p>`;
-  if (type === 'OJTIR') return `<label>${tr('تاريخ حصولك على OJTI', 'Date you obtained OJTI')}</label><input name="ojti_date" type="date" dir="ltr" required>
+  if (type === 'OJTIR') return ratingField() + `<label>${tr('تاريخ حصولك على OJTI', 'Date you obtained OJTI')}</label><input name="ojti_date" type="date" dir="ltr" required>
+    <label>${tr('الوحدة أو جهة العمل (اختياري)', 'Unit or employer (optional)')}</label><input name="unit" maxlength="80">
     <p class="small muted">${tr('الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر. يتحقق المدرب من ذلك قبل الاعتماد.', 'The refresher is for holders of OJTI for more than 6 months. The instructor checks this before approval.')}</p>`;
   return '';
 }

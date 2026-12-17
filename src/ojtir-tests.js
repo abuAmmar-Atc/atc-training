@@ -161,7 +161,7 @@ export async function ojtirTests(req, env, url, p, u, h) {
   }
   if ((r = p.match(/^\/admin\/course\/(\d+)$/)) && m === 'GET') {
     const cid = +r[1]; if (!inScope(scope, cid)) return err('Not your course', 403);
-    const t = await DB.prepare(`SELECT u.id, u.name, u.emp_id AS staff_no FROM enrollments e JOIN users u ON u.id=e.user_id
+    const t = await DB.prepare(`SELECT u.id, u.name, u.emp_id AS staff_no, e.info FROM enrollments e JOIN users u ON u.id=e.user_id
       WHERE e.course_id=? AND e.status='approved' ORDER BY u.name`).bind(cid).all();
     const recs = (await DB.prepare('SELECT * FROM ojtir_records WHERE course_id=?').bind(cid).all()).results;
     const rows = t.results.map((x) => {
@@ -169,7 +169,8 @@ export async function ojtirTests(req, env, url, p, u, h) {
       const pre = mine('pre'), wr = mine('written'), r1 = mine('r1'), r2 = mine('r2');
       const wd = wr ? parse(wr.data, {}) : {};
       const r2d = r2 ? parse(r2.data, {}) : null;
-      return { ...x,
+      const inf = parse(x.info, {}) || {}; delete x.info;
+      return { ...x, rating: Array.isArray(inf.rating) ? inf.rating : [],
         pre: pre ? pre.score : null,
         written: wr ? { status: wr.submitted_at ? 'submitted' : 'started', score: wr.score, passed: wr.score >= WRITTEN_PASS, late: !!wd.late, invigilator: wr.invigilator, started_at: wr.started_at, submitted_at: wr.submitted_at,
           minutes: wr.submitted_at ? Math.round(minutesSince(wr.started_at) - minutesSince(wr.submitted_at)) : null } : null,

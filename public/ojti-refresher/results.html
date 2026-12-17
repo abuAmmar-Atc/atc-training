@@ -59,7 +59,7 @@ const fmt=t=>t?esc(t.slice(0,16).replace('T',' ')):'';
 async function list(){const d=await api('/course/'+CID);ROWS=d.rows;
   $('#view').innerHTML=`<div class="card"><h2>Participants</h2><p class="small mut">Pass: grade 3 or 4 in all nine competencies (Form R2) and ${META.pass} of 40 or more in the written test.</p>
   <div style="overflow-x:auto"><table><tr><th>Participant</th><th>Pre-course</th><th>Written test</th><th>Form R1</th><th>Form R2</th><th>Course result</th><th class="noprint"></th></tr>
-  ${ROWS.map(r=>{const w=r.written;return `<tr><td><b>${esc(r.name)}</b><div class="small mut">ID ${esc(r.staff_no)}</div></td>
+  ${ROWS.map(r=>{const w=r.written;return `<tr><td><b>${esc(r.name)}</b><div class="small mut">ID ${esc(r.staff_no)}${r.rating&&r.rating.length?' · '+r.rating.map(k=>({TWR:'Tower',APP:'Approach',ACC:'Area'})[k]||k).join(' + '):''}</div></td>
    <td>${r.pre==null?'<span class="mut">—</span>':r.pre+' / 20'}</td>
    <td>${!w?'<span class="mut">not started</span>':w.status==='started'?`<span class="res">in progress</span><div class="small mut">since ${fmt(w.started_at)}</div>`:`<span class="res ${w.passed?'ok':'no'}">${w.score} / 40 ${w.passed?'pass':'not yet'}</span><div class="small mut">${w.minutes} min${w.invigilator?' · invigilator '+esc(w.invigilator):''}${w.late?' · late':''}</div>`}</td>
    <td>${r.r1?'✓ sent':'<span class="mut">—</span>'}</td>
