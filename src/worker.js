@@ -370,7 +370,12 @@ async function api(req, env, url) {
     if (String(b.password || '').length < 8) return err('كلمة المرور 8 خانات على الأقل');
     if (!b.consent) return err('وافق على سياسة حماية البيانات للمتابعة');
     let course = null;
-    if (String(b.code || '').trim()) {
+    if (b.saca) {   // a SACA trainee picks his own course (group) from the open list
+      course = await DB.prepare('SELECT id,title,type FROM courses WHERE id=? AND reg_open=1 AND archived=0').bind(+b.course_id || 0).first();
+      if (!course) return err('اختر دورتك في SACA من القائمة.');
+      const chk = await joinCheck(env, 0, course, b); if (chk.error) return err(chk.error);
+      course.info = Object.assign({ saca: true }, chk.info);
+    } else if (String(b.code || '').trim()) {
       course = await DB.prepare('SELECT id,title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
       if (!course) return err('رمز الدورة غير صحيح أو التسجيل فيها مغلق. اتركه فارغاً للتسجيل بحساب عام.');
       const chk = await joinCheck(env, 0, course, b); if (chk.error) return err(chk.error);
@@ -411,6 +416,11 @@ async function api(req, env, url) {
     const cf = req.cf || {}; const lat = Number(cf.latitude), lon = Number(cf.longitude);
     const ok = isFinite(lat) && isFinite(lon) && (lat || lon);
     return json({ country: cf.country || null, lat: ok ? Math.round(lat * 10) / 10 : 24.2, lon: ok ? Math.round(lon * 10) / 10 : 44.5 }, 200, { 'cache-control': 'private, max-age=3600' });
+  }
+  // courses open for registration, for SACA trainees to pick their own group (titles only; no codes)
+  if (m === 'GET' && p === '/saca-courses') {
+    const r = await DB.prepare("SELECT id,title,type FROM courses WHERE reg_open=1 AND archived=0 AND type<>'BASIC' ORDER BY type, title").all();
+    return json({ courses: r.results });
   }
   if (m === 'GET' && p === '/course-code') {
     const c = await DB.prepare('SELECT title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(url.searchParams.get('code'))).first();
@@ -517,9 +527,12 @@ async function api(req, env, url) {
 
   if (m === 'POST' && p === '/join') {
     const b = await body(req);
-    const c = await DB.prepare('SELECT id,title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
-    if (!c) return err('رمز الدورة غير صحيح أو التسجيل فيها مغلق');
+    const c = b.saca
+      ? await DB.prepare('SELECT id,title,type FROM courses WHERE id=? AND reg_open=1 AND archived=0').bind(+b.course_id || 0).first()
+      : await DB.prepare('SELECT id,title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(b.code)).first();
+    if (!c) return err(b.saca ? 'اختر دورتك في SACA من القائمة.' : 'رمز الدورة غير صحيح أو التسجيل فيها مغلق');
     const chk = await joinCheck(env, u.id, c, b); if (chk.error) return err(chk.error);
+    if (b.saca) chk.info = Object.assign({ saca: true }, chk.info);
     await ensureEnrInfo(DB);
     await DB.prepare("INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,'pending',?) ON CONFLICT(user_id,course_id) DO UPDATE SET status='pending', info=excluded.info WHERE status IN ('rejected','removed','pending')")
       .bind(u.id, c.id, chk.info ? JSON.stringify(chk.info) : null).run();
