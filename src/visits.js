@@ -9,6 +9,10 @@ async function ensure(DB) {
   await DB.batch([
     DB.prepare('CREATE TABLE IF NOT EXISTS site_visits ( day TEXT NOT NULL, area TEXT NOT NULL, visitors INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, area) )'),
     DB.prepare('CREATE TABLE IF NOT EXISTS site_seen ( day TEXT NOT NULL, h TEXT NOT NULL, area TEXT NOT NULL, PRIMARY KEY (day, h, area) )'),
+    // countries (from the network, as Cloudflare reports it; the address itself is not kept)
+    DB.prepare('CREATE TABLE IF NOT EXISTS site_country ( day TEXT NOT NULL, country TEXT NOT NULL, visitors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, country) )'),
+    // interest: news shown / opened, sample lessons read, share channels used — each counted once a day per visitor
+    DB.prepare('CREATE TABLE IF NOT EXISTS site_events ( day TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, ref) )'),
   ]);
   ready = true;
 }
@@ -29,18 +33,44 @@ export async function countVisit(req, env, url) {
     const area = areaOf(url.pathname); if (!area) return;
     const DB = env.DB; await ensure(DB);
     const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Riyadh day
-    const raw = `${day}|${req.headers.get('cf-connecting-ip') || 'local'}|${ua}|${env.SETUP_KEY || 'salt'}`;
-    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const h = await visitorKey(req, env, day);
     // each area, and '*' for the whole site (one visitor counted once a day however many areas he opens)
     for (const a of [area, '*']) {
       const ins = await DB.prepare('INSERT OR IGNORE INTO site_seen(day,h,area) VALUES(?,?,?)').bind(day, h, a).run();
       const fresh = ins.meta && ins.meta.changes ? 1 : 0;
       await DB.prepare(`INSERT INTO site_visits(day,area,visitors,views) VALUES(?,?,?,1)
         ON CONFLICT(day,area) DO UPDATE SET visitors=visitors+excluded.visitors, views=views+1`).bind(day, a, fresh).run();
+      if (a === '*' && fresh) {
+        const country = String((req.cf && req.cf.country) || 'XX').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'XX';
+        await DB.prepare('INSERT INTO site_country(day,country,visitors) VALUES(?,?,1) ON CONFLICT(day,country) DO UPDATE SET visitors=visitors+1').bind(day, country).run();
+      }
     }
     if (Math.random() < 0.02) await DB.prepare("DELETE FROM site_seen WHERE day < date('now','-2 days')").run();
   } catch { /* counting must never break a page */ }
 }
+const riyadhDay = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+async function visitorKey(req, env, day) {
+  const raw = `${day}|${req.headers.get('cf-connecting-ip') || 'local'}|${req.headers.get('user-agent') || ''}|${env.SETUP_KEY || 'salt'}`;
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// an interest event from the public pages: nv = news shown, nc = news opened, sl = sample lesson read, sh = share channel
+export async function countEvent(req, env, b) {
+  const kind = String(b.kind || ''), ref = String(b.ref || '').slice(0, 40);
+  if (!['nv', 'nc', 'sl', 'sh'].includes(kind) || !/^[A-Za-z0-9_.-]{1,40}$/.test(ref)) return;
+  const ua = req.headers.get('user-agent') || ''; if (!ua || BOT.test(ua)) return;
+  const DB = env.DB; await ensure(DB); const day = riyadhDay();
+  const ins = await DB.prepare('INSERT OR IGNORE INTO site_seen(day,h,area) VALUES(?,?,?)').bind(day, await visitorKey(req, env, day), `${kind}:${ref}`).run();
+  if (!(ins.meta && ins.meta.changes)) return;
+  await DB.prepare('INSERT INTO site_events(day,kind,ref,n) VALUES(?,?,?,1) ON CONFLICT(day,kind,ref) DO UPDATE SET n=n+1').bind(day, kind, ref).run();
+}
+export async function interestStats(env) {
+  const DB = env.DB; await ensure(DB);
+  const from = new Date(Date.parse(riyadhDay()) - 29 * 86400e3).toISOString().slice(0, 10);
+  const ev = (await DB.prepare('SELECT kind, ref, SUM(n) n FROM site_events WHERE day >= ? GROUP BY kind, ref').bind(from).all()).results;
+  const countries = (await DB.prepare('SELECT country, SUM(visitors) visitors FROM site_country WHERE day >= ? GROUP BY country ORDER BY visitors DESC LIMIT 30').bind(from).all()).results;
+  return { ev, countries };
+}
+
 // panel summary: today, yesterday, 7 and 30 days, the last 14 days, and the split by area
 export async function visitStats(env) {
   const DB = env.DB; await ensure(DB);
