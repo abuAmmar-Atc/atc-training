@@ -1,6 +1,8 @@
 name = "atc-training"
 main = "src/worker.js"
 compatibility_date = "2025-06-01"
+# keep variables added in the Cloudflare dashboard when GitHub deploys
+keep_vars = true
 
 [assets]
 directory = "./public"
@@ -31,3 +33,7 @@ binding = "AI"
 # news bot: every day at 06:00 Riyadh time (03:00 UTC)
 [triggers]
 crons = ["0 3 * * *"]
+
+# sender address for account e-mails (not secret). RESEND_API_KEY stays an encrypted secret in Cloudflare.
+[vars]
+MAIL_FROM = "ATC Training <no-reply@atc-training.science>"
