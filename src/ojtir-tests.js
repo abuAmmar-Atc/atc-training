@@ -59,12 +59,19 @@ function cleanR2(d) {
   out.below = grades.map((x, i) => (x.g && x.g < 3 ? PUB.comp[i] : null)).filter(Boolean);
   return out;
 }
+// the order the questions are shown to one participant (fixed for that participant, different between participants)
+function order(uid) {
+  const o = [...Array(PUB.written.length).keys()]; let x = (Math.imul(Number(uid) ^ 0x5bd1e995, 0x9e3779b1) >>> 0) || 1;
+  for (let k = 0; k < 12; k++) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; }
+  for (let i = o.length - 1; i > 0; i--) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; const j = x % (i + 1); [o[i], o[j]] = [o[j], o[i]]; }
+  return o;
+}
 function writtenView(r) {
   if (!r) return { status: 'not_started', minutes: WRITTEN_MINUTES, pass: WRITTEN_PASS };
   const d = parse(r.data, {});
   if (!r.submitted_at) {
     const left = Math.max(0, WRITTEN_MINUTES * 60 - (Date.now() - Date.parse(r.started_at)) / 1000);
-    return { status: 'started', started_at: r.started_at, seconds_left: Math.round(left), invigilator: r.invigilator, answers: d.answers || [], questions: PUB.written, minutes: WRITTEN_MINUTES, pass: WRITTEN_PASS };
+    return { status: 'started', started_at: r.started_at, seconds_left: Math.round(left), invigilator: r.invigilator, answers: d.answers || [], questions: PUB.written, order: order(r.user_id), minutes: WRITTEN_MINUTES, pass: WRITTEN_PASS };
   }
   return { status: 'submitted', started_at: r.started_at, submitted_at: r.submitted_at, score: r.score, total: r.total, passed: r.score >= WRITTEN_PASS, late: !!d.late, pass: WRITTEN_PASS };
 }
@@ -108,9 +115,11 @@ export async function ojtirTests(req, env, url, p, u, h) {
     if (p === '/written/start' && m === 'POST') {
       const r = await rec(DB, u.id, cid, 'written');
       if (r) return json({ ok: true, written: writtenView(r) });
-      const b = await body(req); const inv = str(b.invigilator, 80).trim();
-      if (inv.length < 3) return err('Enter the name of the invigilator named by your unit.');
-      await put(DB, u.id, cid, 'written', { data: { answers: [] }, started_at: now(), invigilator: inv });
+      // sat online from the participant's own place, without an invigilator: the participant confirms the pledge instead
+      const b = await body(req);
+      if (!b.pledge) return err('Tick the pledge to start.');
+      const inv = str(b.invigilator, 80).trim() || null;
+      await put(DB, u.id, cid, 'written', { data: { answers: [], pledge: now() }, started_at: now(), invigilator: inv });
       return json({ ok: true, written: writtenView(await rec(DB, u.id, cid, 'written')) });
     }
     if ((p === '/written/save' || p === '/written/submit') && m === 'POST') {
