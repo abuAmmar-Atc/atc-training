@@ -51,7 +51,10 @@ function applyBrand(b) { BRAND = b || NEUTRAL; b = BRAND; const el = document.qu
   document.title = name; }
 // live traffic: opens Flightradar24 over Saudi airspace in a new tab (an external site; no flight data is copied here)
 const FR24 = 'https://www.flightradar24.com/24.20,44.50/6';
-const liveCard = () => `<div class="card live"><div><h3>✈ ${tr('تابع الحركة الجوية اللحظية', 'Follow live air traffic')}</h3><p class="small muted" style="margin:0">${tr('شاهد الطائرات الآن فوق المملكة على موقع Flightradar24 (موقع خارجي يفتح في نافذة جديدة).', 'See the aircraft over Saudi Arabia now on Flightradar24 (an external site, in a new tab).')}</p></div>
+// point every Flightradar24 link at the visitor's own airspace (falls back to the Kingdom)
+window.fr24Geo = window.fr24Geo || fetch('/api/geo').then((r) => r.json()).then((g) => `https://www.flightradar24.com/${g.lat.toFixed(2)},${g.lon.toFixed(2)}/6`).catch(() => FR24);
+new MutationObserver(() => window.fr24Geo.then((u) => document.querySelectorAll('a[href*="flightradar24.com"]').forEach((a) => { if (a.href !== u) a.href = u; }))).observe(document.documentElement, { childList: true, subtree: true });
+const liveCard = () => `<div class="card live"><div><h3>✈ ${tr('تابع الحركة الجوية اللحظية', 'Follow live air traffic')}</h3><p class="small muted" style="margin:0">${tr('شاهد الطائرات الآن في أجواء بلدك على موقع Flightradar24 (موقع خارجي يفتح في نافذة جديدة).', 'See the aircraft over Saudi Arabia now on Flightradar24 (an external site, in a new tab).')}</p></div>
   <a class="btn" href="${FR24}" target="_blank" rel="noopener noreferrer">${tr('افتح Flightradar24 ↗', 'Open Flightradar24 ↗')}</a></div>`;
 // phones and tablets: the practical training works best on a computer
 const smallDevice = () => matchMedia('(pointer: coarse)').matches || innerWidth < 1024;
@@ -324,7 +327,7 @@ function viewHome() {
     : !isStaff() && ME.status === 'active' ? `<div class="card"><h2>${tr('صفحات التدريب', 'Training pages')}</h2><p class="small muted">${tr('تظهر لك كل صفحات البوابة للاطلاع. 🔒 = غير متاحة لحسابك.', 'Every page of the portal is listed. 🔒 = not open to your account.')}</p><div class="grid">${PROGS.map((p) => progCard(p, '', '', ACCESS[p.type] || { theory: false, practical: false })).join('')}</div></div>` : '';
   $app.innerHTML = `${mailNote}${instr}${pub ? all : `<div class="card"><h2>${tr('دوراتي', 'My courses')}</h2>${cards ? `<div class="grid">${cards}</div>` : `<p class="muted">${tr('لا توجد دورات بعد.', 'No courses yet.')}</p>`}</div>${all}`}${deviceNote()}${liveCard()}
   <div class="card"><h3>${tr('تقاريري', 'My reports')}</h3><p class="small muted">${tr('تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.', 'Your exercises, their automatic results, and your instructor’s assessment of each.')}</p><button class="btn" onclick="myRecord()">${tr('عرض تقاريري', 'Open my reports')}</button></div>
-  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><p class="small muted">${tr('الالتحاق بدورات التخصص (052 إلى 055) بعد اجتياز اختبارات 051، ودورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات، والتنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر. ويعتمد المدرب كل طلب.', 'Specialisation courses (052 to 055) open after passing the 051 tests; OJTI is for practising controllers with more than 3 years of experience; the refresher is for OJTI holders of more than 6 months. The instructor approves every request.')}</p>
+  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><p class="small muted">${tr('اكتب رمز الدورة الذي أعطاك إياه المدرب، ويصل طلبك إليه لاعتماده. دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات، والتنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.', 'Enter the course code your instructor gave you; your request goes to him for approval. OJTI is for practising controllers with more than 3 years of experience; the refresher is for OJTI holders of more than 6 months.')}</p>
   <form id="j"><div class="row"><input name="code" id="jcode" dir="ltr" placeholder="${tr('رمز الدورة', 'Course code')}" required><button class="btn" style="flex:0">${tr('إرسال الطلب', 'Send request')}</button></div><div id="jcond"></div></form><div id="m"></div></div>`;
   watchCode(document.getElementById('jcode'), document.getElementById('jcond'));
   document.getElementById('j').onsubmit = async (e) => {
@@ -459,7 +462,8 @@ function viewHomePages() {
 function condText(info) {
   let i = null; try { i = info ? JSON.parse(info) : null; } catch {}
   if (!i) return '<span class="muted">—</span>';
-  if (i['051']) return '<span class="badge ok">اجتاز 051</span>';
+  if (i['051'] === 'passed') return '<span class="badge ok">اجتاز 051</span>';
+  if (i['051']) return `<span class="badge">لم يُكمل 051</span> <span dir="ltr">${esc(i['051'])}</span>`;
   if (i.years) return `<span class="badge">مراقب ممارس</span> خبرة ${esc(i.years)} سنوات${i.unit ? ' · ' + esc(i.unit) : ''}`;
   if (i.ojti_date) return `حصل على OJTI في <span dir="ltr">${esc(i.ojti_date)}</span>`;
   return '—';
@@ -481,9 +485,7 @@ function watchCode(input, box, after) {
   const run = async () => {
     const v = input.value.trim(); box.innerHTML = ''; if (v.length < 4) { if (after) after(null); return; }
     try { const r = await fetch('/api/course-code?code=' + encodeURIComponent(v)); const d = await r.json(); if (!r.ok) throw 0;
-      box.innerHTML = `<p class="small" style="margin:4px 0">${tr('الدورة:', 'Course:')} <b>${esc(d.title)}</b></p>` + (d.needs051
-        ? `<div class="msg info">${tr('هذه الدورة تشترط اجتياز اختبارات الدروس التأسيسية 051 أولاً. إن لم تجتزها بعد فسجّل دون رمز، وأكمل 051، ثم انضم برمز الدورة.', 'This course requires passing the 051 foundation tests first. If you have not yet, register without a code, complete 051, then join with the course code.')}</div>`
-        : condFields(d.type));
+      box.innerHTML = `<p class="small" style="margin:4px 0">${tr('الدورة:', 'Course:')} <b>${esc(d.title)}</b></p>` + condFields(d.type);
       if (after) after(d);
     } catch { if (after) after(null); }
   };
@@ -494,7 +496,7 @@ function tabRequests() {
   const outside = OV.requests.filter((r) => !r.course_id);
   const opts = courseOptions();
   pane().innerHTML = `<div class="card"><h2>طلبات الانضمام برمز دورة</h2>
-  ${withCourse.length ? `<p class="small muted">تحقّق من شرط الالتحاق قبل الاعتماد: اجتياز 051 لدورات التخصص، وما أقرّ به المتقدم لدورتي OJTI والتنشيطية.</p><div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>الدورة</th><th>شرط الالتحاق</th><th>التاريخ</th><th></th></tr>
+  ${withCourse.length ? `<p class="small muted">راجع عمود شرط الالتحاق قبل الاعتماد: تقدّم المتقدم في 051 (للاطلاع، فرمز الدورة يكفي)، وما أقرّ به لدورتي OJTI والتنشيطية.</p><div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>الدورة</th><th>شرط الالتحاق</th><th>التاريخ</th><th></th></tr>
   ${withCourse.map((r) => `<tr><td>${esc(r.name)} ${r.status === 'active' ? '<span class="badge">متدرب حالي</span>' : ''}</td><td dir="ltr">${esc(r.emp_id)}</td><td>${esc(r.course_title)}</td><td class="small">${condText(r.info)}</td><td class="small">${esc(r.created_at.slice(0, 16))}</td>
   <td class="actions"><button class="btn small ok" onclick="approve(${r.user_id},${r.course_id})">اعتماد</button><button class="btn small bad" onclick="reject(${r.user_id},${r.course_id})">رفض</button></td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد طلبات.</p>'}</div>
   ${OV.perms.chief ? '' : '<!--'}<div class="card"><h2>خارج الدورات</h2><p class="muted small">سجّلوا بدون رمز دورة صحيح. لا يدخلون أي دورة حتى تعتمدهم وتختار دورتهم، أو ترفضهم.</p>

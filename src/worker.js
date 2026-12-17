@@ -160,9 +160,9 @@ async function ensureEnrInfo(DB) {
 // returns { error } or { info } for a request to join course c
 async function joinCheck(env, uid, c, b) {
   if (NEEDS_051.includes(c.type)) {
-    const s = uid ? await passed051(env, uid) : { ok: false, done: 0, total: 9 };
-    if (!s.ok) return { error: `يُشترط اجتياز اختبارات وحدات الدروس التأسيسية 051 قبل الالتحاق بهذه الدورة (أنجزت ${s.done} من ${s.total}). سجّل بحساب عام، وأكمل 051، ثم انضم برمز الدورة.` };
-    return { info: { '051': 'passed' } };
+    // the instructor's course code is enough to join; 051 progress is recorded for the instructor to see
+    const s = uid ? await passed051(env, uid) : { ok: false, done: 0, total: 0 };
+    return { info: { '051': s.ok ? 'passed' : `${s.done}/${s.total || 9}` } };
   }
   if (c.type === 'OJTI') {
     const years = Number(b.years);
@@ -406,9 +406,15 @@ async function api(req, env, url) {
     return json({ ok: true, signed_in: true }, 200, { 'set-cookie': await newSession(env, u.id, url) });
   }
   // what a course code is for (so the form can ask for the right conditions); open registration only
+  // visitor's approximate position (Cloudflare, city level), only to centre the Flightradar24 link; nothing is stored
+  if (m === 'GET' && p === '/geo') {
+    const cf = req.cf || {}; const lat = Number(cf.latitude), lon = Number(cf.longitude);
+    const ok = isFinite(lat) && isFinite(lon) && (lat || lon);
+    return json({ country: cf.country || null, lat: ok ? Math.round(lat * 10) / 10 : 24.2, lon: ok ? Math.round(lon * 10) / 10 : 44.5 }, 200, { 'cache-control': 'private, max-age=3600' });
+  }
   if (m === 'GET' && p === '/course-code') {
     const c = await DB.prepare('SELECT title,type FROM courses WHERE join_code=? AND reg_open=1 AND archived=0').bind(cleanCode(url.searchParams.get('code'))).first();
-    return c ? json({ title: c.title, type: c.type, needs051: NEEDS_051.includes(c.type) }) : err('رمز الدورة غير صحيح أو التسجيل فيها مغلق', 404);
+    return c ? json({ title: c.title, type: c.type }) : err('رمز الدورة غير صحيح أو التسجيل فيها مغلق', 404);
   }
   // new activation link (the answer is the same whether or not the address exists)
   if (m === 'POST' && p === '/resend') {

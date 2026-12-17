@@ -90,7 +90,7 @@ html[dir=ltr] .side .it{text-align:left}html[dir=ltr] .keys{border-left:4px soli
 const I18N = {
   ar: { title: () => `${PROG} — ${PT.ar}`, sub: '', portal: 'البوابة', adm: 'تقارير المدرب', prog: 'التقدم', other: 'English',
     soon: 'قيد الإعداد', modTest: (n) => `اختبار الوحدة ${n}`, staff: 'معاينة المدرب: كل الدروس مفتوحة، ونتائجك لا تُحسب على أي دورة.',
-    guestHi: 'تصفّح الدروس التأسيسية 051', guestIntro: 'اقرأ الدروس بحرية دون تسجيل. أما الاختبارات وحفظ تقدّمك فتُفتح بعد إنشاء حساب وتأكيد بريدك، واجتياز اختبارات 051 شرط للالتحاق ببقية الدورات.',
+    guestHi: 'تصفّح الدروس التأسيسية 051', guestIntro: 'اقرأ الدروس بحرية دون تسجيل. أما الاختبارات وحفظ تقدّمك فتُفتح بعد إنشاء حساب وتأكيد بريدك.',
     guestQuiz: 'للاختبار سجّل مجاناً ببريدك، أو ادخل إن كان لديك حساب.', register: 'سجّل مجاناً', signin: 'دخول', guest: 'زائر', read: 'ابدأ القراءة',
     hello: (n) => `مرحباً ${n}`, intro: (p) => `${PROG === '051' ? 'هذه دروس 051 التأسيسية قبل الانتقال إلى التخصصات (TWR · APS · ACS · ACP).' : `هذه الدروس النظرية لبرنامج ${PROG}: ${PT.ar}.`} اقرأ كل درس ثم أجب عن اختباره القصير. درجة النجاح <b>${p}%</b>، ولا يُفتح الدرس التالي قبل اجتياز الاختبار. وفي آخر كل وحدة اختبار شامل.`,
     note: 'غيّر لغة الدروس في أي وقت من الزر أعلى الصفحة. الاختبارات باللغة الإنجليزية، والمصطلحات الدولية (ICAO) تبقى بالإنجليزية. يمكنك إعادة أي اختبار، وتُسجَّل كل المحاولات لدى المدرب.',
@@ -103,7 +103,7 @@ const I18N = {
     next: 'الدرس التالي', toTest: 'إلى اختبار الوحدة', retry: 'إعادة الاختبار', home: 'الصفحة الرئيسية' },
   en: { title: () => `${PROG} — ${PT.en}`, sub: '', portal: 'Portal', adm: 'Instructor reports', prog: 'Progress', other: 'عربي',
     soon: 'Coming soon', modTest: (n) => `Module ${n} test`, staff: 'Instructor preview: every lesson is open and your results do not count for any course.',
-    guestHi: 'Browse the 051 foundation lessons', guestIntro: 'Read the lessons freely without an account. The quizzes and saving your progress open after you create an account and confirm your e-mail; passing the 051 quizzes is required to join the other courses.',
+    guestHi: 'Browse the 051 foundation lessons', guestIntro: 'Read the lessons freely without an account. The quizzes and saving your progress open after you create an account and confirm your e-mail.',
     guestQuiz: 'To take the quiz, register free with your e-mail, or sign in if you have an account.', register: 'Register free', signin: 'Sign in', guest: 'Visitor', read: 'Start reading',
     hello: (n) => `Welcome, ${n}`, intro: (p) => `${PROG === '051' ? 'These are the 051 foundation lessons before moving on to a specialisation (TWR · APS · ACS · ACP).' : `These are the theory lessons of programme ${PROG}: ${PT.en}.`} Read each lesson, then answer its short quiz. The pass mark is <b>${p}%</b>, and the next lesson opens only after you pass. Each module ends with a module test.`,
     note: 'Switch the lesson language at any time with the button at the top. Tests are in English. You can retake any quiz; every attempt is recorded for your instructor.',

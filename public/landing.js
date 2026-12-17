@@ -3,6 +3,8 @@
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const FR24 = 'https://www.flightradar24.com/24.20,44.50/6';
+  window.fr24Geo = window.fr24Geo || fetch('/api/geo').then((r) => r.json()).then((g) => `https://www.flightradar24.com/${g.lat.toFixed(2)},${g.lon.toFixed(2)}/6`).catch(() => FR24);
+  new MutationObserver(() => window.fr24Geo.then((u) => document.querySelectorAll('a[href*="flightradar24.com"]').forEach((a) => { if (a.href !== u) a.href = u; }))).observe(document.documentElement, { childList: true, subtree: true });
   const CONTACT = 'info@atc-training.science';
   const getLang = () => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } };
   const setLang = (l) => { try { localStorage.setItem('b051-lang', l); } catch {} };
@@ -18,7 +20,7 @@
       band: '<span><b>20</b> برج مراقبة</span><span><b>2</b> مركزان إقليميان بـ <b>15</b> قطاعاً</span><span><b>10</b> مراكز اقتراب</span><span><b>+1,200</b> جهاز ملاحة</span><small>منظومة الملاحة الجوية في المملكة · الهيئة العامة للطيران المدني</small>',
       aboutT: 'ماذا يفعل المراقب الجوي؟', aboutS: 'يمنع التصادم بين الطائرات، وينظّم الحركة لتكون سريعة ومنتظمة، ويعطي الطيارين المعلومات التي يحتاجونها، ويطلق الإنذار عند الطوارئ.',
       units: [['TWR · البرج', 'من البوابة حتى الإقلاع', 'يدير التدرج والمدارج والهبوط والإقلاع، ويرى الطائرات بعينه.'], ['APP · الاقتراب', 'ترتيب القادمين والمغادرين', 'يرتب الطائرات حول المطار حتى النهائي، بالرادار أو بالإجراءات.'], ['ACC · المنطقة', 'على الطريق بين المطارات', 'يفصل الطائرات على الممرات الجوية في المستويات العالية.']],
-      liveT: '✈ تابع الحركة الجوية اللحظية', liveS: 'شاهد الطائرات الآن فوق المملكة على موقع Flightradar24، في نافذة جديدة ودون تحميل أي برنامج.', liveBtn: 'افتح Flightradar24 ↗',
+      liveT: '✈ تابع الحركة الجوية اللحظية', liveS: 'شاهد الطائرات الآن في أجواء بلدك على موقع Flightradar24، في نافذة جديدة ودون تحميل أي برنامج.', liveBtn: 'افتح Flightradar24 ↗',
       newsK: 'آخر المستجدات', newsT: 'الأخبار والفعاليات', newsH: 'أخبار الطيران', evH: 'الفعاليات القادمة', noNews: 'لا توجد أخبار منشورة حالياً.', noEv: 'لا توجد فعاليات قادمة حالياً.',
       source: 'المصدر', readSrc: 'اقرأ الخبر في موقع المصدر', read: 'اقرأ الخبر', details: 'التفاصيل',
       learnK: 'تعلّم معنا', learnT: 'من الأساسيات إلى التأهيل', learnS: 'كل برنامج: دروس بالعربية والإنجليزية، واختبار بعد كل درس، ومحاكي عملي للتخصص.',
@@ -50,7 +52,7 @@
       band: '<span><b>20</b> control towers</span><span><b>2</b> area control centres with <b>15</b> sectors</span><span><b>10</b> approach units</span><span><b>1,200+</b> navigation aids</span><small>Air navigation system of Saudi Arabia · GACA</small>',
       aboutT: 'What does an air traffic controller do?', aboutS: 'Prevents collisions between aircraft, keeps traffic moving quickly and in order, gives pilots the information they need, and raises the alarm in an emergency.',
       units: [['TWR · Tower', 'From the gate to take-off', 'Runs taxiing, the runways, landings and take-offs, seeing the aircraft directly.'], ['APP · Approach', 'Sequencing arrivals and departures', 'Orders the aircraft around the airport down to final, by surveillance or by procedures.'], ['ACC · Area', 'En route between airports', 'Separates aircraft on the airways at the higher levels.']],
-      liveT: '✈ Follow live air traffic', liveS: 'See the aircraft over Saudi Arabia right now on Flightradar24, in a new tab, with nothing to install.', liveBtn: 'Open Flightradar24 ↗',
+      liveT: '✈ Follow live air traffic', liveS: 'See the aircraft over your country right now on Flightradar24, in a new tab, with nothing to install.', liveBtn: 'Open Flightradar24 ↗',
       newsK: 'Latest', newsT: 'News & events', newsH: 'Aviation news', evH: 'Upcoming events', noNews: 'No news published at the moment.', noEv: 'No upcoming events at the moment.',
       source: 'Source', readSrc: 'Read on the source website', read: 'Read the news', details: 'Details',
       learnK: 'Learn with us', learnT: 'From the basics to qualification', learnS: 'Every programme: lessons in Arabic and English, a quiz after each lesson, and a practical simulator.',
