@@ -308,7 +308,7 @@ function viewHome() {
   const instr = isStaff() ? `<div class="card"><h2>${tr('صفحات التدريب', 'Training pages')}</h2><div class="grid">${PROGS.map((p) => progCard(p)).join('')}</div></div>` : '';
   // trainees: every programme is shown; only the pages this account may open are links, the rest are locked
   const open = (p) => { const a = ACCESS[p.type] || {}; return a.theory || a.practical; };
-  const all = pub ? `<div class="card"><h2>${tr('الدروس المتاحة لك', 'Lessons open to you')}</h2><p class="small muted">${tr('دروس نظرية مبنية على معايير ICAO، مع اختبار قصير بعد كل درس.', 'ICAO-based theory lessons, with a short quiz after each lesson.')}</p><div class="grid">${PROGS.filter((p) => open(p) && p.type !== 'OJTIR').map((p) => progCard({ ...p, practical: null }, '', '', ACCESS[p.type])).join('') || `<p class="muted">${tr('تُفتح الدروس بعد تأكيد بريدك.', 'The lessons open once your e-mail is confirmed.')}</p>`}</div></div>`
+  const all = pub ? `<div class="card"><h2>${tr('الدروس المتاحة لك', 'Lessons open to you')}</h2><p class="small muted">${tr('الدروس التأسيسية 051 مفتوحة لكل حساب مؤكَّد. أما بقية الدورات النظرية والتدريب العملي فتُفتح بعد التسجيل برمز الدورة من المدرب واعتماده لك.', 'The 051 foundation lessons are open to every confirmed account. The other theory courses and practical training open after you join with your instructor’s course code and he approves you.')}</p><div class="grid">${PROGS.filter((p) => open(p) && p.type !== 'OJTIR').map((p) => progCard({ ...p, practical: null }, '', '', ACCESS[p.type])).join('') || `<p class="muted">${tr('تُفتح الدروس بعد تأكيد بريدك.', 'The lessons open once your e-mail is confirmed.')}</p>`}</div></div>`
     : !isStaff() && ME.status === 'active' ? `<div class="card"><h2>${tr('صفحات التدريب', 'Training pages')}</h2><p class="small muted">${tr('تظهر لك كل صفحات البوابة للاطلاع. 🔒 = غير متاحة لحسابك.', 'Every page of the portal is listed. 🔒 = not open to your account.')}</p><div class="grid">${PROGS.map((p) => progCard(p, '', '', ACCESS[p.type] || { theory: false, practical: false })).join('')}</div></div>` : '';
   $app.innerHTML = `${mailNote}${instr}${pub ? all : `<div class="card"><h2>${tr('دوراتي', 'My courses')}</h2>${cards ? `<div class="grid">${cards}</div>` : `<p class="muted">${tr('لا توجد دورات بعد.', 'No courses yet.')}</p>`}</div>${all}`}${deviceNote()}${liveCard()}
   <div class="card"><h3>${tr('تقاريري', 'My reports')}</h3><p class="small muted">${tr('تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.', 'Your exercises, their automatic results, and your instructor’s assessment of each.')}</p><button class="btn" onclick="myRecord()">${tr('عرض تقاريري', 'Open my reports')}</button></div>
@@ -321,7 +321,7 @@ function viewHome() {
 }
 
 // ---------- instructor ----------
-const TABS = { requests: 'طلبات التسجيل', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب', pages: 'صفحات التدريب', site: 'الصفحة العامة' };
+const TABS = { requests: 'طلبات التسجيل', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب حسب الدورة', pages: 'صفحات التدريب', site: 'الصفحة العامة' };
 let OV = null;
 async function viewAdmin(tab) {
   OV = await api('/admin/overview');
@@ -750,15 +750,44 @@ async function tabStaff() {
 }
 window.setPerm = async (id, k, v) => { try { await api('/admin/instructors/' + id, { method: 'PATCH', body: { [k]: v } }); } catch (x) { alert(x.message); tabStaff(); } };
 window.setRole = async (id, role) => { if (!confirm(role === 'chief' ? 'منحه صلاحيات رئيس المدربين كاملة؟' : 'إعادته مدرباً؟')) return; try { await api('/admin/instructors/' + id, { method: 'PATCH', body: { role } }); tabStaff(); } catch (x) { alert(x.message); } };
+// training log by course code: the main log (active courses), one course at a time, and the archive of finished courses
+window.LOGV = window.LOGV || { course: 0, archived: false };
 async function tabLog() {
-  const { log } = await api('/admin/log'); window.LAST_LOG = log;
+  const V = window.LOGV;
+  const d = await api(`/admin/log?${V.course ? 'course=' + V.course : V.archived ? 'archived=1' : ''}`);
+  const log = d.log; window.LAST_LOG = log;
   const shown = window.ONLY_NA ? log.filter((l) => !l.a_overall && l.ended_at) : log;
-  pane().innerHTML = `<div class="card"><h2>سجل التدريب والتقييم</h2><p class="muted small">كل تمرين: من تدرّب ومع من، والنتيجة الآلية من المحاكي، وتقييم المدرب حسب الكفاءات (ICAO Doc 10056). ${OV.perms.chief ? 'كل الدورات.' : 'دوراتك فقط.'}</p>
-  <div class="actions" style="margin-bottom:8px;align-items:center"><button class="btn small ghost" onclick="exportLog()">تنزيل السجل (Excel)</button>
+  const active = d.courses.filter((c) => !c.archived), archived = d.courses.filter((c) => c.archived);
+  const chip = (c) => `<button class="btn small ${V.course === c.id ? '' : 'ghost'}" onclick="logView(${c.id},${c.archived ? 1 : 0})"><b dir="ltr">${esc(c.join_code || '—')}</b>&nbsp;· ${esc(c.title)} <span class="badge">${c.n}</span></button>`;
+  const cur = V.course ? d.courses.find((c) => c.id === V.course) : null;
+  const head = cur ? `<div class="course" style="margin:10px 0">
+      <div class="row" style="align-items:center"><div><span class="small muted">${esc(cur.type)} · ${cur.archived ? '<span class="badge warn">مؤرشفة</span>' : '<span class="badge ok">فعّالة</span>'}</span>
+      <h3 style="margin:4px 0">${esc(cur.title)}</h3><span class="small">رمز الدورة: <b dir="ltr">${esc(cur.join_code || '—')}</b>${cur.start_date ? ` · <span dir="ltr">${esc(cur.start_date)}${cur.end_date ? ' → ' + esc(cur.end_date) : ''}</span>` : ''}</span></div>
+      ${OV.perms.chief || OV.perms.courses ? `<button class="btn small ghost" style="flex:0" onclick="archiveCourse(${cur.id},${cur.archived ? 0 : 1})">${cur.archived ? 'استعادة إلى السجل الرئيسي' : 'أرشفة الدورة'}</button>` : ''}</div>
+      <div class="grid" style="margin-top:8px"><div class="course" style="gap:0"><span class="small muted">المشاركون</span><b style="font-size:22px">${cur.members}</b></div>
+      <div class="course" style="gap:0"><span class="small muted">تدرّبوا</span><b style="font-size:22px">${cur.trainees}</b></div>
+      <div class="course" style="gap:0"><span class="small muted">التمارين</span><b style="font-size:22px">${cur.n}</b></div>
+      <div class="course" style="gap:0"><span class="small muted">آخر نشاط</span><b class="small" dir="ltr">${esc((cur.last || '—').slice(0, 16))}</b></div></div></div>
+    <h3>المتدربون في الدورة</h3>${d.trainees && d.trainees.length ? `<div class="scroll"><table class="tbl"><tr><th>المتدرب</th><th>الحالة</th><th>التمارين</th><th>قُيّم منها</th><th>اختبارات نظرية ناجحة</th><th>آخر تمرين</th><th></th></tr>
+    ${d.trainees.map((t) => `<tr><td>${esc(t.name)} <span class="small muted" dir="ltr">${esc(t.emp_id)}</span></td><td>${t.status === 'approved' ? '<span class="badge ok">في الدورة</span>' : t.status === 'transferred' ? '<span class="badge">نُقل</span>' : '<span class="badge warn">أُزيل</span>'}</td>
+    <td>${t.n}</td><td>${t.assessed}</td><td>${t.quizzes}</td><td class="small" dir="ltr">${esc((t.last || '—').slice(0, 16))}</td><td><button class="btn small" onclick="record(${t.id})">السجل</button></td></tr>`).join('')}</table></div>` : '<p class="muted">لا يوجد متدربون في هذه الدورة.</p>'}
+    <h3 style="margin-top:14px">تمارين الدورة</h3>` : '';
+  pane().innerHTML = `<div class="card"><h2>سجل التدريب حسب الدورة</h2>
+  <p class="muted small">السجل الرئيسي يضم الدورات الفعّالة. اختر رمز الدورة لترى المتدربين فيها وسجل كل من تدرّب. عند أرشفة الدورة ينتقل سجلها من السجل الرئيسي إلى الأرشيف، ويبقى محفوظاً. ${OV.perms.chief ? 'كل الدورات.' : 'دوراتك فقط.'}</p>
+  <div class="actions" style="flex-wrap:wrap;gap:6px"><button class="btn small ${!V.course && !V.archived ? '' : 'ghost'}" onclick="logView(0,0)">السجل الرئيسي</button>${active.map(chip).join('')}
+  <button class="btn small ${V.archived && !V.course ? '' : 'ghost'}" onclick="logView(0,1)">🗄 الأرشيف <span class="badge">${archived.length}</span></button></div>
+  ${V.archived ? `<div class="actions" style="flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;background:var(--sky,#eef4fb);border-radius:10px"><span class="small muted">الدورات المؤرشفة:</span>${archived.map(chip).join('') || '<span class="small muted">لا توجد دورات مؤرشفة.</span>'}</div>` : ''}
+  ${head}
+  <div class="actions" style="margin:10px 0 8px;align-items:center"><button class="btn small ghost" onclick="exportLog()">تنزيل السجل (Excel)</button>
   <label class="small" style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="checkbox" style="width:auto" id="onlyNA" ${window.ONLY_NA ? 'checked' : ''}> المنتهية التي لم تُقيَّم فقط</label></div>
   ${logTable(shown, true)}</div>`;
   document.getElementById('onlyNA').onchange = (e) => { window.ONLY_NA = e.target.checked; tabLog(); };
 }
+window.logView = (course, archived) => { window.LOGV = { course, archived: !!archived }; tabLog(); };
+window.archiveCourse = async (id, archived) => {
+  if (!confirm(archived ? 'أرشفة الدورة؟ ينتقل سجلها من السجل الرئيسي إلى الأرشيف، ويُغلق دخول متدربيها إلى صفحاتها. يمكن استعادتها لاحقاً.' : 'استعادة الدورة إلى السجل الرئيسي؟')) return;
+  await api('/admin/courses/' + id, { method: 'PATCH', body: { archived } }); OV = await api('/admin/overview'); window.LOGV = { course: id, archived: !!archived }; tabLog();
+};
 
 // ---------- exercise results and competency assessment ----------
 const COMPS = { C1: 'Situation awareness', C2: 'Traffic & capacity management', C3: 'Separation & conflict resolution', C4: 'Communication', C5: 'Coordination',
@@ -903,7 +932,9 @@ function exportRow(l) {
 window.exportLog = () => {
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((window.LAST_LOG || []).map(exportRow)), 'التمارين والتقييم');
-  XLSX.writeFile(wb, `training-log-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const l0 = (window.LAST_LOG || [])[0], V = window.LOGV || {};
+  const tag = V.course && l0 && l0.course_code ? l0.course_code : V.archived ? 'archive' : 'main';
+  XLSX.writeFile(wb, `training-log-${tag}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 };
 window.myRecord = async () => {
   const { log } = await api('/my-record');

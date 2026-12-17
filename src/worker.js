@@ -133,8 +133,9 @@ async function audienceOf(env, u) {
   return (await env.DB.prepare(`SELECT 1 FROM enrollments e JOIN courses c ON c.id=e.course_id
     WHERE e.user_id=? AND e.status IN ('approved','pending') AND c.archived=0`).bind(u.id).first()) ? 'saca' : 'public';
 }
-// theory open to every verified account (ICAO-based content); 052 and 053 are built on SACA local material
-const PUBLIC_THEORY = ['BASIC', 'APS', 'ACS', 'ACP', 'OJTI', 'OJTIR'];
+// theory open to every verified account without approval: the 051 foundation lessons only.
+// Every other theory course, and all practical training, opens after the instructor approves the trainee in a course.
+const PUBLIC_THEORY = ['BASIC'];
 const publicOk = (u) => u && u.status === 'active' && !u.must_change && !!u.email_verified;
 
 async function currentUser(req, env) {
@@ -527,7 +528,7 @@ async function api(req, env, url) {
 }
 
 // ---------- exercise results (automatic) and instructor assessments ----------
-const LOG_SELECT = `SELECT l.*, u.name, u.emp_id, c.title course_title,
+const LOG_SELECT = `SELECT l.*, u.name, u.emp_id, c.title course_title, c.join_code course_code, c.archived course_archived, c.type course_type,
     r.score r_score, r.pass r_pass, r.errors r_errors, r.metrics r_metrics, r.detail r_detail, r.sim_time r_time,
     s.overall a_overall, s.comps a_comps, s.strengths a_strengths, s.improve a_improve, s.plan a_plan, s.at a_at, b.name a_by
   FROM training_log l JOIN users u ON u.id=l.user_id LEFT JOIN courses c ON c.id=l.course_id
@@ -836,10 +837,34 @@ async function admin(req, env, url, a, u) {
     let voice = null; try { const d = vp.results[0] ? JSON.parse(vp.results[0].data) : null; if (d && d.stats) voice = { n: d.stats.n, ok: d.stats.ok, learned: Object.keys(d.alias || {}).length }; } catch {}
     return json({ trainee: t, enrollments: enr.results, events: ev.results, log: log.results.map(logRow), ojtir: oj.results, lms: lmsRes, voice });
   }
+  // training log by course code: the main log holds the active courses; an archived course's log moves to the archive
   if (m === 'GET' && a === '/log') {
-    const { results } = await DB.prepare(`${LOG_SELECT}
-      WHERE ${isChief(u) ? '1=1' : sqlScope(scope, 'l.course_id')} ORDER BY l.id DESC LIMIT 1000`).all();
-    return json({ log: results.map(logRow) });
+    const where = isChief(u) ? '1=1' : sqlScope(scope, 'l.course_id');
+    const cid = Number(url.searchParams.get('course')) || 0, arch = url.searchParams.get('archived') === '1';
+    const filter = cid ? 'l.course_id=?' : arch ? 'c.archived=1' : '(c.id IS NULL OR c.archived=0)';
+    const q = DB.prepare(`${LOG_SELECT} WHERE ${where} AND ${filter} ORDER BY l.id DESC LIMIT 1000`);
+    const { results } = await (cid ? q.bind(cid) : q).all();
+    const courses = (await DB.prepare(`SELECT c.id,c.title,c.join_code,c.type,c.archived,c.start_date,c.end_date,
+        (SELECT COUNT(*) FROM training_log l WHERE l.course_id=c.id) n,
+        (SELECT COUNT(DISTINCT l.user_id) FROM training_log l WHERE l.course_id=c.id) trainees,
+        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id=c.id AND e.status IN ('approved','transferred','removed')) members,
+        (SELECT MAX(l.started_at) FROM training_log l WHERE l.course_id=c.id) last
+      FROM courses c WHERE ${sqlScope(scope, 'c.id')} ORDER BY c.archived, c.id DESC`).all()).results;
+    let trainees = null;
+    if (cid) {
+      if (!isChief(u) && !inScope(scope, cid)) return err('ليست من دوراتك', 403);
+      // everyone who belonged to the course, with what they did in it (exercises, assessed, theory quizzes passed)
+      trainees = (await DB.prepare(`SELECT u.id,u.name,u.emp_id,e.status,
+          (SELECT COUNT(*) FROM training_log l WHERE l.user_id=u.id AND l.course_id=?) n,
+          (SELECT COUNT(*) FROM training_log l JOIN assessments s ON s.log_id=l.id WHERE l.user_id=u.id AND l.course_id=?) assessed,
+          (SELECT MAX(l.started_at) FROM training_log l WHERE l.user_id=u.id AND l.course_id=?) last
+        FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.course_id=? AND e.status IN ('approved','transferred','removed') ORDER BY u.name`).bind(cid, cid, cid, cid).all()).results;
+      try {
+        const qz = (await DB.prepare('SELECT user_id, COUNT(DISTINCT prog || quiz) k FROM lms_attempts WHERE course_id=? AND passed=1 GROUP BY user_id').bind(cid).all()).results;
+        for (const t of trainees) t.quizzes = (qz.find((x) => x.user_id === t.id) || {}).k || 0;
+      } catch { for (const t of trainees) t.quizzes = 0; }
+    }
+    return json({ log: results.map(logRow), courses, trainees });
   }
   if ((mm = a.match(/^\/assessment\/(\d+)$/)) && m === 'PUT') {
     const id = Number(mm[1]);
