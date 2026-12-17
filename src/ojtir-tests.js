@@ -76,7 +76,15 @@ export async function ojtirTests(req, env, url, p, u, h) {
   // ---------- participant ----------
   if (!p.startsWith('/admin/')) {
     const c = await ojtirCourse(env, u.id);
-    if (!c) return err(isStaff(u) ? 'Instructors use the results page.' : 'You are not registered in an open OJTI Refresher course.', 403);
+    // instructors see the page as a participant does, with the correct answers, and nothing is saved
+    if (!c && isStaff(u)) {
+      if (p !== '/state' || m !== 'GET') return err('Instructor preview: nothing is saved.');
+      return json({ preview: true, me: { name: u.name, staff_no: u.emp_id, course: 'Instructor preview' }, comp: PUB.comp, look: PUB.look, grades: PUB.grades,
+        pre: { statements: PUB.pre, key: KEYS.pre },
+        written: { status: 'preview', questions: PUB.written, key: KEYS.written, minutes: WRITTEN_MINUTES, pass: WRITTEN_PASS },
+        r1: null, r2: null });
+    }
+    if (!c) return err('You are not registered in an open OJTI Refresher course.', 403);
     const cid = c.id;
     if (p === '/state' && m === 'GET') {
       const [pre, wr, r1, r2] = await Promise.all(['pre', 'written', 'r1', 'r2'].map((k) => rec(DB, u.id, cid, k)));
