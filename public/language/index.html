@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لغة الطيران: مصطلحات ICAO والنطق والفريزولوجي — منصة تدريب المراقبة الجوية</title>
-<meta name="description" content="الأبجدية الصوتية والأرقام والكلمات القياسية لـ ICAO مع النطق المسموع، وأمثلة الفريزولوجي وإعادة القراءة، وتمارين تفاعلية مجانية.">
+<meta name="description" content="مصطلحات اتصالات المطار والأبجدية والأرقام والكلمات القياسية لـ ICAO مع مقاطع صوتية، وأمثلة نموذجية للفريزولوجي، وتمارين استماع واختبارات مجانية.">
 <link rel="canonical" href="https://atc-training.science/language/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ATC Training Platform"><meta property="og:image" content="https://atc-training.science/og.png">
 <meta property="og:title" content="Aviation Language — ICAO terms, pronunciation and phraseology">
@@ -56,73 +56,57 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 30px}
 <main id="root"></main>
 <footer id="foot"></footer>
 <script>
+const DATA = {"ex": {"EX01": {"title": "Phonetic alphabet", "file": "EX01_Phonetic_alphabet.mp3", "lines": [["N", "The ICAO phonetic alphabet.", "clips/EX01_01.mp3", 1.63], ["G", "A — Alfa", "clips/EX01_02.mp3", 1.66], ["G", "B — Bravo", "clips/EX01_03.mp3", 1.66], ["G", "C — Charlie", "clips/EX01_04.mp3", 1.64], ["G", "D — Delta", "clips/EX01_05.mp3", 1.74], ["G", "E — Echo", "clips/EX01_06.mp3", 1.62], ["G", "F — Foxtrot", "clips/EX01_07.mp3", 1.72], ["G", "G — Golf", "clips/EX01_08.mp3", 1.72], ["G", "H — Hotel", "clips/EX01_09.mp3", 1.81], ["G", "I — India", "clips/EX01_10.mp3", 1.74], ["G", "J — Juliett", "clips/EX01_11.mp3", 1.89], ["G", "K — Kilo", "clips/EX01_12.mp3", 1.66], ["G", "L — Lima", "clips/EX01_13.mp3", 1.64], ["G", "M — Mike", "clips/EX01_14.mp3", 1.6], ["G", "N — November", "clips/EX01_15.mp3", 1.87], ["G", "O — Oscar", "clips/EX01_16.mp3", 1.72], ["G", "P — Papa", "clips/EX01_17.mp3", 1.72], ["G", "Q — Kebeck", "clips/EX01_18.mp3", 1.57], ["G", "R — Romeo", "clips/EX01_19.mp3", 1.7], ["G", "S — Sierra", "clips/EX01_20.mp3", 1.79], ["G", "T — Tango", "clips/EX01_21.mp3", 1.66], ["G", "U — Uniform", "clips/EX01_22.mp3", 1.85], ["G", "V — Victor", "clips/EX01_23.mp3", 1.66], ["G", "W — Whiskey", "clips/EX01_24.mp3", 1.96], ["G", "X — X-ray", "clips/EX01_25.mp3", 1.79], ["G", "Y — Yankee", "clips/EX01_26.mp3", 1.89], ["G", "Z — Zulu", "clips/EX01_27.mp3", 1.83]]}, "EX02": {"title": "Numbers", "file": "EX02_Numbers.mp3", "lines": [["N", "ICAO numbers.", "clips/EX02_01.mp3", 0.93], ["G", "0 — ZERO", "clips/EX02_02.mp3", 1.19], ["G", "1 — WUN", "clips/EX02_03.mp3", 1.1], ["G", "2 — TOO", "clips/EX02_04.mp3", 1.13], ["G", "3 — TREE", "clips/EX02_05.mp3", 1.15], ["G", "4 — FOWER", "clips/EX02_06.mp3", 1.19], ["G", "5 — FIFE", "clips/EX02_07.mp3", 1.15], ["G", "6 — SIX", "clips/EX02_08.mp3", 1.02], ["G", "7 — SEVEN", "clips/EX02_09.mp3", 1.17], ["G", "8 — AIT", "clips/EX02_10.mp3", 1.04], ["G", "9 — NINER", "clips/EX02_11.mp3", 1.23], ["G", "Decimal — DAY-SEE-MAL", "clips/EX02_12.mp3", 1.7], ["G", "Hundred — HUN-DRED", "clips/EX02_13.mp3", 1.28], ["G", "Thousand — TOU-SAND", "clips/EX02_14.mp3", 1.4]]}, "EX03": {"title": "Transmitting numbers", "file": "EX03_Transmitting_numbers.mp3", "lines": [["N", "Call sign SVA 238.", "clips/EX03_01.mp3", 1.56], ["G", "SAUDIA 238", "clips/EX03_02.mp3", 2.13], ["N", "Flight level 180.", "clips/EX03_03.mp3", 1.47], ["G", "FLIGHT LEVEL 180", "clips/EX03_04.mp3", 2.38], ["N", "Heading 080.", "clips/EX03_05.mp3", 1.36], ["G", "HEADING 080", "clips/EX03_06.mp3", 2.41], ["N", "Wind 200 degrees 70 knots.", "clips/EX03_07.mp3", 3.05], ["G", "WIND 200 DEGREES 70 KNOTS", "clips/EX03_08.mp3", 3.81], ["N", "Transponder code 4203.", "clips/EX03_09.mp3", 2.29], ["G", "SQUAWK 4203", "clips/EX03_10.mp3", 2.47], ["N", "Runway 34 center.", "clips/EX03_11.mp3", 1.39], ["G", "RUNWAY 34C", "clips/EX03_12.mp3", 2.53], ["N", "Q N H 1010.", "clips/EX03_13.mp3", 1.88], ["G", "QNH 1010", "clips/EX03_14.mp3", 3.09]]}, "EX04": {"title": "Hundreds, thousands, decimals and time", "file": "EX04_Hundreds_thousands_decimals_and_time.mp3", "lines": [["N", "Altitude 3 400 feet.", "clips/EX04_01.mp3", 2.4], ["G", "TREE TOUSAND FOWER HUNDRED FEET", "clips/EX04_02.mp3", 2.77], ["N", "Altitude 12 000 feet.", "clips/EX04_03.mp3", 2.73], ["G", "WUN TOO TOUSAND FEET", "clips/EX04_04.mp3", 2.28], ["N", "Visibility 800 metres.", "clips/EX04_05.mp3", 2.21], ["G", "VISIBILITY AIT HUNDRED METRES", "clips/EX04_06.mp3", 2.88], ["N", "Frequency 121.9.", "clips/EX04_07.mp3", 2.58], ["G", "121.9", "clips/EX04_08.mp3", 2.83], ["N", "Time 0920. Minutes only.", "clips/EX04_09.mp3", 2.56], ["G", "TIME 20", "clips/EX04_10.mp3", 1.74], ["N", "Time 0920. Hour and minutes.", "clips/EX04_11.mp3", 2.78], ["G", "TIME 0920", "clips/EX04_12.mp3", 2.64]]}, "EX05": {"title": "Radio check", "file": "EX05_Radio_check.mp3", "lines": [["V", "JEDDAH GROUND, SAFETY 1, RADIO CHECK 121.9, HOW DO YOU READ", "clips/EX05_01.mp3", 6.42], ["G", "SAFETY 1, JEDDAH GROUND, READING YOU 5", "clips/EX05_02.mp3", 3.41], ["V", "JEDDAH GROUND, AIRFIELD 2, RADIO CHECK, HOW DO YOU READ", "clips/EX05_03.mp3", 4.09], ["G", "AIRFIELD 2, JEDDAH GROUND, READABILITY 3, CHECK YOUR MICROPHONE", "clips/EX05_04.mp3", 4.84]]}, "EX06": {"title": "Standard words in use", "file": "EX06_Standard_words_in_use.mp3", "lines": [["G", "SAFETY 1, HOLD POSITION, CORRECTION, HOLD SHORT OF RUNWAY 34C", "clips/EX06_01.mp3", 5.9], ["V", "HOLDING SHORT OF RUNWAY 34C, SAFETY 1", "clips/EX06_02.mp3", 3.92], ["V", "JEDDAH GROUND, AIRFIELD 2, SAY AGAIN", "clips/EX06_03.mp3", 2.75], ["G", "AIRFIELD 2, I SAY AGAIN, PROCEED TO APRON 2", "clips/EX06_04.mp3", 3.92], ["G", "SAFETY 1, CROSS RUNWAY 16C, DISREGARD", "clips/EX06_05.mp3", 4.2], ["G", "SAFETY 1, AFFIRM, RUNWAY 34L IS CLOSED", "clips/EX06_06.mp3", 4.28]]}, "EX07": {"title": "Establishing contact", "file": "EX07_Establishing_contact.mp3", "lines": [["V", "RAMP CONTROL, SAUDIA 125", "clips/EX07_01.mp3", 2.83], ["G", "SAUDIA 125, RAMP CONTROL, GO AHEAD", "clips/EX07_02.mp3", 3.65], ["G", "ALL STATIONS, JEDDAH GROUND, RUNWAY 34L CLOSED FOR INSPECTION", "clips/EX07_03.mp3", 5.09], ["V", "JEDDAH GROUND, ... 3, REQUEST TOW TO BAY 12", "clips/EX07_04.mp3", 3.69], ["G", "STATION CALLING JEDDAH GROUND, SAY AGAIN YOUR CALL SIGN", "clips/EX07_05.mp3", 4.13]]}, "EX08": {"title": "Vehicle crossing a runway", "file": "EX08_Vehicle_crossing_a_runway.mp3", "lines": [["V", "JEDDAH GROUND, SAFETY 1", "clips/EX08_01.mp3", 2.06], ["G", "SAFETY 1, JEDDAH GROUND, GO AHEAD", "clips/EX08_02.mp3", 3.13], ["V", "SAFETY 1, REQUEST CROSS RUNWAY 34C", "clips/EX08_03.mp3", 4.01], ["G", "SAFETY 1, STANDBY", "clips/EX08_04.mp3", 2.17], ["G", "SAFETY 1, CROSS RUNWAY 34C, REPORT VACATED", "clips/EX08_05.mp3", 4.94], ["V", "CROSS RUNWAY 34C, WILCO, SAFETY 1", "clips/EX08_06.mp3", 4.05], ["V", "SAFETY 1, RUNWAY 34C VACATED", "clips/EX08_07.mp3", 3.66], ["G", "SAFETY 1, ROGER", "clips/EX08_08.mp3", 2.24]]}, "EX09": {"title": "Operations Control: ambulance request", "file": "EX09_Operations_Control.mp3", "lines": [["V", "OPERATIONS CONTROL, AIRFIELD 2", "clips/EX09_01.mp3", 2.96], ["O", "AIRFIELD 2, OPERATIONS CONTROL, GO AHEAD", "clips/EX09_02.mp3", 3.07], ["V", "REQUEST AMBULANCE AT APRON 2 BAY 4, SICK PASSENGER ON BOARD SAUDIA {HZ-AIP}", "clips/EX09_03.mp3", 8.21], ["O", "AIRFIELD 2, AMBULANCE CALLED BY LANDLINE, PROCEEDING TO YOUR LOCATION", "clips/EX09_04.mp3", 4.52], ["V", "ROGER, AIRFIELD 2", "clips/EX09_05.mp3", 1.92], ["V", "OPERATIONS CONTROL, AIRFIELD 2, AMBULANCE IN SIGHT", "clips/EX09_06.mp3", 4.18], ["O", "AIRFIELD 2, ROGER", "clips/EX09_07.mp3", 1.89]]}, "EX10": {"title": "Distress message (MAYDAY)", "file": "EX10_Distress_message_MAYDAY.mp3", "lines": [["V", "MAYDAY MAYDAY MAYDAY, JEDDAH TOWER, SAUDIA 564, ENGINE FIRE, REQUEST IMMEDIATE LANDING RUNWAY 34L, 10 MILES SOUTH, 3000 FEET, 162 PERSONS ON BOARD", "clips/EX10_01.mp3", 14.91], ["G", "SAUDIA 564, JEDDAH TOWER, ROGER MAYDAY, CLEARED TO LAND RUNWAY 34L, FIRE SERVICES ALERTED", "clips/EX10_02.mp3", 8.55]]}, "EX11": {"title": "Urgency message (PAN PAN)", "file": "EX11_Urgency_message_PAN_PAN.mp3", "lines": [["V", "PAN PAN, PAN PAN, PAN PAN, JEDDAH TOWER, SAUDIA 1022, SICK PASSENGER, REQUEST AMBULANCE ON ARRIVAL, ETA 1430", "clips/EX11_01.mp3", 11.43], ["G", "SAUDIA 1022, JEDDAH TOWER, ROGER PAN PAN, AMBULANCE WILL MEET YOU AT THE STAND", "clips/EX11_02.mp3", 6.63]]}, "EX12": {"title": "Fire and rescue vehicles under ATC direction", "file": "EX12_Fire_and_rescue_vehicles_under_ATC_direction.mp3", "lines": [["F", "JEDDAH TOWER, FIRE 1, ALERT 3, REQUEST ROUTE TO RUNWAY 34L", "clips/EX12_01.mp3", 5.58], ["G", "FIRE 1, JEDDAH TOWER, ENTER RUNWAY 34L VIA TAXIWAY ALFA, AIRCRAFT STOPPED ON RUNWAY", "clips/EX12_02.mp3", 7.7], ["F", "ENTER RUNWAY 34L VIA ALFA, FIRE 1", "clips/EX12_03.mp3", 4.18], ["F", "JEDDAH TOWER, FIRE 1, ON SCENE", "clips/EX12_04.mp3", 3.15], ["G", "FIRE 1, ROGER", "clips/EX12_05.mp3", 2.02]]}, "EX13": {"title": "ATC clearance (departure)", "ar": "تصريح المغادرة والوجهة", "file": "EX13_ATC_clearance_departure.mp3", "lines": [["V", "JEDDAH DELIVERY, SAUDIA 238, STAND 12, INFORMATION BRAVO, REQUEST CLEARANCE TO RIYADH", "clips/EX13_01.mp3", 0], ["G", "SAUDIA 238, JEDDAH DELIVERY, CLEARED TO RIYADH VIA FLIGHT PLANNED ROUTE, RUNWAY 34R, CLIMB FLIGHT LEVEL 140, SQUAWK 4521", "clips/EX13_02.mp3", 0], ["V", "CLEARED TO RIYADH VIA FLIGHT PLANNED ROUTE, RUNWAY 34R, CLIMB FLIGHT LEVEL 140, SQUAWK 4521, SAUDIA 238", "clips/EX13_03.mp3", 0], ["G", "SAUDIA 238, READBACK CORRECT, CONTACT GROUND 121.9", "clips/EX13_04.mp3", 0], ["V", "GROUND 121.9, SAUDIA 238", "clips/EX13_05.mp3", 0]]}, "EX14": {"title": "Push-back, start-up and taxi", "ar": "الدفع للخلف وتشغيل المحركات والتحرك على الأرض", "file": "EX14_Push_back_start_up_and_taxi.mp3", "lines": [["V", "JEDDAH GROUND, SAUDIA 238, STAND 12, REQUEST PUSH BACK AND START UP", "clips/EX14_01.mp3", 0], ["G", "SAUDIA 238, JEDDAH GROUND, PUSH BACK AND START UP APPROVED, FACING SOUTH", "clips/EX14_02.mp3", 0], ["V", "PUSH BACK AND START UP APPROVED, FACING SOUTH, SAUDIA 238", "clips/EX14_03.mp3", 0], ["V", "SAUDIA 238, REQUEST TAXI", "clips/EX14_04.mp3", 0], ["G", "SAUDIA 238, TAXI TO HOLDING POINT RUNWAY 34R VIA ALFA, BRAVO, QNH 1010", "clips/EX14_05.mp3", 0], ["V", "TAXI TO HOLDING POINT RUNWAY 34R VIA ALFA, BRAVO, QNH 1010, SAUDIA 238", "clips/EX14_06.mp3", 0], ["G", "SAUDIA 238, CONTACT TOWER 118.1", "clips/EX14_07.mp3", 0], ["V", "TOWER 118.1, SAUDIA 238", "clips/EX14_08.mp3", 0]]}, "EX15": {"title": "Take-off clearance", "ar": "تصريح الإقلاع", "file": "EX15_Take_off_clearance.mp3", "lines": [["V", "JEDDAH TOWER, SAUDIA 238, HOLDING POINT RUNWAY 34R, READY FOR DEPARTURE", "clips/EX15_01.mp3", 0], ["G", "SAUDIA 238, JEDDAH TOWER, LINE UP AND WAIT RUNWAY 34R", "clips/EX15_02.mp3", 0], ["V", "LINE UP AND WAIT RUNWAY 34R, SAUDIA 238", "clips/EX15_03.mp3", 0], ["G", "SAUDIA 238, WIND 330 DEGREES 12 KNOTS, RUNWAY 34R, CLEARED FOR TAKE-OFF", "clips/EX15_04.mp3", 0], ["V", "RUNWAY 34R, CLEARED FOR TAKE-OFF, SAUDIA 238", "clips/EX15_05.mp3", 0], ["G", "SAUDIA 238, CONTACT DEPARTURE 124.0", "clips/EX15_06.mp3", 0], ["V", "DEPARTURE 124.0, SAUDIA 238", "clips/EX15_07.mp3", 0]]}, "EX16": {"title": "Departure (radar)", "ar": "المغادرة: مراقبة الاقتراب بالرادار", "file": "EX16_Departure_radar.mp3", "lines": [["V", "JEDDAH DEPARTURE, SAUDIA 238, PASSING 2000 FEET, CLIMBING FLIGHT LEVEL 140", "clips/EX16_01.mp3", 0], ["G", "SAUDIA 238, JEDDAH DEPARTURE, IDENTIFIED, CLIMB FLIGHT LEVEL 240, TURN RIGHT HEADING 060", "clips/EX16_02.mp3", 0], ["V", "CLIMB FLIGHT LEVEL 240, RIGHT HEADING 060, SAUDIA 238", "clips/EX16_03.mp3", 0], ["G", "SAUDIA 238, CONTACT JEDDAH CONTROL 132.5", "clips/EX16_04.mp3", 0], ["V", "JEDDAH CONTROL 132.5, SAUDIA 238", "clips/EX16_05.mp3", 0]]}, "EX17": {"title": "Area control (en route)", "ar": "مراقبة المنطقة: في الطريق", "file": "EX17_Area_control_en_route.mp3", "lines": [["V", "JEDDAH CONTROL, SAUDIA 238, CLIMBING FLIGHT LEVEL 240", "clips/EX17_01.mp3", 0], ["G", "SAUDIA 238, JEDDAH CONTROL, IDENTIFIED, CLIMB FLIGHT LEVEL 350, PROCEED DIRECT TO RIYADH", "clips/EX17_02.mp3", 0], ["V", "CLIMB FLIGHT LEVEL 350, DIRECT TO RIYADH, SAUDIA 238", "clips/EX17_03.mp3", 0], ["V", "JEDDAH CONTROL, SAUDIA 238, MAINTAINING FLIGHT LEVEL 350", "clips/EX17_04.mp3", 0], ["G", "SAUDIA 238, ROGER, CONTACT RIYADH CONTROL 134.7", "clips/EX17_05.mp3", 0], ["V", "RIYADH CONTROL 134.7, SAUDIA 238", "clips/EX17_06.mp3", 0]]}, "EX18": {"title": "Approach (arrival)", "ar": "الاقتراب: الوصول", "file": "EX18_Approach_arrival.mp3", "lines": [["V", "JEDDAH APPROACH, SAUDIA 1022, DESCENDING FLIGHT LEVEL 120, INFORMATION CHARLIE", "clips/EX18_01.mp3", 0], ["G", "SAUDIA 1022, JEDDAH APPROACH, DESCEND TO ALTITUDE 4000 FEET, QNH 1010, TURN LEFT HEADING 310", "clips/EX18_02.mp3", 0], ["V", "DESCEND ALTITUDE 4000 FEET, QNH 1010, LEFT HEADING 310, SAUDIA 1022", "clips/EX18_03.mp3", 0], ["G", "SAUDIA 1022, REDUCE SPEED 180 KNOTS, CLEARED ILS APPROACH RUNWAY 34L, REPORT ESTABLISHED", "clips/EX18_04.mp3", 0], ["V", "REDUCE SPEED 180 KNOTS, CLEARED ILS APPROACH RUNWAY 34L, WILCO, SAUDIA 1022", "clips/EX18_05.mp3", 0], ["V", "SAUDIA 1022, ESTABLISHED ILS RUNWAY 34L", "clips/EX18_06.mp3", 0], ["G", "SAUDIA 1022, CONTACT TOWER 118.1", "clips/EX18_07.mp3", 0], ["V", "TOWER 118.1, SAUDIA 1022", "clips/EX18_08.mp3", 0]]}, "EX19": {"title": "Landing clearance", "ar": "تصريح الهبوط", "file": "EX19_Landing_clearance.mp3", "lines": [["V", "JEDDAH TOWER, SAUDIA 1022, ESTABLISHED ILS RUNWAY 34L", "clips/EX19_01.mp3", 0], ["G", "SAUDIA 1022, JEDDAH TOWER, CONTINUE APPROACH, NUMBER 2, WIND 340 DEGREES 10 KNOTS", "clips/EX19_02.mp3", 0], ["V", "CONTINUE APPROACH, NUMBER 2, SAUDIA 1022", "clips/EX19_03.mp3", 0], ["G", "SAUDIA 1022, RUNWAY 34L, CLEARED TO LAND, WIND 340 DEGREES 8 KNOTS", "clips/EX19_04.mp3", 0], ["V", "RUNWAY 34L, CLEARED TO LAND, SAUDIA 1022", "clips/EX19_05.mp3", 0]]}, "EX20": {"title": "After landing: vacate and taxi to stand", "ar": "بعد الهبوط: إخلاء المدرج والتحرك إلى الموقف", "file": "EX20_After_landing_vacate_and_taxi_to_stand.mp3", "lines": [["G", "SAUDIA 1022, VACATE LEFT VIA CHARLIE, CONTACT GROUND 121.9", "clips/EX20_01.mp3", 0], ["V", "VACATE LEFT VIA CHARLIE, GROUND 121.9, SAUDIA 1022", "clips/EX20_02.mp3", 0], ["V", "JEDDAH GROUND, SAUDIA 1022, RUNWAY 34L VACATED VIA CHARLIE", "clips/EX20_03.mp3", 0], ["G", "SAUDIA 1022, JEDDAH GROUND, TAXI TO STAND 24 VIA BRAVO", "clips/EX20_04.mp3", 0], ["V", "TAXI TO STAND 24 VIA BRAVO, SAUDIA 1022", "clips/EX20_05.mp3", 0]]}}, "lx": [{"id": "LX1", "title": "Spell it: write what you hear", "task": "Write the letters and numbers you hear. For location indicators, also name the aerodrome.", "file": "LX1_Spell_it.mp3", "items": [{"tr": [["G", "{HZ-AKB}"]], "a": "HZAKB", "o": null, "n": null}, {"tr": [["G", "{HZ-ASM}"]], "a": "HZASM", "o": null, "n": null}, {"tr": [["G", "{OEJN}"]], "a": "OEJN — Jeddah, King Abdulaziz Intl", "o": null, "n": null}, {"tr": [["G", "{OERK}"]], "a": "OERK — Riyadh, King Khalid Intl", "o": null, "n": null}, {"tr": [["G", "{OEMA}"]], "a": "OEMA — Madinah", "o": null, "n": null}, {"tr": [["G", "{OEDF}"]], "a": "OEDF — Dammam, King Fahd Intl", "o": null, "n": null}, {"tr": [["G", "{SVA238}"]], "a": "SVA238", "o": null, "n": null}, {"tr": [["G", "{N57826}"]], "a": "N57826", "o": null, "n": null}, {"tr": [["G", "{QXW4}"]], "a": "QXW4", "o": null, "n": null}, {"tr": [["G", "{JULY}"]], "a": "JULY", "o": null, "n": null}]}, {"id": "LX2", "title": "Numbers: write the value", "task": "Write the number or value you hear, with its unit or item.", "file": "LX2_Numbers.mp3", "items": [{"tr": [["G", "QNH 1009"]], "a": "QNH 1009", "o": null, "n": null}, {"tr": [["G", "FLIGHT LEVEL 350"]], "a": "FL 350", "o": null, "n": null}, {"tr": [["G", "HEADING 270"]], "a": "Heading 270°", "o": null, "n": null}, {"tr": [["G", "SQUAWK 7500"]], "a": "Squawk 7500", "o": null, "n": null}, {"tr": [["G", "CONTACT TOWER 118.1"]], "a": "118.1", "o": null, "n": null}, {"tr": [["G", "RUNWAY 16R"]], "a": "Runway 16R", "o": null, "n": null}, {"tr": [["G", "ALTITUDE TREE TOUSAND FIFE HUNDRED FEET"]], "a": "3 500 ft", "o": null, "n": null}, {"tr": [["G", "VISIBILITY WUN TOUSAND METRES"]], "a": "1 000 m", "o": null, "n": null}, {"tr": [["G", "WIND 340 DEGREES 15 KNOTS"]], "a": "Wind 340° 15 kt", "o": null, "n": null}, {"tr": [["G", "TIME 1745"]], "a": "1745", "o": null, "n": null}]}, {"id": "LX3", "title": "What does it mean?", "task": "Listen to the transmission and choose the correct meaning or action.", "file": "LX3_What_does_it_mean.mp3", "items": [{"tr": [["G", "SAFETY 1, JEDDAH GROUND, STANDBY"]], "a": "B", "o": ["Cross the runway now", "Wait; Ground will call you", "Change frequency", "Repeat your message"], "n": null}, {"tr": [["G", "AIRFIELD 2, SAY AGAIN"]], "a": "A", "o": ["Ground did not hear the whole message: repeat it", "Ground agrees", "Ground will comply", "Message cancelled"], "n": null}, {"tr": [["G", "SAFETY 1, CROSS RUNWAY 34C, REPORT VACATED"]], "a": "C", "o": ["Reply ROGER", "Reply WILCO only", "Read back the clearance with your call sign", "Do not reply"], "n": null}, {"tr": [["G", "AIRFIELD 1, DISREGARD"]], "a": "B", "o": ["Do what was said", "Ignore the last transmission", "Repeat your message", "Call Operations Control"], "n": null}, {"tr": [["V", "JEDDAH GROUND, SAFETY 1, IS RUNWAY 34L CLOSED"]], "a": "C", "o": ["ROGER", "WILCO", "AFFIRM or NEGATIVE", "STANDBY only"], "n": "Which reply is correct from Ground?"}, {"tr": [["G", "AIRFIELD 2, READABILITY 2"]], "a": "C", "o": ["Perfectly readable", "Readable", "Readable now and then", "Unreadable"], "n": null}, {"tr": [["G", "BREAK BREAK"]], "a": "B", "o": ["End of all messages", "Separates messages to different stations", "Emergency on frequency", "Radio check"], "n": null}, {"tr": [["G", "SAFETY 1, HOLD POSITION, CORRECTION, HOLD SHORT OF RUNWAY 34C"]], "a": "B", "o": ["Hold position", "Hold short of runway 34C", "Cross runway 34C", "Ask again"], "n": null}]}, {"id": "LX4", "title": "Spot the error", "task": "Listen to each exchange. Write what is wrong and the correct transmission.", "file": "LX4_Spot_the_error.mp3", "items": [{"tr": [["G", "SAFETY 1, CROSS RUNWAY 34C, REPORT VACATED"], ["V", "ROGER"]], "a": "ROGER used for a clearance. Correct: CROSS RUNWAY 34C, WILCO, SAFETY 1", "o": null, "n": null}, {"tr": [["V", "GROUND, IT IS SAFETY 1 HERE, I WANT TO GO TO THE APRON PLEASE"]], "a": "Not standard phraseology and no full ground call sign. Correct: JEDDAH GROUND, SAFETY 1, REQUEST PROCEED TO APRON", "o": null, "n": null}, {"tr": [["V", "JEDDAH GROUND, SAFETY 1"], ["G", "SAFETY 1, JEDDAH GROUND, GO AHEAD"], ["V", "YES, REQUEST CROSS RUNWAY 16C"]], "a": "“YES” is not a standard word; it is not needed. Correct: SAFETY 1, REQUEST CROSS RUNWAY 16C", "o": null, "n": null}, {"tr": [["V", "SM, TAXIING TO BAY 4"]], "a": "Abbreviated call sign used before the ground station used it. Use the full call sign SAUDIA ZASM on first contact", "o": null, "n": null}, {"tr": [["G", "AIRFIELD 2, IS THE RUNWAY CLEAR"], ["V", "ROGER, AIRFIELD 2"]], "a": "ROGER does not answer a question. Correct: AFFIRM (or NEGATIVE), AIRFIELD 2", "o": null, "n": null}, {"tr": [["V", "OPERATIONS CONTROL, AIRFIELD 1, HA HA, THAT WAS A GOOD ONE, OVER"]], "a": "Joking and unnecessary transmission; OVER not normally used on VHF", "o": null, "n": null}]}, {"id": "LX5", "title": "Read it back", "task": "Listen to the instruction. In the pause, read it back aloud. Then compare with the model read-back.", "file": "LX5_Read_it_back.mp3", "items": [{"tr": [["G", "SAFETY 1, CROSS RUNWAY 34C, REPORT VACATED"], ["V", "CROSS RUNWAY 34C, WILCO, SAFETY 1"]], "a": "CROSS RUNWAY 34C, WILCO, SAFETY 1", "o": null, "n": null}, {"tr": [["G", "AIRFIELD 2, HOLD SHORT OF RUNWAY 16L"], ["V", "HOLDING SHORT OF RUNWAY 16L, AIRFIELD 2"]], "a": "HOLDING SHORT OF RUNWAY 16L, AIRFIELD 2", "o": null, "n": null}, {"tr": [["G", "SAFETY 1, CONTACT TOWER 118.1"], ["V", "TOWER 118.1, SAFETY 1"]], "a": "TOWER 118.1, SAFETY 1", "o": null, "n": null}, {"tr": [["G", "FIRE 1, ENTER RUNWAY 34L VIA TAXIWAY ALFA"], ["F", "ENTER RUNWAY 34L VIA ALFA, FIRE 1"]], "a": "ENTER RUNWAY 34L VIA ALFA, FIRE 1", "o": null, "n": null}, {"tr": [["G", "AIRFIELD 1, QNH 1012"], ["V", "QNH 1012, AIRFIELD 1"]], "a": "QNH 1012, AIRFIELD 1", "o": null, "n": null}, {"tr": [["G", "SAFETY 1, VACATE RUNWAY 34C AT TAXIWAY CHARLIE, REPORT VACATED"], ["V", "VACATE AT CHARLIE, WILCO, SAFETY 1"]], "a": "VACATE AT CHARLIE, WILCO, SAFETY 1", "o": null, "n": null}]}, {"id": "LX6", "title": "Emergency messages", "task": "Listen to each message. Write: distress or urgency; the aircraft call sign; the problem; and the alert category you expect.", "file": "LX6_Emergency_messages.mp3", "items": [{"tr": [["V", "MAYDAY MAYDAY MAYDAY, JEDDAH TOWER, SAUDIA 564, ENGINE FIRE, REQUEST IMMEDIATE LANDING"]], "a": "Distress · SAUDIA 564 · engine fire · ALERT 3 (fire on board)", "o": null, "n": null}, {"tr": [["V", "PAN PAN, PAN PAN, PAN PAN, JEDDAH TOWER, GULF AIR 172, SICK PASSENGER, REQUEST AMBULANCE ON ARRIVAL"]], "a": "Urgency · GULF AIR 172 · sick passenger · no fire service alert; ambulance (medical)", "o": null, "n": null}, {"tr": [["V", "PAN PAN, PAN PAN, PAN PAN, JEDDAH TOWER, SAUDIA 1022, UNDERCARRIAGE NOT INDICATING DOWN"]], "a": "Urgency · SAUDIA 1022 · undercarriage fault · ALERT 2", "o": null, "n": null}, {"tr": [["V", "JEDDAH TOWER, EMIRATES 803, NUMBER 2 ENGINE SHUT DOWN, WILL LAND NORMALLY"]], "a": "No distress or urgency signal · EMIRATES 803 · one engine shut down (twin-engine) · ALERT 1", "o": null, "n": null}]}]};
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const getLang = () => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } };
 let LANG = getLang(); const tr = (ar, en) => (LANG === 'en' ? en : ar);
 function toggle() { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
+const AU = 'audio/';
+const clean = (t) => String(t).replace(/[{}]/g, '');
 
-// ---------- speech (browser voice, English) ----------
-let RATE = 0.85, VOICE = null;
-function pickVoice() {
-  if (!('speechSynthesis' in window)) return;
-  const v = speechSynthesis.getVoices().filter((x) => /^en[-_]/i.test(x.lang));
-  VOICE = v.find((x) => /en[-_]GB/i.test(x.lang)) || v.find((x) => /en[-_]US/i.test(x.lang)) || v[0] || null;
+// ---------- playback: the recorded clips of the 104 course ----------
+const PLAYER = new Audio(); PLAYER.preload = 'none'; let PLAYING = null, QUEUE = [];
+function stopAll() { PLAYER.pause(); QUEUE = []; document.querySelectorAll('.playing').forEach((x) => x.classList.remove('playing')); document.querySelectorAll('audio').forEach((a) => a.pause()); }
+function play(src, el) { stopAll(); playList([src], el); }
+function playList(list, el) {
+  QUEUE = list.slice(); if (el) el.classList.add('playing'); PLAYING = el;
+  const next = () => { const s = QUEUE.shift(); if (!s) { if (PLAYING) PLAYING.classList.remove('playing'); return; } PLAYER.src = AU + s; PLAYER.play().catch(() => {}); };
+  PLAYER.onended = next; next();
 }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text, el) {
-  if (!('speechSynthesis' in window)) { alert(tr('متصفحك لا يدعم النطق الصوتي. جرّب Chrome أو Safari.', 'Your browser does not support speech. Try Chrome or Safari.')); return; }
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = VOICE ? VOICE.lang : 'en-GB'; if (VOICE) u.voice = VOICE; u.rate = RATE;
-  document.querySelectorAll('.playing').forEach((x) => x.classList.remove('playing'));
-  if (el) { el.classList.add('playing'); u.onend = () => el.classList.remove('playing'); }
-  speechSynthesis.speak(u);
-}
-const sayBtn = (text) => `<button class="say" title="▶" onclick="speak(${esc(JSON.stringify(text))}, this.closest('.tx,.tile,tr'))">🔊</button>`;
+const pBtn = (src, label) => `<button class="say" title="${label || '▶'}" onclick="play('${src}', this.closest('.tx,.tile,tr') || this)">🔊</button>`;
 
 // ---------- content ----------
-// ICAO spelling alphabet (Annex 10 Vol II); `s` = what the voice is asked to say where the plain word would be misread
-const ALPHA = [['A','Alfa','AL fah','al fah'],['B','Bravo','BRAH voh'],['C','Charlie','CHAR lee'],['D','Delta','DELL tah'],['E','Echo','ECK oh'],['F','Foxtrot','FOKS trot'],['G','Golf','golf'],['H','Hotel','hoh TELL'],['I','India','IN dee ah'],['J','Juliett','JEW lee ETT'],['K','Kilo','KEY loh'],['L','Lima','LEE mah'],['M','Mike','mike'],['N','November','no VEM ber'],['O','Oscar','OSS cah'],['P','Papa','pah PAH'],['Q','Quebec','keh BECK','keh beck'],['R','Romeo','ROW me oh'],['S','Sierra','see AIR rah'],['T','Tango','TANG go'],['U','Uniform','YOU nee form'],['V','Victor','VIK tah'],['W','Whiskey','WISS key'],['X','X-ray','ECKS ray'],['Y','Yankee','YANG key'],['Z','Zulu','ZOO loo']];
-const NUMS = [['0','Zero','ZE ro','zero'],['1','One','WUN','wun'],['2','Two','TOO','too'],['3','Three','TREE','tree'],['4','Four','FOW er','fower'],['5','Five','FIFE','fife'],['6','Six','SIX','six'],['7','Seven','SEV en','seven'],['8','Eight','AIT','ait'],['9','Nine','NIN er','niner'],['00','Hundred','HUN dred','hundred'],['000','Thousand','TOU SAND','tousand'],['.','Decimal','DAY SEE MAL','day see mal']];
-const SPK = { '0': 'zero', '1': 'wun', '2': 'too', '3': 'tree', '4': 'fower', '5': 'fife', '6': 'six', '7': 'seven', '8': 'ait', '9': 'niner' };
-const digits = (s) => String(s).split('').map((c) => (c === '.' ? 'decimal' : { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine' }[c] || c)).join(' ');
-const voiced = (s) => s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|thousand|decimal)\b/gi, (w) => ({ one: 'wun', two: 'too', three: 'tree', four: 'fower', five: 'fife', eight: 'ait', nine: 'niner', thousand: 'tousand', decimal: 'day see mal' }[w.toLowerCase()] || w));
+const ROLE = { G: ['البرج / الأرضي', 'Ground / Tower'], V: ['مركبة / طيار', 'Vehicle / Pilot'], O: ['مركز العمليات', 'Operations Control'], F: ['مركبة إطفاء', 'Fire vehicle'], N: ['', ''] };
+const ALPHA = [['A','Alfa','AL fah'],['B','Bravo','BRAH voh'],['C','Charlie','CHAR lee'],['D','Delta','DELL tah'],['E','Echo','ECK oh'],['F','Foxtrot','FOKS trot'],['G','Golf','golf'],['H','Hotel','hoh TELL'],['I','India','IN dee ah'],['J','Juliett','JEW lee ETT'],['K','Kilo','KEY loh'],['L','Lima','LEE mah'],['M','Mike','mike'],['N','November','no VEM ber'],['O','Oscar','OSS cah'],['P','Papa','pah PAH'],['Q','Quebec','keh BECK'],['R','Romeo','ROW me oh'],['S','Sierra','see AIR rah'],['T','Tango','TANG go'],['U','Uniform','YOU nee form'],['V','Victor','VIK tah'],['W','Whiskey','WISS key'],['X','X-ray','ECKS ray'],['Y','Yankee','YANG key'],['Z','Zulu','ZOO loo']];
+const NUMS = [['0','ZE ro'],['1','WUN'],['2','TOO'],['3','TREE'],['4','FOW er'],['5','FIFE'],['6','SIX'],['7','SEV en'],['8','AIT'],['9','NIN er'],['.','DAY SEE MAL'],['00','HUN dred'],['000','TOU SAND']];
 
-// a written instruction → how it is said on the radio (digits one by one, thousands for altitudes, letters in the alphabet)
-function radio(t) {
-  const W = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine' };
-  const d = (n) => n.split('').map((c) => W[c]).join(' ');
-  t = t.replace(/(\d+)(\d{3}) feet/g, (m, th, h) => d(th) + ' thousand' + (h === '000' ? '' : ' ' + W[h[0]] + ' hundred') + ' feet');
-  t = t.replace(/(\d+)\.(\d+)/g, (m, a, b) => d(a) + ' decimal ' + d(b));
-  t = t.replace(/\b(\d+)([LRC])\b/g, (m, n, s) => d(n) + ' ' + { L: 'left', R: 'right', C: 'centre' }[s]);
-  t = t.replace(/\b\d+\b/g, (n) => d(n));
-  t = t.replace(/\b([A-H])\b(?=,|$| )/g, (m, c) => ALPHA.find((x) => x[0] === c)[1]);
-  return voiced(t);
-}
-// how numbers are transmitted: [what, written, spoken, ar note, en note]
-const NRULES = [
-  ['Flight level', 'FL 350', 'flight level three five zero', 'كل رقم وحده', 'each digit separately'],
-  ['Flight level', 'FL 100', 'flight level one zero zero', 'كل رقم وحده، ولا يقال «hundred»', 'each digit; never “hundred”'],
-  ['Altitude', '10 000 ft', 'one zero thousand feet', 'الآلاف رقماً رقماً ثم «thousand»', 'thousands digit by digit, then “thousand”'],
-  ['Altitude', '2 500 ft', 'two thousand five hundred feet', 'الآلاف ثم المئات', 'thousands, then hundreds'],
-  ['Heading', 'HDG 090', 'heading zero nine zero', 'ثلاثة أرقام دائماً', 'always three digits'],
-  ['Speed', '250 kt', 'two five zero knots', 'كل رقم وحده', 'each digit separately'],
-  ['Frequency', '118.1', 'one one eight decimal one', 'الفاصلة تُنطق «decimal»', 'the point is “decimal”'],
-  ['Frequency', '124.375', 'one two four decimal three seven five', 'تُنطق كل الخانات', 'all digits are spoken'],
-  ['QNH', '1013 hPa', 'QNH one zero one three', 'كل رقم وحده', 'each digit separately'],
-  ['Squawk', '4521', 'squawk four five two one', 'رمز المرسِل المستجيب رقماً رقماً', 'transponder code digit by digit'],
-  ['Runway', 'RWY 28R', 'runway two eight right', 'الرقم ثم الجهة', 'number, then side'],
-  ['Wind', '240° / 15 kt', 'wind two four zero degrees one five knots', 'الاتجاه ثم السرعة', 'direction, then speed'],
-  ['Time', '09:20 UTC', 'zero nine two zero', 'أو الدقائق فقط «two zero» إن لم يلتبس', 'or minutes only, “two zero”, if clear'],
-  ['Call sign', 'SVA1234', 'Saudia one two three four', 'النداء الهاتفي ثم الأرقام', 'telephony designator, then digits'],
+// Module 1 of the course: communication methods and terms (meanings in our own words, after ICAO Annex 10 Vol II)
+const TERMS = [
+  ['Air-ground communication', 'Two-way communication between aircraft and stations on the ground.', 'اتصال باتجاهين بين الطائرات والمحطات الأرضية.'],
+  ['Air-to-ground / Ground-to-air', 'One-way communication: from aircraft to the ground, or from the ground to aircraft.', 'اتصال باتجاه واحد: من الطائرة إلى الأرض، أو من الأرض إلى الطائرة.'],
+  ['Simplex', 'Communication in one direction at a time: press to talk, release to listen.', 'اتصال باتجاه واحد في كل مرة: اضغط لتتكلم وأفلت لتسمع.'],
+  ['Duplex', 'Communication in both directions at the same time, like a telephone.', 'اتصال بالاتجاهين في الوقت نفسه، مثل الهاتف.'],
+  ['Blind transmission', 'Sent when two-way contact cannot be made, but the other station is believed to hear it.', 'إرسال حين يتعذر الاتصال باتجاهين، مع احتمال أن تسمعه المحطة الأخرى.'],
+  ['Broadcast', 'Information that is not addressed to one particular station.', 'معلومة لا تُوجَّه إلى محطة بعينها.'],
+  ['Read back', 'The receiver repeats the message, or part of it, to confirm it was received correctly.', 'يعيد المستقبِل الرسالة أو جزءاً منها ليتأكد أنه استلمها صحيحة.'],
+  ['Readability scale', '1 unreadable · 2 readable now and then · 3 readable but with difficulty · 4 readable · 5 perfectly readable.', '1 غير مقروء · 2 مقروء أحياناً · 3 مقروء بصعوبة · 4 مقروء · 5 مقروء تماماً.'],
+  ['Call sign', 'The name a station uses on the radio: aircraft (SAUDIA 238), vehicle (SAFETY 1, FIRE 1), ground station (JEDDAH GROUND).', 'الاسم الذي تُعرف به المحطة على اللاسلكي: طائرة (SAUDIA 238)، مركبة (SAFETY 1، FIRE 1)، محطة أرضية (JEDDAH GROUND).'],
+  ['Location indicator', 'The four-letter ICAO code of an aerodrome, such as OEJN for Jeddah.', 'رمز ICAO من أربعة أحرف للمطار، مثل OEJN لجدة.'],
+  ['Primary / secondary frequency', 'The first and the second choice of frequency for air-ground communication.', 'التردد الأول والتردد البديل للاتصال جو-أرض.'],
+  ['CPDLC', 'Controller–pilot data link communications: ATC messages exchanged as text by data link.', 'اتصالات المراقب والطيار بوصلة البيانات: رسائل نصية بدل الصوت.'],
+  ['NOTAM', 'A notice about a facility, service, procedure or hazard that people in flight operations must know in time.', 'إشعار عن مرفق أو خدمة أو إجراء أو خطر يلزم العاملين في الطيران معرفته في وقته.'],
+  ['ATIS', 'A recorded broadcast of current aerodrome information, repeated continuously.', 'بث مسجَّل لمعلومات المطار الحالية يتكرر باستمرار.'],
+  ['AFTN', 'The ground network that carries written aeronautical messages between stations.', 'الشبكة الأرضية التي تنقل رسائل الطيران المكتوبة بين المحطات.'],
+  ['MAYDAY', 'Distress: grave and imminent danger, immediate help needed. Said three times.', 'استغاثة: خطر جسيم ووشيك يحتاج مساعدة فورية. تُقال ثلاث مرات.'],
+  ['PAN PAN', 'Urgency: a condition about safety that needs attention but not immediate help. Said three times.', 'طوارئ عاجلة: حالة تمس السلامة تحتاج اهتماماً دون مساعدة فورية. تُقال ثلاث مرات.'],
 ];
-
-// standard words and phrases (meanings in our own words, after ICAO Doc 4444 / Annex 10)
 const WORDS = [
   ['ACKNOWLEDGE', 'Let me know that you have received and understood this message.', 'أكّد لي أنك استلمت الرسالة وفهمتها.'],
   ['AFFIRM', 'Yes.', 'نعم.'],
   ['APPROVED', 'Permission for the proposed action is granted.', 'الإذن بما طلبته ممنوح.'],
   ['BREAK', 'Marks the separation between parts of a message.', 'فاصل بين أجزاء الرسالة الواحدة.'],
-  ['BREAK BREAK', 'Separates messages to different aircraft in a busy environment.', 'فاصل بين رسائل لطائرات مختلفة عند الازدحام.'],
+  ['BREAK BREAK', 'Separates messages to different stations in a busy environment.', 'فاصل بين رسائل لمحطات مختلفة عند الازدحام.'],
   ['CANCEL', 'Annul the previously transmitted clearance.', 'ألغِ التصريح الذي أُعطي سابقاً.'],
   ['CHECK', 'Examine a system or procedure. No answer is normally expected.', 'افحص نظاماً أو إجراءً، ولا يُنتظر رد عادةً.'],
   ['CLEARED', 'Authorised to proceed under the conditions specified.', 'مصرّح لك بالمضي وفق الشروط المذكورة.'],
@@ -131,15 +115,14 @@ const WORDS = [
   ['CORRECT', 'True or accurate.', 'صحيح.'],
   ['CORRECTION', 'An error was made; the correct version is…', 'وقع خطأ في الإرسال، والصحيح هو…'],
   ['DISREGARD', 'Ignore.', 'تجاهل (الرسالة السابقة).'],
+  ['GO AHEAD', 'Proceed with your message.', 'تفضّل برسالتك.'],
   ['HOW DO YOU READ', 'What is the readability of my transmission?', 'ما مدى وضوح إرسالي لديك؟'],
   ['I SAY AGAIN', 'I repeat for clarity or emphasis.', 'أكرّر للتوضيح أو للتأكيد.'],
-  ['MAINTAIN', 'Continue in accordance with the condition specified, or keep it literally.', 'استمر على الحالة المذكورة (ارتفاع، سرعة…).'],
   ['MONITOR', 'Listen out on the frequency given.', 'استمع على التردد المذكور دون أن تتصل.'],
   ['NEGATIVE', 'No; or permission not granted; or that is not correct; or not capable.', 'لا، أو الإذن غير ممنوح، أو غير صحيح، أو غير قادر.'],
   ['OUT', 'This exchange is ended and no response is expected.', 'انتهى الاتصال ولا يُنتظر رد.'],
   ['OVER', 'My transmission is ended and I expect a response. Not normally used on VHF.', 'انتهى إرسالي وأنتظر ردك. لا تُستخدم عادة على VHF.'],
   ['READ BACK', 'Repeat all, or the specified part, of this message back to me exactly as received.', 'أعِد عليّ الرسالة أو الجزء المحدد منها كما استلمته تماماً.'],
-  ['RECLEARED', 'A change has been made to your last clearance and this new clearance replaces it.', 'تغيّر تصريحك السابق، وهذا التصريح الجديد يحل محله.'],
   ['REPORT', 'Pass me the following information.', 'أبلغني بالمعلومة التالية.'],
   ['REQUEST', 'I should like to know… or I wish to obtain…', 'أودّ أن أعرف… أو أودّ الحصول على…'],
   ['ROGER', 'I have received all of your last transmission. Never an answer to a yes/no question.', 'استلمت رسالتك الأخيرة كاملة. لا تُستخدم إجابةً عن سؤال جوابه نعم أو لا.'],
@@ -149,137 +132,145 @@ const WORDS = [
   ['UNABLE', 'I cannot comply with your request, instruction or clearance.', 'لا أستطيع تنفيذ طلبك أو تعليمتك أو تصريحك.'],
   ['WILCO', 'I understand your message and will comply with it (will comply).', 'فهمت الرسالة وسأنفذها.'],
 ];
+// what each model example teaches (our notes)
+const EXNOTE = {
+  EX05: ['فحص اللاسلكي: تذكر المحطة المطلوبة ثم نداءك ثم «RADIO CHECK» والتردد. والرد بمقياس الوضوح من 1 إلى 5.', 'Radio check: the station called, your call sign, “RADIO CHECK” and the frequency. The answer uses the readability scale 1 to 5.'],
+  EX06: ['الكلمات القياسية في الاستخدام: CORRECTION لتصحيح خطأ، وSAY AGAIN لطلب الإعادة، وI SAY AGAIN للتكرار، وDISREGARD لإلغاء ما قيل، وAFFIRM للإجابة بنعم.', 'Standard words in use: CORRECTION, SAY AGAIN, I SAY AGAIN, DISREGARD, and AFFIRM for yes.'],
+  EX07: ['بدء الاتصال: نداء المحطة المطلوبة أولاً ثم نداءك. «ALL STATIONS» لرسالة عامة، و«STATION CALLING» حين لا يُفهم نداء المتصل.', 'Establishing contact: the station called first, then your call sign. “ALL STATIONS” for a general message; “STATION CALLING” when the caller’s call sign was not understood.'],
+  EX08: ['عبور المركبة للمدرج: طلب، ثم انتظار، ثم تصريح يُعاد كاملاً مع WILCO، ثم إبلاغ عن إخلاء المدرج.', 'A vehicle crossing a runway: request, standby, a clearance read back in full with WILCO, then a report when vacated.'],
+  EX09: ['مركز العمليات: طلب إسعاف بالموقع والسبب، ثم المتابعة حتى الوصول.', 'Operations Control: an ambulance request with the location and reason, then follow-up until it arrives.'],
+  EX10: ['رسالة الاستغاثة MAYDAY ثلاث مرات، ثم المحطة، والنداء، وطبيعة الحالة، والنية، والموقع، والارتفاع، وعدد الأشخاص.', 'Distress: MAYDAY three times, then the station, call sign, nature of the emergency, intention, position, level and persons on board.'],
+  EX11: ['رسالة العاجل PAN PAN ثلاث مرات: حالة تمس السلامة دون خطر وشيك.', 'Urgency: PAN PAN three times, for a safety condition without imminent danger.'],
+  EX12: ['مركبات الإطفاء تحت توجيه البرج: درجة الإنذار، والدخول إلى المدرج بتصريح يُعاد، ثم الإبلاغ عن الوصول.', 'Fire and rescue vehicles under ATC: the alert category, entering the runway with a clearance that is read back, then a report on scene.'],
+};
+const EXAR = { EX05: 'فحص اللاسلكي', EX06: 'الكلمات القياسية في الاستخدام', EX07: 'بدء الاتصال', EX08: 'عبور مركبة للمدرج', EX09: 'مركز العمليات: طلب إسعاف', EX10: 'رسالة استغاثة MAYDAY', EX11: 'رسالة عاجلة PAN PAN', EX12: 'مركبات الإطفاء والإنقاذ تحت توجيه البرج' };
+const ACNOTE = {
+  EX13: ['تصريح المغادرة (ATC clearance): حد التصريح أي الوجهة، ثم المسار، ثم المدرج، ثم المستوى الأول، ثم رمز المرسِل المستجيب. يُعاد كله، والمراقب يؤكد «READBACK CORRECT».', 'ATC clearance: the clearance limit (destination), route, runway, initial level and squawk. All of it is read back, and the controller confirms “READBACK CORRECT”.'],
+  EX14: ['الدفع للخلف وتشغيل المحركات ثم التحرك: مسار التحرك ونقطة الانتظار والمدرج والضغط تُعاد كلها.', 'Push-back, start-up and taxi: the taxi route, holding point, runway and QNH are all read back.'],
+  EX15: ['تصريح الإقلاع: «LINE UP AND WAIT» ثم «CLEARED FOR TAKE-OFF» مع رقم المدرج دائماً. الريح معلومة لا تلزم إعادتها.', 'Take-off: “LINE UP AND WAIT”, then “CLEARED FOR TAKE-OFF”, always with the runway. Wind is information and need not be read back.'],
+  EX16: ['المغادرة بالرادار: الطيار يذكر الارتفاع الذي يعبره والمستوى المصرّح به، والمراقب يؤكد التعرّف «IDENTIFIED» ثم يعطي المستوى والاتجاه.', 'Departure radar: the pilot gives the level passing and the cleared level; the controller confirms “IDENTIFIED”, then gives level and heading.'],
+  EX17: ['مراقبة المنطقة: تغيير المستوى والتوجه المباشر، ثم الإبلاغ عن الاستقرار على المستوى، ثم التحويل إلى القطاع التالي بتردده.', 'Area control: a level change and a direct route, a report when level, then a transfer to the next sector with its frequency.'],
+  EX18: ['الاقتراب: النزول إلى ارتفاع مع الضغط، والتوجيه بالاتجاه، وتخفيض السرعة، وتصريح اقتراب ILS، ثم التحويل إلى البرج.', 'Approach: descent to an altitude with the QNH, radar headings, a speed reduction, an ILS approach clearance, then transfer to Tower.'],
+  EX19: ['تصريح الهبوط: «CONTINUE APPROACH» حين لا يمكن التصريح بعد، ثم «CLEARED TO LAND» مع رقم المدرج.', 'Landing: “CONTINUE APPROACH” while landing cannot yet be cleared, then “CLEARED TO LAND” with the runway.'],
+  EX20: ['بعد الهبوط: الإخلاء عبر الممر المحدد، والتحويل إلى الأرضي، ثم التحرك إلى الموقف.', 'After landing: vacate via the given taxiway, change to Ground, then taxi to the stand.'],
+};
+const LXAR = { LX1: ['تهجئة: اكتب ما تسمع', 'اكتب الحروف والأرقام التي تسمعها، ومع رمز المطار اذكر اسم المطار.'], LX2: ['الأرقام: اكتب القيمة', 'اكتب الرقم أو القيمة التي تسمعها مع وحدتها.'], LX3: ['ماذا تعني؟', 'استمع ثم اختر المعنى أو الإجراء الصحيح.'], LX4: ['اكتشف الخطأ', 'استمع إلى كل محادثة واكتب الخطأ والصيغة الصحيحة.'], LX5: ['أعِد القراءة', 'استمع إلى التعليمة وأعدها بصوت مسموع في فترة التوقف، ثم قارن بالإعادة النموذجية.'], LX6: ['رسائل الطوارئ', 'لكل رسالة اكتب: استغاثة أم عاجلة، ونداء الطائرة، والمشكلة، ودرجة الإنذار المتوقعة.'] };
 
-// phraseology by phase: [ar title, en title, [[who, text, readback elements…]], ar note, en note]
-const PHASES = [
-  ['التشغيل على الأرض (TWR)', 'Ground movement (TWR)', [
-    ['ATC', 'SAUDIA 123, taxi to holding point runway 28R via A, C, QNH 1012', ['runway 28R', 'A, C', 'holding point', 'QNH 1012']],
-    ['PIL', 'Taxi to holding point runway 28R via A, C, QNH 1012, SAUDIA 123'],
-    ['ATC', 'SAUDIA 123, hold short of runway 28L', ['hold short of runway 28L']],
-    ['PIL', 'Holding short of runway 28L, SAUDIA 123'],
-  ], 'تعليمات الممر والمدرج ونقطة الانتظار والضغط تُعاد كلها. وتعليمة «hold short» يُرد عليها بـ«holding short».', 'Runway, taxi route, holding point and QNH are all read back. “Hold short” is answered with “holding short”.'],
-  ['الإقلاع والهبوط (TWR)', 'Take-off and landing (TWR)', [
-    ['ATC', 'SAUDIA 123, runway 28R, line up and wait', ['runway 28R', 'line up and wait']],
-    ['PIL', 'Runway 28R, line up and wait, SAUDIA 123'],
-    ['ATC', 'SAUDIA 123, wind 270 degrees 12 knots, runway 28R, cleared for take-off', ['runway 28R', 'cleared for take-off']],
-    ['PIL', 'Runway 28R, cleared for take-off, SAUDIA 123'],
-    ['ATC', 'FALCON 45, runway 28L, cleared to land, wind 260 degrees 8 knots', ['runway 28L', 'cleared to land']],
-    ['PIL', 'Runway 28L, cleared to land, FALCON 45'],
-  ], 'تصاريح الدخول إلى المدرج والإقلاع والهبوط تُعاد مع رقم المدرج دائماً. أما الريح فمعلومة لا تلزم إعادتها.', 'Line-up, take-off and landing clearances are always read back with the runway. Wind is information and need not be read back.'],
-  ['الاقتراب والمنطقة (APP / ACC)', 'Approach and area (APP / ACC)', [
-    ['ATC', 'SAUDIA 123, climb to flight level 240', ['flight level 240']],
-    ['PIL', 'Climb flight level 240, SAUDIA 123'],
-    ['ATC', 'SAUDIA 123, turn left heading 270, descend to altitude 4000 feet, QNH 1009', ['left heading 270', 'altitude 4000 feet', 'QNH 1009']],
-    ['PIL', 'Left heading 270, descend altitude 4000 feet, QNH 1009, SAUDIA 123'],
-    ['ATC', 'SAUDIA 123, reduce speed to 210 knots', ['210 knots']],
-    ['PIL', 'Reduce speed 210 knots, SAUDIA 123'],
-    ['ATC', 'SAUDIA 123, squawk 4521', ['4521']],
-    ['PIL', 'Squawk 4521, SAUDIA 123'],
-    ['ATC', 'SAUDIA 123, contact Jeddah Control 124.0', ['Jeddah Control', '124.0']],
-    ['PIL', 'Jeddah Control 124.0, SAUDIA 123'],
-  ], 'المستوى والارتفاع والاتجاه والسرعة والضغط ورمز المرسِل المستجيب والتردد كلها تُعاد. ويُختم الرد بنداء الطائرة.', 'Level, altitude, heading, speed, QNH, squawk and frequency are all read back, ending with the call sign.'],
-];
-
-// ---------- exercises ----------
+// ---------- text exercises ----------
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const sample = (a, n) => shuffle(a).slice(0, n);
-const EX = {
-  meaning: { ar: 'معاني الكلمات القياسية', en: 'Standard word meanings', sub: ['اختر المعنى الصحيح للكلمة', 'Choose the right meaning'],
-    make: () => sample(WORDS, 10).map((w) => { const others = sample(WORDS.filter((x) => x !== w), 3); const o = shuffle([w, ...others]);
-      return { q: `<span class="ltr">${esc(w[0])}</span>`, say: w[0], opts: o.map((x) => (LANG === 'en' ? x[1] : x[2])), ok: o.indexOf(w), l: LANG === 'en' }; }) },
-  word: { ar: 'اختر الكلمة المناسبة', en: 'Pick the right word', sub: ['أي كلمة قياسية تعبّر عن هذا المعنى؟', 'Which standard word means this?'],
-    make: () => sample(WORDS, 10).map((w) => { const o = shuffle([w, ...sample(WORDS.filter((x) => x !== w), 3)]);
-      return { q: esc(LANG === 'en' ? w[1] : w[2]), opts: o.map((x) => x[0]), ok: o.indexOf(w), l: true, expl: w[0] }; }) },
-  listen: { ar: 'استمع وتهجَّ', en: 'Listen and spell', sub: ['استمع إلى التهجئة ثم اختر ما سمعت', 'Listen to the spelling, then pick what you heard'],
-    make: () => Array.from({ length: 8 }, () => { const mk = () => 'HZ' + Array.from({ length: 3 }, () => ALPHA[Math.floor(Math.random() * 26)][0]).join('');
-      const right = mk(); const o = new Set([right]); while (o.size < 4) { const x = right.split(''); x[2 + Math.floor(Math.random() * 3)] = ALPHA[Math.floor(Math.random() * 26)][0]; o.add(x.join('')); }
-      const opts = shuffle([...o]); return { q: `<span class="muted small">${tr('اضغط 🔊 للاستماع', 'Press 🔊 to listen')}</span>`, say: right.split('').map((c) => (ALPHA.find((a) => a[0] === c)[3] || ALPHA.find((a) => a[0] === c)[1])).join(', '), auto: true, opts, ok: opts.indexOf(right), l: true }; }) },
-  numbers: { ar: 'نطق الأرقام', en: 'Saying numbers', sub: ['كيف تُرسَل هذه القيمة؟', 'How is this value transmitted?'],
-    make: () => sample(NUMQ, 10).map((r) => { const opts = shuffle([r[2], ...r[3]]); return { q: `${esc(r[0])}: <span class="ltr">${esc(r[1])}</span>`, opts, ok: opts.indexOf(r[2]), l: true, say: voiced(r[2]), sayAfter: true }; }) },
-  readback: { ar: 'إعادة القراءة', en: 'Readback', sub: ['اختر إعادة القراءة الصحيحة الكاملة', 'Choose the correct, complete readback'],
-    make: () => shuffle(RB).slice(0, 8).map((r) => { const opts = shuffle([r[1], ...r[2]]); return { q: `<span class="ltr">ATC: ${esc(r[0])}</span>`, opts, ok: opts.indexOf(r[1]), l: true, say: radio(r[0]), expl: r[3] }; }) },
-};
-// [item, written, correct transmission, wrong options]
+const POOL = () => WORDS.concat(TERMS);
 const NUMQ = [
-  ['Flight level', 'FL 350', 'flight level three five zero', ['flight level three fifty', 'flight level thirty-five zero', 'three five zero feet']],
-  ['Flight level', 'FL 100', 'flight level one zero zero', ['flight level one hundred', 'flight level ten zero', 'one zero thousand feet']],
-  ['Flight level', 'FL 290', 'flight level two nine zero', ['flight level two ninety', 'flight level twenty-nine zero', 'two nine zero hundred']],
-  ['Altitude', '10 000 ft', 'one zero thousand feet', ['ten thousand feet', 'one zero zero zero zero feet', 'flight level one zero zero']],
-  ['Altitude', '2 500 ft', 'two thousand five hundred feet', ['two five zero zero feet', 'twenty-five hundred feet', 'two point five thousand feet']],
-  ['Altitude', '6 000 ft', 'six thousand feet', ['six zero zero zero feet', 'six triple zero feet', 'flight level zero six zero']],
-  ['Heading', 'HDG 090', 'heading zero nine zero', ['heading ninety', 'heading nine zero', 'heading zero ninety']],
-  ['Heading', 'HDG 005', 'heading zero zero five', ['heading five', 'heading zero five', 'heading double zero five']],
-  ['Speed', '250 kt', 'two five zero knots', ['two fifty knots', 'two hundred fifty knots', 'twenty-five zero knots']],
-  ['Frequency', '118.1', 'one one eight decimal one', ['one eighteen point one', 'one one eight one', 'one one eight point one zero']],
-  ['Frequency', '124.375', 'one two four decimal three seven five', ['one twenty-four decimal three seventy-five', 'one two four three seven five', 'one two four decimal three seven']],
-  ['QNH', '1013 hPa', 'QNH one zero one three', ['QNH ten thirteen', 'QNH one thousand thirteen', 'QNH one zero thirteen']],
-  ['QNH', '998 hPa', 'QNH nine nine eight', ['QNH nine ninety-eight', 'QNH zero nine nine eight', 'QNH nine hundred ninety-eight']],
-  ['Squawk', '4521', 'squawk four five two one', ['squawk forty-five twenty-one', 'squawk four thousand five hundred twenty-one', 'squawk four five two']],
-  ['Runway', 'RWY 28R', 'runway two eight right', ['runway twenty-eight right', 'runway two eight', 'runway right two eight']],
-  ['Wind', '240° / 15 kt', 'wind two four zero degrees one five knots', ['wind two forty degrees fifteen knots', 'wind one five knots two four zero', 'wind two four zero one five']],
+  ['Flight level', 'FL 180', 'FLIGHT LEVEL WUN AIT ZERO', ['FLIGHT LEVEL WUN EIGHTY', 'FLIGHT LEVEL WUN HUNDRED AIT ZERO', 'WUN AIT ZERO FEET']],
+  ['Heading', 'HDG 080', 'HEADING ZERO AIT ZERO', ['HEADING EIGHTY', 'HEADING AIT ZERO', 'HEADING ZERO EIGHTY']],
+  ['Altitude', '3 400 ft', 'TREE TOUSAND FOWER HUNDRED FEET', ['TREE FOWER ZERO ZERO FEET', 'THIRTY-FOUR HUNDRED FEET', 'FLIGHT LEVEL ZERO TREE FOWER']],
+  ['Altitude', '12 000 ft', 'WUN TOO TOUSAND FEET', ['TWELVE TOUSAND FEET', 'WUN TOO ZERO ZERO ZERO FEET', 'FLIGHT LEVEL WUN TOO ZERO']],
+  ['Visibility', '800 m', 'VISIBILITY AIT HUNDRED METRES', ['VISIBILITY AIT ZERO ZERO METRES', 'VISIBILITY EIGHTY METRES', 'VISIBILITY AIT HUNDRED FEET']],
+  ['Frequency', '121.9', 'WUN TOO WUN DAY-SEE-MAL NINER', ['WUN TWENTY-WUN POINT NINER', 'WUN TOO WUN NINER', 'WUN TOO WUN DAY-SEE-MAL NINETY']],
+  ['Squawk', '4203', 'SQUAWK FOWER TOO ZERO TREE', ['SQUAWK FORTY-TWO ZERO TREE', 'SQUAWK FOWER TOUSAND TOO HUNDRED TREE', 'SQUAWK FOWER TOO TREE']],
+  ['Runway', 'RWY 34C', 'RUNWAY TREE FOWER CENTRE', ['RUNWAY THIRTY-FOUR CENTRE', 'RUNWAY TREE FOWER', 'RUNWAY CENTRE TREE FOWER']],
+  ['QNH', '1010 hPa', 'QNH WUN ZERO WUN ZERO', ['QNH TEN TEN', 'QNH WUN TOUSAND TEN', 'QNH WUN ZERO WUN']],
+  ['Wind', '200° / 70 kt', 'WIND TOO ZERO ZERO DEGREES SEVEN ZERO KNOTS', ['WIND TOO HUNDRED DEGREES SEVENTY KNOTS', 'WIND SEVEN ZERO KNOTS TOO ZERO ZERO', 'WIND TOO ZERO ZERO SEVEN ZERO']],
+  ['Time', '09:20 (minutes only)', 'TIME TOO ZERO', ['TIME NINE TWENTY', 'TIME TWENTY PAST NINE', 'TIME ZERO NINER']],
+  ['Call sign', 'SVA 238', 'SAUDIA TOO TREE AIT', ['SAUDIA TWO HUNDRED THIRTY-EIGHT', 'SIERRA VICTOR ALFA TOO TREE AIT', 'SAUDIA TWENTY-THREE AIT']],
 ];
-// [instruction, correct readback, wrong readbacks, what matters]
+// [instruction, correct readback, wrong readbacks, what matters] — the 104 course examples
 const RB = [
-  ['SAUDIA 123, climb to flight level 240', 'Climb flight level 240, SAUDIA 123', ['Roger, SAUDIA 123', 'Climb flight level 240', 'Climbing, SAUDIA 123'], ['المستوى ونداء الطائرة', 'the level and the call sign']],
-  ['SAUDIA 123, runway 28R, cleared for take-off', 'Runway 28R, cleared for take-off, SAUDIA 123', ['Cleared for take-off, SAUDIA 123', 'Wilco, SAUDIA 123', 'Runway 28L, cleared for take-off, SAUDIA 123'], ['رقم المدرج مع التصريح', 'the runway with the clearance']],
-  ['FALCON 45, hold short of runway 28L', 'Holding short of runway 28L, FALCON 45', ['Roger, FALCON 45', 'Hold short, FALCON 45', 'Lining up runway 28L, FALCON 45'], ['«holding short» ورقم المدرج', '“holding short” and the runway']],
-  ['SAUDIA 123, contact Jeddah Control 124.0', 'Jeddah Control 124.0, SAUDIA 123', ['Wilco, SAUDIA 123', 'Changing frequency, SAUDIA 123', 'Jeddah Control 124.4, SAUDIA 123'], ['الجهة والتردد', 'the unit and the frequency']],
-  ['SAUDIA 123, squawk 4521', 'Squawk 4521, SAUDIA 123', ['Roger, SAUDIA 123', 'Squawk 4512, SAUDIA 123', 'Squawking, SAUDIA 123'], ['الرمز كما هو', 'the exact code']],
-  ['SAUDIA 123, turn left heading 270', 'Left heading 270, SAUDIA 123', ['Heading 270, SAUDIA 123', 'Right heading 270, SAUDIA 123', 'Turning, SAUDIA 123'], ['جهة الدوران والاتجاه', 'the turn direction and the heading']],
-  ['SAUDIA 123, descend to altitude 4000 feet, QNH 1009', 'Descend altitude 4000 feet, QNH 1009, SAUDIA 123', ['Descend 4000 feet, SAUDIA 123', 'Descend altitude 4000 feet, SAUDIA 123', 'Descend flight level 040, QNH 1009, SAUDIA 123'], ['الارتفاع والضغط معاً', 'the altitude together with the QNH']],
-  ['SAUDIA 123, reduce speed to 210 knots', 'Reduce speed 210 knots, SAUDIA 123', ['Reducing, SAUDIA 123', 'Speed 230 knots, SAUDIA 123', 'Roger, SAUDIA 123'], ['السرعة المحددة', 'the assigned speed']],
-  ['SAUDIA 123, taxi to holding point runway 28R via A, C, QNH 1012', 'Taxi to holding point runway 28R via A, C, QNH 1012, SAUDIA 123', ['Taxi via A, C, SAUDIA 123', 'Taxi to holding point runway 28R, SAUDIA 123', 'Roger, taxiing, SAUDIA 123'], ['المدرج والمسار ونقطة الانتظار والضغط', 'runway, route, holding point and QNH']],
-  ['FALCON 45, runway 28L, cleared to land', 'Runway 28L, cleared to land, FALCON 45', ['Cleared to land, FALCON 45', 'Landing, FALCON 45', 'Runway 28R, cleared to land, FALCON 45'], ['رقم المدرج مع التصريح', 'the runway with the clearance']],
+  ['SAFETY 1, CROSS RUNWAY 34C, REPORT VACATED', 'CROSS RUNWAY 34C, WILCO, SAFETY 1', ['ROGER, SAFETY 1', 'CROSSING, SAFETY 1', 'CROSS RUNWAY 34L, WILCO, SAFETY 1'], ['المدرج مع التصريح وWILCO للإبلاغ', 'the runway with the clearance, and WILCO for the report']],
+  ['AIRFIELD 2, HOLD SHORT OF RUNWAY 16L', 'HOLDING SHORT OF RUNWAY 16L, AIRFIELD 2', ['ROGER, AIRFIELD 2', 'HOLD SHORT, AIRFIELD 2', 'HOLDING SHORT OF RUNWAY 16R, AIRFIELD 2'], ['«HOLDING SHORT» ورقم المدرج', '“HOLDING SHORT” and the runway']],
+  ['SAFETY 1, CONTACT TOWER 118.1', 'TOWER 118.1, SAFETY 1', ['WILCO, SAFETY 1', 'CHANGING FREQUENCY, SAFETY 1', 'TOWER 118.7, SAFETY 1'], ['الجهة والتردد', 'the unit and the frequency']],
+  ['FIRE 1, ENTER RUNWAY 34L VIA TAXIWAY ALFA', 'ENTER RUNWAY 34L VIA ALFA, FIRE 1', ['ROGER, FIRE 1', 'ENTERING RUNWAY, FIRE 1', 'ENTER RUNWAY 34L, FIRE 1'], ['المدرج والمسار', 'the runway and the route']],
+  ['AIRFIELD 1, QNH 1012', 'QNH 1012, AIRFIELD 1', ['ROGER, AIRFIELD 1', 'QNH 1021, AIRFIELD 1', 'WILCO, AIRFIELD 1'], ['قيمة الضغط', 'the QNH value']],
+  ['SAFETY 1, VACATE RUNWAY 34C AT TAXIWAY CHARLIE, REPORT VACATED', 'VACATE AT CHARLIE, WILCO, SAFETY 1', ['ROGER, SAFETY 1', 'VACATING, SAFETY 1', 'VACATE AT DELTA, WILCO, SAFETY 1'], ['نقطة الإخلاء وWILCO للإبلاغ', 'the exit point, and WILCO for the report']],
+  ['SAFETY 1, HOLD POSITION', 'HOLDING POSITION, SAFETY 1', ['ROGER, SAFETY 1', 'WILCO, SAFETY 1', 'HOLDING SHORT, SAFETY 1'], ['«HOLDING POSITION»', '“HOLDING POSITION”']],
+  ['SAUDIA 238, CLEARED TO RIYADH VIA FLIGHT PLANNED ROUTE, RUNWAY 34R, CLIMB FLIGHT LEVEL 140, SQUAWK 4521', 'CLEARED TO RIYADH VIA FLIGHT PLANNED ROUTE, RUNWAY 34R, CLIMB FLIGHT LEVEL 140, SQUAWK 4521, SAUDIA 238', ['CLEARED TO RIYADH, SQUAWK 4521, SAUDIA 238', 'ROGER, SAUDIA 238', 'CLEARED TO RIYADH VIA FLIGHT PLANNED ROUTE, RUNWAY 34R, CLIMB FLIGHT LEVEL 140, SAUDIA 238'], ['التصريح كاملاً: الوجهة والمسار والمدرج والمستوى والرمز', 'the whole clearance: destination, route, runway, level and squawk']],
+  ['SAUDIA 238, WIND 330 DEGREES 12 KNOTS, RUNWAY 34R, CLEARED FOR TAKE-OFF', 'RUNWAY 34R, CLEARED FOR TAKE-OFF, SAUDIA 238', ['CLEARED FOR TAKE-OFF, SAUDIA 238', 'WILCO, SAUDIA 238', 'WIND 330 DEGREES 12 KNOTS, CLEARED FOR TAKE-OFF, SAUDIA 238'], ['رقم المدرج مع التصريح', 'the runway with the clearance']],
+  ['SAUDIA 238, IDENTIFIED, CLIMB FLIGHT LEVEL 240, TURN RIGHT HEADING 060', 'CLIMB FLIGHT LEVEL 240, RIGHT HEADING 060, SAUDIA 238', ['IDENTIFIED, SAUDIA 238', 'CLIMB FLIGHT LEVEL 240, SAUDIA 238', 'CLIMB FLIGHT LEVEL 240, LEFT HEADING 060, SAUDIA 238'], ['المستوى وجهة الدوران والاتجاه', 'the level, turn direction and heading']],
+  ['SAUDIA 238, CONTACT RIYADH CONTROL 134.7', 'RIYADH CONTROL 134.7, SAUDIA 238', ['WILCO, SAUDIA 238', 'RIYADH CONTROL, SAUDIA 238', 'RIYADH CONTROL 137.4, SAUDIA 238'], ['الجهة والتردد', 'the unit and the frequency']],
+  ['SAUDIA 1022, DESCEND TO ALTITUDE 4000 FEET, QNH 1010, TURN LEFT HEADING 310', 'DESCEND ALTITUDE 4000 FEET, QNH 1010, LEFT HEADING 310, SAUDIA 1022', ['DESCEND 4000 FEET, SAUDIA 1022', 'DESCEND ALTITUDE 4000 FEET, LEFT HEADING 310, SAUDIA 1022', 'DESCEND FLIGHT LEVEL 040, QNH 1010, LEFT HEADING 310, SAUDIA 1022'], ['الارتفاع مع الضغط والاتجاه', 'the altitude with the QNH, and the heading']],
+  ['SAUDIA 1022, RUNWAY 34L, CLEARED TO LAND, WIND 340 DEGREES 8 KNOTS', 'RUNWAY 34L, CLEARED TO LAND, SAUDIA 1022', ['CLEARED TO LAND, SAUDIA 1022', 'LANDING, SAUDIA 1022', 'RUNWAY 34R, CLEARED TO LAND, SAUDIA 1022'], ['رقم المدرج مع التصريح', 'the runway with the clearance']],
+  ['AIRFIELD 2, PROCEED TO APRON 2 VIA TAXIWAY BRAVO', 'PROCEED TO APRON 2 VIA BRAVO, AIRFIELD 2', ['ROGER, AIRFIELD 2', 'PROCEEDING, AIRFIELD 2', 'PROCEED TO APRON 3 VIA BRAVO, AIRFIELD 2'], ['الوجهة والمسار', 'the destination and the route']],
 ];
+const EX = {
+  meaning: { ar: 'معاني المصطلحات والكلمات', en: 'Meanings of terms and words', sub: ['اختر المعنى الصحيح', 'Choose the right meaning'],
+    make: () => sample(POOL(), 10).map((w) => { const o = shuffle([w, ...sample(POOL().filter((x) => x !== w), 3)]);
+      return { q: `<span class="ltr">${esc(w[0])}</span>`, opts: o.map((x) => (LANG === 'en' ? x[1] : x[2])), ok: o.indexOf(w), l: LANG === 'en' }; }) },
+  word: { ar: 'اختر الكلمة المناسبة', en: 'Pick the right word', sub: ['أي كلمة أو مصطلح يعبّر عن هذا المعنى؟', 'Which word or term means this?'],
+    make: () => sample(POOL(), 10).map((w) => { const o = shuffle([w, ...sample(POOL().filter((x) => x !== w), 3)]);
+      return { q: esc(LANG === 'en' ? w[1] : w[2]), opts: o.map((x) => x[0]), ok: o.indexOf(w), l: true }; }) },
+  numbers: { ar: 'نطق الأرقام', en: 'Saying numbers', sub: ['كيف تُرسَل هذه القيمة؟', 'How is this value transmitted?'],
+    make: () => sample(NUMQ, 10).map((r) => { const opts = shuffle([r[2], ...r[3]]); return { q: `${esc(r[0])}: <span class="ltr">${esc(r[1])}</span>`, opts, ok: opts.indexOf(r[2]), l: true }; }) },
+  readback: { ar: 'إعادة القراءة', en: 'Readback', sub: ['اختر إعادة القراءة الصحيحة الكاملة', 'Choose the correct, complete readback'],
+    make: () => sample(RB, 10).map((r) => { const opts = shuffle([r[1], ...r[2]]); return { q: `<span class="ltr">${esc(r[0])}</span>`, opts, ok: opts.indexOf(r[1]), l: true, expl: r[3] }; }) },
+  lx3: { ar: 'ماذا تعني؟ (استماع)', en: 'What does it mean? (listening)', sub: ['استمع ثم اختر المعنى أو الإجراء الصحيح', 'Listen, then choose the right meaning or action'],
+    make: () => DATA.lx.find((x) => x.id === 'LX3').items.map((it, i) => ({ q: `<span class="ltr">${esc(it.tr.map((l) => l[1]).join(' / '))}</span>${it.n ? `<div class="small muted ltr">${esc(it.n)}</div>` : ''}`, opts: it.o, ok: 'ABCD'.indexOf(it.a), l: true })) },
+};
 
 // ---------- views ----------
-const TABS = [['alpha', '🔤', 'الأبجدية', 'Alphabet'], ['nums', '🔢', 'الأرقام', 'Numbers'], ['words', '📘', 'الكلمات القياسية', 'Standard words'], ['phrase', '🎙', 'الفريزولوجي', 'Phraseology'], ['ex', '✅', 'التمارين', 'Exercises']];
+const TABS = [['alpha', '🔤', 'الأبجدية', 'Alphabet'], ['nums', '🔢', 'الأرقام', 'Numbers'], ['terms', '📘', 'المصطلحات', 'Terms'], ['phrase', '🎙', 'المطار والمركبات', 'Airport and vehicles'], ['aircraft', '✈', 'الطائرات', 'Aircraft'], ['listen', '🎧', 'تمارين الاستماع', 'Listening'], ['ex', '✅', 'اختبر نفسك', 'Self-test']];
 let TAB = (location.hash.slice(1) || 'alpha'); if (!TABS.some((t) => t[0] === TAB)) TAB = 'alpha';
-let RUN = null;
-function go(t) { TAB = t; RUN = null; history.replaceState(null, '', '#' + t); render(); scrollTo({ top: 0, behavior: 'smooth' }); }
-function speedRow() {
-  return `<div class="row small muted" style="margin:4px 0 12px">${tr('سرعة النطق:', 'Speech speed:')}
-    <button class="btn s" style="min-height:32px;padding:0 12px" onclick="RATE=0.65;render()">${RATE === 0.65 ? '✓ ' : ''}${tr('بطيئة', 'Slow')}</button>
-    <button class="btn s" style="min-height:32px;padding:0 12px" onclick="RATE=0.85;render()">${RATE === 0.85 ? '✓ ' : ''}${tr('عادية', 'Normal')}</button>
-    <span>${tr('النطق بصوت المتصفح الإنجليزي، وقد يختلف قليلاً من جهاز لآخر.', 'The voice is your browser’s English voice and may vary slightly between devices.')}</span></div>`;
-}
+let RUN = null; const SHOW = {};
+function go(t) { stopAll(); TAB = t; RUN = null; history.replaceState(null, '', '#' + t); render(); scrollTo({ top: 0, behavior: 'smooth' }); }
+const voiceNote = () => `<p class="small muted" style="margin:4px 0 12px">🎧 ${tr('المقاطع الصوتية من دورة اتصالات المطار ومصطلحاتها (104)، بأصوات عصبية ومؤثر لاسلكي.', 'Recordings from the Airport Communication Methods & Terminologies course (104), neural voices with a radio effect.')}</p>`;
+const exLines = (k) => DATA.ex[k].lines;
+const full = (k) => `<audio controls preload="none" src="${AU + DATA.ex[k].file}" style="width:100%;margin:6px 0" onplay="PLAYER.pause()"></audio>`;
+
 function vAlpha() {
-  return `<div class="card"><h2>${tr('الأبجدية الصوتية لـ ICAO', 'ICAO spelling alphabet')}</h2>
-  <p class="muted">${tr('تُستخدم لتهجئة النداءات والنقاط والممرات. المقطع المكتوب بحروف كبيرة يُنطق بتشديد. اضغط أي حرف لتسمعه.', 'Used to spell call signs, waypoints and taxiways. Capital syllables are stressed. Tap any letter to hear it.')}</p>${speedRow()}
-  <div class="grid">${ALPHA.map((a) => `<button class="tile" onclick="speak(${esc(JSON.stringify(a[3] || a[1]))}, this)"><b>${a[0]}</b> <span class="w">${a[1]}</span><span class="p">${a[2]}</span></button>`).join('')}</div>
-  <h3>${tr('جرّب: تهجئة نداء طائرة', 'Try it: spell a call sign')}</h3>
-  <div class="row"><input id="cs" value="HZ-ABC" dir="ltr" maxlength="10" style="font:600 18px Inter,sans-serif;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;width:160px;text-transform:uppercase">
-  <button class="btn" onclick="spell()">🔊 ${tr('تهجَّ', 'Spell')}</button></div><p id="csOut" class="ltr" style="font:600 16px Inter,sans-serif;margin:8px 0 0"></p></div>`;
-}
-function spell() {
-  const v = ($('#cs').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const parts = v.split('').map((c) => { const a = ALPHA.find((x) => x[0] === c); const n = NUMS.find((x) => x[0] === c); return a ? [a[1], a[3] || a[1]] : n ? [n[1], n[3]] : null; }).filter(Boolean);
-  $('#csOut').textContent = parts.map((p) => p[0]).join(' · '); speak(parts.map((p) => p[1]).join(', '));
+  const L = exLines('EX01').slice(1);
+  return `<div class="card"><h2>${tr('الأبجدية الصوتية لـ ICAO', 'ICAO phonetic alphabet')}</h2>
+  <p class="muted">${tr('تُستخدم لتهجئة النداءات ورموز المطارات والممرات. المقطع المكتوب بحروف كبيرة يُنطق بتشديد. اضغط أي حرف لتسمعه.', 'Used to spell call signs, location indicators and taxiways. Capital syllables are stressed. Tap any letter to hear it.')}</p>${voiceNote()}
+  <div class="grid">${ALPHA.map((a, i) => `<button class="tile" onclick="play('${L[i][2]}', this)"><b>${a[0]}</b> <span class="w">${a[1]}</span><span class="p">${a[2]}</span></button>`).join('')}</div>
+  <h3>${tr('المقطع كاملاً', 'The whole track')}</h3>${full('EX01')}</div>`;
 }
 function vNums() {
-  return `<div class="card"><h2>${tr('الأرقام', 'Numbers')}</h2><p class="muted">${tr('بعض الأرقام تُنطق بطريقة خاصة حتى لا تلتبس عبر اللاسلكي، مثل 3 «TREE» و5 «FIFE» و9 «NIN-er».', 'Some numbers have a special pronunciation so they are not confused on the radio, such as 3 “TREE”, 5 “FIFE” and 9 “NIN-er”.')}</p>${speedRow()}
-  <div class="grid">${NUMS.map((n) => `<button class="tile" onclick="speak(${esc(JSON.stringify(n[3]))}, this)"><b>${esc(n[0])}</b> <span class="w">${n[1]}</span><span class="p">${n[2]}</span></button>`).join('')}</div></div>
-  <div class="card"><h2>${tr('كيف تُرسَل القيم', 'How values are transmitted')}</h2>
-  <div style="overflow-x:auto"><table><tr><th>${tr('القيمة', 'Item')}</th><th>${tr('مكتوبة', 'Written')}</th><th>${tr('تُنطق', 'Spoken')}</th><th></th><th>${tr('القاعدة', 'Rule')}</th></tr>
-  ${NRULES.map((r) => `<tr><td class="small">${esc(r[0])}</td><td class="t">${esc(r[1])}</td><td class="ltr" style="font-family:Inter,sans-serif">${esc(r[2])}</td><td>${sayBtn(voiced(r[2]))}</td><td class="small muted">${esc(LANG === 'en' ? r[4] : r[3])}</td></tr>`).join('')}</table></div></div>`;
+  const L = exLines('EX02').slice(1); const P = (k) => { const l = exLines(k); const r = []; for (let i = 0; i < l.length - 1; i += 2) r.push([l[i], l[i + 1]]); return r; };
+  const rows = P('EX03').concat(P('EX04'));
+  return `<div class="card"><h2>${tr('الأرقام', 'Numbers')}</h2><p class="muted">${tr('بعض الأرقام تُنطق بطريقة خاصة حتى لا تلتبس عبر اللاسلكي، مثل 3 «TREE» و5 «FIFE» و9 «NIN-er».', 'Some numbers have a special pronunciation so they are not confused on the radio, such as 3 “TREE”, 5 “FIFE” and 9 “NIN-er”.')}</p>${voiceNote()}
+  <div class="grid">${NUMS.map((n, i) => `<button class="tile" onclick="play('${L[i][2]}', this)"><b>${esc(n[0])}</b> <span class="w">${esc(clean(L[i][1]).split('—')[1] || '')}</span><span class="p">${n[1]}</span></button>`).join('')}</div></div>
+  <div class="card"><h2>${tr('كيف تُرسَل الأرقام', 'Transmitting numbers')}</h2>
+  <p class="muted">${tr('الأرقام تُرسَل رقماً رقماً، إلا الآلاف والمئات الكاملة في الارتفاع والرؤية فتُقال «TOUSAND» و«HUNDRED».', 'Numbers are sent digit by digit, except whole thousands and hundreds in altitude and visibility, which use “TOUSAND” and “HUNDRED”.')}</p>
+  <div style="overflow-x:auto"><table><tr><th>${tr('القيمة', 'Value')}</th><th>${tr('تُرسَل هكذا', 'Transmitted as')}</th><th></th></tr>
+  ${rows.map(([a, b]) => `<tr><td class="small ltr">${esc(clean(a[1]))}</td><td class="t" style="white-space:normal">${esc(clean(b[1]))}</td><td>${pBtn(b[2])}</td></tr>`).join('')}</table></div></div>`;
 }
-function vWords() {
-  return `<div class="card"><h2>${tr('الكلمات والعبارات القياسية', 'Standard words and phrases')}</h2>
-  <p class="muted">${tr('كلمات اتفقت عليها ICAO ليكون لكل منها معنى واحد لا يلتبس. المعاني هنا بصياغتنا للتعليم، والمرجع Doc 4444 والملحق 10.', 'Words agreed by ICAO so that each has one unambiguous meaning. Meanings are in our own words for learning; the reference is Doc 4444 and Annex 10.')}</p>${speedRow()}
-  <div style="overflow-x:auto"><table><tr><th>${tr('الكلمة', 'Word')}</th><th></th><th>${tr('المعنى', 'Meaning')}</th></tr>
-  ${WORDS.map((w) => `<tr><td class="t">${esc(w[0])}</td><td>${sayBtn(w[0].toLowerCase())}</td><td>${LANG === 'en' ? esc(w[1]) : `${esc(w[2])}<div class="small muted ltr">${esc(w[1])}</div>`}</td></tr>`).join('')}</table></div>
-  <div class="note" style="margin-top:12px">${tr('أخطاء شائعة: «ROGER» لا تعني «نعم» ولا «سأنفذ»؛ للموافقة «AFFIRM»، وللتنفيذ «WILCO». و«ROGER WILCO» تكرار لا حاجة له.', 'Common mistakes: “ROGER” does not mean “yes” or “will comply”; use “AFFIRM” for yes and “WILCO” to comply. “ROGER WILCO” is redundant.')}</div></div>`;
+function vTerms() {
+  const row = (w) => `<tr><td class="t">${esc(w[0])}</td><td>${LANG === 'en' ? esc(w[1]) : `${esc(w[2])}<div class="small muted ltr">${esc(w[1])}</div>`}</td></tr>`;
+  return `<div class="card"><h2>${tr('طرق الاتصال ومصطلحاته', 'Communication methods and terms')}</h2>
+  <p class="muted">${tr('المصطلحات الأساسية في اتصالات المطار. المعاني بصياغتنا للتعليم، والمرجع ملحق ICAO رقم 10، المجلد الثاني.', 'Core terms of airport communication. Meanings are in our own words; the reference is ICAO Annex 10, Volume II.')}</p>
+  <div style="overflow-x:auto"><table><tr><th>${tr('المصطلح', 'Term')}</th><th>${tr('المعنى', 'Meaning')}</th></tr>${TERMS.map(row).join('')}</table></div></div>
+  <div class="card"><h2>${tr('الكلمات والعبارات القياسية', 'Standard words and phrases')}</h2>
+  <p class="muted">${tr('لكل كلمة معنى واحد متفق عليه. استمع إليها في الاستخدام الفعلي:', 'Each word has one agreed meaning. Hear them in real use:')}</p>${full('EX06')}
+  <div style="overflow-x:auto"><table><tr><th>${tr('الكلمة', 'Word')}</th><th>${tr('المعنى', 'Meaning')}</th></tr>${WORDS.map(row).join('')}</table></div>
+  <div class="note" style="margin-top:12px">${tr('أخطاء شائعة: «ROGER» لا تعني «نعم» ولا «سأنفذ»؛ للموافقة «AFFIRM»، وللتنفيذ «WILCO». ولا تُستخدم «YES» ولا «OVER» على VHF.', 'Common mistakes: “ROGER” does not mean “yes” or “will comply”; use “AFFIRM” for yes and “WILCO” to comply. “YES” is not standard and “OVER” is not normally used on VHF.')}</div></div>`;
 }
-function hl(text, keys) { let h = esc(text); (keys || []).forEach((k) => { h = h.split(esc(k)).join(`<mark>${esc(k)}</mark>`); }); return h; }
 function vPhrase() {
-  return `<div class="card"><h2>${tr('الفريزولوجي وإعادة القراءة', 'Phraseology and readback')}</h2>
-  <p class="muted">${tr('أمثلة نموذجية لكل مرحلة. العناصر المظللة في تعليمة المراقب هي ما يجب على الطيار إعادته. الأمثلة على مطار المعمل (مدرجا 28R و28L).', 'Typical examples for each phase. The highlighted parts of the controller’s instruction are what the pilot must read back. Examples use the lab aerodrome (runways 28R and 28L).')}</p>${speedRow()}</div>
-  ${PHASES.map((p) => `<div class="card"><h2>${esc(LANG === 'en' ? p[1] : p[0])}</h2>
-    ${p[2].map((x) => `<div class="tx ${x[0] === 'ATC' ? 'atc' : 'pil'}"><span class="who">${x[0] === 'ATC' ? 'ATC' : 'PILOT'}</span><span>${hl(x[1], x[2])}</span>${sayBtn(radio(x[1]))}</div>`).join('')}
-    <div class="note" style="margin-top:10px">${esc(LANG === 'en' ? p[4] : p[3])}</div></div>`).join('')}`;
+  return `<div class="card"><h2>${tr('أمثلة صوتية نموذجية', 'Model examples')}</h2>
+  <p class="muted">${tr('محادثات اتصالات المطار من الدورة 104: المركبات والبرج والأرضي ومركز العمليات والطوارئ. اضغط 🔊 لسماع كل سطر، أو شغّل المحادثة كاملة.', 'Airport communication exchanges from course 104: vehicles, Tower and Ground, Operations Control and emergencies. Press 🔊 for each line, or play the whole exchange.')}</p>${voiceNote()}</div>
+  ${['EX05', 'EX06', 'EX07', 'EX08', 'EX09', 'EX10', 'EX11', 'EX12'].map((k) => `<div class="card"><h2>${esc(LANG === 'en' ? DATA.ex[k].title : EXAR[k])}</h2>${full(k)}
+    ${exLines(k).map((l) => `<div class="tx ${l[0] === 'G' || l[0] === 'O' ? 'atc' : 'pil'}"><span class="who">${esc(tr(ROLE[l[0]][0], ROLE[l[0]][1]))}</span><span>${esc(clean(l[1]))}</span>${pBtn(l[2])}</div>`).join('')}
+    <div class="note" style="margin-top:10px">${esc(tr(EXNOTE[k][0], EXNOTE[k][1]))}</div></div>`).join('')}`;
+}
+const ACROLE = { G: ['المراقب', 'Controller'], V: ['الطيار', 'Pilot'] };
+const dialog = (k, title, note, R = ROLE) => `<div class="card"><h2>${esc(title)}</h2>${full(k)}
+    ${exLines(k).map((l) => `<div class="tx ${l[0] === 'G' || l[0] === 'O' ? 'atc' : 'pil'}"><span class="who">${esc(tr(R[l[0]][0], R[l[0]][1]))}</span><span>${esc(clean(l[1]))}</span>${pBtn(l[2])}</div>`).join('')}
+    <div class="note" style="margin-top:10px">${esc(note)}</div></div>`;
+function vAircraft() {
+  const ph = [['على الأرض والمطار', 'On the ground', ['EX13', 'EX14', 'EX15']], ['الاقتراب والمنطقة', 'Approach and area', ['EX16', 'EX17', 'EX18']], ['الهبوط', 'Landing', ['EX19', 'EX20']]];
+  return `<div class="card"><h2>${tr('اتصالات الطائرات مرحلةً مرحلة', 'Aircraft communication, phase by phase')}</h2>
+  <p class="muted">${tr('رحلة كاملة من جدة إلى الرياض ورحلة وصول إلى جدة: تصريح المغادرة والوجهة، والتحرك، والإقلاع، والمغادرة بالرادار، ومراقبة المنطقة، والاقتراب، والهبوط. اضغط 🔊 لكل سطر، أو شغّل المحادثة كاملة.', 'A full departure from Jeddah to Riyadh and an arrival to Jeddah: ATC clearance and destination, taxi, take-off, departure radar, area control, approach and landing. Press 🔊 for each line, or play the whole exchange.')}</p>
+  <p class="small muted" style="margin:4px 0 0">🎧 ${tr('بالأصوات ومؤثر اللاسلكي نفسها المستخدمة في الدورة 104.', 'In the same voices and radio effect as course 104.')}</p></div>
+  ${ph.map((p) => `<h3 style="margin:6px 4px 0">${tr(p[0], p[1])}</h3>` + p[2].map((k) => dialog(k, LANG === 'en' ? DATA.ex[k].title : DATA.ex[k].ar, tr(ACNOTE[k][0], ACNOTE[k][1]), ACROLE)).join('')).join('')}`;
+}
+function vListen() {
+  return `<div class="card"><h2>${tr('تمارين الاستماع', 'Listening exercises')}</h2>
+  <p class="muted">${tr('ستة تمارين من الدورة 104. في كل تمرين يُذاع كل بند مرتين، فاكتب إجابتك في التوقف بعد المرة الثانية، ثم اكشف الإجابة لتتحقق.', 'Six exercises from course 104. Each item is played twice; write your answer in the pause after the second play, then reveal the answer to check.')}</p>${voiceNote()}</div>
+  ${DATA.lx.map((x) => `<div class="card"><h2>${x.id} · ${esc(LANG === 'en' ? x.title : LXAR[x.id][0])}</h2><p class="muted" style="margin:0">${esc(LANG === 'en' ? x.task : LXAR[x.id][1])}</p>
+    <audio controls preload="none" src="${AU + x.file}" style="width:100%;margin:10px 0" onplay="PLAYER.pause()"></audio>
+    ${x.id === 'LX3' ? `<button class="btn s" onclick="go('ex');startEx('lx3')">${tr('حلّه تفاعلياً ←', 'Answer it interactively →')}</button>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn s" onclick="SHOW['${x.id}']=!SHOW['${x.id}'];render()">${SHOW[x.id] ? tr('إخفاء الإجابات', 'Hide answers') : tr('اكشف النصوص والإجابات', 'Show transcripts and answers')}</button></div>
+    ${SHOW[x.id] ? `<ol class="ltr" style="padding-inline-start:22px;margin:10px 0 0">${x.items.map((it) => `<li style="margin:6px 0"><div class="small muted">${it.tr.map((l) => esc(clean(l[1]))).join(' / ')}</div><b>${x.id === 'LX3' ? esc(it.a + ') ' + it.o['ABCD'.indexOf(it.a)]) : esc(it.a)}</b></li>`).join('')}</ol>` : ''}</div>`).join('')}`;
 }
 function vEx() {
-  if (!RUN) return `<div class="card"><h2>${tr('التمارين', 'Exercises')}</h2><p class="muted">${tr('تمارين قصيرة تتغير أسئلتها في كل مرة. لا تُحفظ نتائجها، فتدرّب بحرية.', 'Short exercises with different questions each time. Results are not saved, so practise freely.')}</p>
+  if (!RUN) return `<div class="card"><h2>${tr('اختبر نفسك', 'Self-test')}</h2><p class="muted">${tr('تمارين قصيرة تتغير أسئلتها في كل مرة، مبنية على مصطلحات الدورة 104 وأمثلتها. لا تُحفظ نتائجها، فتدرّب بحرية.', 'Short exercises built on the terms and examples of course 104, with different questions each time. Results are not saved, so practise freely.')}</p>
     <div class="pick">${Object.entries(EX).map(([k, e]) => `<button onclick="startEx('${k}')"><b>${tr(e.ar, e.en)}</b><span>${tr(e.sub[0], e.sub[1])}</span></button>`).join('')}</div></div>`;
   const q = RUN.qs[RUN.i];
   if (!q) {
@@ -291,15 +282,13 @@ function vEx() {
   const e = EX[RUN.k];
   return `<div class="card"><div class="row" style="justify-content:space-between"><b>${tr(e.ar, e.en)}</b><span class="small muted">${RUN.i + 1} / ${RUN.qs.length}</span></div>
     <div class="bar"><i style="width:${(RUN.i / RUN.qs.length) * 100}%"></i></div><p class="small muted" style="margin:0">${tr(e.sub[0], e.sub[1])}</p>
-    <div class="ex-q">${q.q} ${q.say && !q.sayAfter ? sayBtn(q.say) : ''}</div>
+    <div class="ex-q">${q.q}</div>
     <div class="opts">${q.opts.map((o, j) => `<button class="opt${q.l ? ' l' : ''}${RUN.ans != null ? (j === q.ok ? ' ok' : j === RUN.ans ? ' no' : '') : ''}" ${RUN.ans != null ? 'disabled' : ''} onclick="answer(${j})">${esc(o)}</button>`).join('')}</div>
-    ${RUN.ans != null ? `<div class="row" style="margin-top:12px;justify-content:space-between"><span>${RUN.ans === q.ok ? '✅ ' + tr('صحيح', 'Correct') : '❌ ' + tr('غير صحيح', 'Not quite')}${q.expl ? ` <span class="small muted">· ${esc(Array.isArray(q.expl) ? (LANG === 'en' ? q.expl[1] : q.expl[0]) : q.expl)}</span>` : ''}${q.sayAfter ? ' ' + sayBtn(q.say) : ''}</span>
+    ${RUN.ans != null ? `<div class="row" style="margin-top:12px;justify-content:space-between"><span>${RUN.ans === q.ok ? '✅ ' + tr('صحيح', 'Correct') : '❌ ' + tr('غير صحيح', 'Not quite')}${q.expl ? ` <span class="small muted">· ${esc(LANG === 'en' ? q.expl[1] : q.expl[0])}</span>` : ''}</span>
       <button class="btn" onclick="RUN.i++;RUN.ans=null;render()">${RUN.i + 1 < RUN.qs.length ? tr('التالي', 'Next') : tr('النتيجة', 'Result')}</button></div>` : ''}</div>`;
 }
-function startEx(k) { _said = -1; RUN = { k, qs: EX[k].make(), i: 0, score: 0, ans: null }; render(); }
+function startEx(k) { RUN = { k, qs: EX[k].make(), i: 0, score: 0, ans: null }; render(); }
 function answer(j) { if (RUN.ans != null) return; RUN.ans = j; if (j === RUN.qs[RUN.i].ok) RUN.score++; render(); }
-let _said = -1;
-const _next = () => { const q = RUN && RUN.qs[RUN.i]; if (q && q.auto && RUN.ans == null && _said !== RUN.i) { _said = RUN.i; setTimeout(() => speak(q.say), 300); } };
 
 function render() {
   const en = LANG === 'en'; document.documentElement.lang = LANG; document.documentElement.dir = en ? 'ltr' : 'rtl';
@@ -307,12 +296,11 @@ function render() {
   $('#lang').textContent = en ? '🌐 العربية' : '🌐 English'; $('#home').textContent = tr('الصفحة الرئيسية', 'Home page'); $('#bn').textContent = tr('منصة تدريب المراقبة الجوية', 'ATC Training Platform');
   $('#kick').textContent = tr('قبل 051 · مفتوحة للجميع دون تسجيل', 'Before 051 · open to everyone, no account needed');
   $('#h1').textContent = tr('لغة الطيران', 'Aviation Language');
-  $('#lead').textContent = tr('مصطلحات ICAO القياسية مع النطق المسموع، وكيف تُرسَل الأرقام، وأمثلة الفريزولوجي وإعادة القراءة، وتمارين لتثبيت المعاني.', 'ICAO standard terms with audible pronunciation, how numbers are transmitted, phraseology and readback examples, and exercises to fix the meanings.');
+  $('#lead').textContent = tr('مصطلحات اتصالات المطار والكلمات القياسية لـ ICAO، مع مقاطع صوتية للنطق، وأمثلة نموذجية للفريزولوجي، وتمارين استماع واختبارات لتثبيت المعاني.', 'Airport communication terms and ICAO standard words, with audio for pronunciation, model phraseology examples, and listening exercises and tests to fix the meanings.');
   $('#tabs').innerHTML = TABS.map((t) => `<button class="${t[0] === TAB ? 'on' : ''}" onclick="go('${t[0]}')">${t[1]} ${tr(t[2], t[3])}</button>`).join('');
-  const body = { alpha: vAlpha, nums: vNums, words: vWords, phrase: vPhrase, ex: vEx }[TAB]();
+  const body = { alpha: vAlpha, nums: vNums, terms: vTerms, phrase: vPhrase, aircraft: vAircraft, listen: vListen, ex: vEx }[TAB]();
   $('#root').innerHTML = body + `<div class="cta"><p>${tr('الخطوة التالية: الدروس التأسيسية 051، مفتوحة للقراءة دون تسجيل.', 'Next step: the 051 foundation lessons, open to read without an account.')}</p><a class="btn" href="/051/">${tr('ابدأ 051 ←', 'Start 051 →')}</a></div>`;
-  $('#foot').textContent = tr('مادة تعليمية مبسطة مبنية على ICAO Doc 4444 والملحق 10، وليست بديلاً عن الوثائق الرسمية. لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.', 'Simplified learning material based on ICAO Doc 4444 and Annex 10; not a substitute for the official documents. We do not grant a technical certificate or licence; we help with training, learning, sharing information and raising awareness.');
-  _next();
+  $('#foot').textContent = tr('مادة تعليمية مبسطة مبنية على ICAO الملحق 10 وDoc 4444، وليست بديلاً عن الوثائق الرسمية. الأصوات مولّدة حاسوبياً. لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.', 'Simplified learning material based on ICAO Annex 10 and Doc 4444; not a substitute for the official documents. Voices are computer-generated. We do not grant a technical certificate or licence; we help with training, learning, sharing information and raising awareness.');
 }
 render();
 </script>
