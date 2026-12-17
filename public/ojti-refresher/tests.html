@@ -121,20 +121,21 @@ function wireR1(){const f=$('#fr1');if(!f)return;let rows=f.querySelectorAll('#l
 
 /* ---------- written test ---------- */
 function vWritten(){const W=S.written;clearInterval(TIMER);
-  if(W.status==='preview')return PV()+`<div class="card"><h2>Written test</h2><p class="mut">40 questions, ${W.minutes} minutes, one attempt, pass mark ${W.pass} of 40. Participants enter the invigilator's name, then the clock starts. Correct answers are marked here for you only.</p>
+  if(W.status==='preview')return PV()+`<div class="card"><h2>Written test</h2><p class="mut">40 questions, ${W.minutes} minutes, one attempt, pass mark ${W.pass} of 40. Participants tick a pledge to answer on their own, then the clock starts; each sees the questions in a different order. Correct answers are marked here for you only.</p>
    ${W.questions.map((q,i)=>`<div class="q"><span class="n">${i+1}</span>${esc(q.q)}<div class="opts">${q.o.map((o,j)=>{const L='ABCD'[j];const ok=W.key[i]===L;return `<label style="${ok?'border-color:var(--ok);background:var(--soft)':''}"><span><b>${L}</b> ${esc(o)}${ok?' <span class="ans ok">✓ correct</span>':''}</span></label>`;}).join('')}</div></div>`).join('')}</div>`;
   if(W.status==='submitted')return `<div class="card"><h2>Written test</h2><p><span class="res ${W.passed?'ok':'no'}">${W.score} of 40 · ${W.passed?'Pass':'Not yet'}</span> <span class="small mut">Pass mark ${W.pass} of 40.${W.late?' Sent after the time limit.':''}</span></p>
     <p class="mut">Sent ${esc(W.submitted_at.slice(0,16).replace('T',' '))}. The result is confirmed by the nominated person within three working days. The questions and answers are not shown, so the test stays the same for every participant.</p></div>`;
   if(W.status==='not_started')return `<div class="card"><h2>Written test</h2><p class="mut">40 questions, ${W.minutes} minutes, one attempt. Pass mark ${W.pass} of 40.</p>
-    <div class="note">Sit the test at your training unit with the invigilator your unit named (Form R6), camera on in Teams. The clock starts when you press Start and keeps running if you close the page; your answers are saved as you go. At 60 minutes the test is sent as it stands.</div>
-    <form id="fstart" style="margin-top:14px"><label class="f">Invigilator's name<input type="text" name="inv" maxlength="80" required></label>
+    <div class="note">Sit the test online from your own place, at the time your instructor gives. Use a computer and keep the Teams meeting open. The clock starts when you press Start and keeps running if you close the page; your answers are saved as you go. At 60 minutes the test is sent as it stands.</div>
+    <form id="fstart" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="checkbox" name="pledge" style="margin-top:5px;width:auto;min-height:0"><span>I will answer on my own, without help from anyone and without sharing the questions.</span></label>
     <div class="row" style="margin-top:12px"><button class="btn or">Start the test</button><span class="err" id="serr"></span></div></form></div>`;
   const a=W.answers||[];
-  return `<div class="timer"><span>Written test · invigilator ${esc(W.invigilator)}</span><span id="clock"></span></div>
-  <div class="card"><form id="fw">${W.questions.map((q,i)=>`<div class="q"><span class="n">${i+1}</span>${esc(q.q)}<div class="opts">${q.o.map((o,j)=>{const L='ABCD'[j];return `<label><input type="radio" name="w${i}" value="${L}" ${a[i]===L?'checked':''}><span><b>${L}</b> ${esc(o)}</span></label>`;}).join('')}</div></div>`).join('')}
+  const ord=W.order||W.questions.map((_,i)=>i);
+  return `<div class="timer"><span>Written test · 40 questions · answer all</span><span id="clock"></span></div>
+  <div class="card"><form id="fw">${ord.map((i,pos)=>{const q=W.questions[i];return `<div class="q"><span class="n">${pos+1}</span>${esc(q.q)}<div class="opts">${q.o.map((o,j)=>{const L='ABCD'[j];return `<label><input type="radio" name="w${i}" value="${L}" ${a[i]===L?'checked':''}><span><b>${L}</b> ${esc(o)}</span></label>`;}).join('')}</div></div>`;}).join('')}
   <div class="row" style="margin-top:14px"><button class="btn or">Send my answers</button><span class="small mut" id="saved"></span><span class="err" id="werr"></span></div></form></div>`;}
 function wAnswers(){const f=$('#fw');return S.written.questions.map((_,i)=>(f.querySelector(`input[name=w${i}]:checked`)||{}).value||'');}
-function wireWritten(){const fs=$('#fstart');if(fs)fs.onsubmit=async e=>{e.preventDefault();try{const r=await api('/written/start',{invigilator:fs.elements.inv.value});S.written=r.written;render();}catch(x){$('#serr').textContent=x.message;}};
+function wireWritten(){const fs=$('#fstart');if(fs)fs.onsubmit=async e=>{e.preventDefault();if(!fs.elements.pledge.checked){$('#serr').textContent='Tick the pledge to start.';return;}try{const r=await api('/written/start',{pledge:true});S.written=r.written;render();}catch(x){$('#serr').textContent=x.message;}};
   const f=$('#fw');if(!f)return;let left=S.written.seconds_left;const end=Date.now()+left*1000;
   const tick=async()=>{left=Math.max(0,Math.round((end-Date.now())/1000));$('#clock').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`;
     if(left<=0){clearInterval(TIMER);await send(true);}};tick();TIMER=setInterval(tick,1000);
