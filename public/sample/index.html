@@ -67,7 +67,11 @@ function render() {
   document.documentElement.lang = LANG; document.documentElement.dir = ar ? 'rtl' : 'ltr';
   $('#lang').textContent = ar ? '🌐 English' : '🌐 عربي'; $('#homeA').textContent = ar ? 'الصفحة الرئيسية' : 'Home page';
   $('#sub').textContent = ar ? 'درس نموذجي مجاني' : 'Free sample lesson'; $('.brand b').textContent = ar ? 'منصة تدريب المراقبة الجوية' : 'ATC Training Platform';
-  document.title = (ar ? l.ar.title : l.title) + (ar ? ' — درس نموذجي' : ' — sample lesson');
+  document.title = (ar ? l.ar.title : l.title) + (ar ? ' | درس مراقبة جوية مجاني' : ' | free ATC lesson') + ' — ATC Training Platform';
+  const canon = document.querySelector('link[rel=canonical]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'canonical' }));
+  canon.href = 'https://atc-training.science/sample/?p=' + encodeURIComponent(D.prog) + '&l=' + encodeURIComponent(l.id);
+  const desc = document.querySelector('meta[name=description]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'description' }));
+  desc.content = (ar ? 'درس مجاني في المراقبة الجوية: ' + l.ar.title + ' — ' : 'Free air traffic control lesson: ' + l.title + ' — ') + (ar ? D.program.ar : D.program.title) + ' (ICAO).';
   const obj = (t.objectives && t.objectives.length ? t.objectives : l.objectives);
   $('#main').innerHTML = `<div class="lesson ${ar ? 'ar' : ''}"><span class="free">${ar ? 'درس نموذجي مجاني' : 'Free sample lesson'}</span>
   <div class="kick">${esc(D.prog)} · ${esc(ar ? D.program.ar : D.program.title)} · ${esc(l.module)} · ${ar ? 'نحو' : 'about'} ${l.min || 15} ${ar ? 'دقيقة' : 'min'}</div>

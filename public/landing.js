@@ -110,7 +110,8 @@
     if (!DATA) { try { DATA = await api('/public/home'); } catch { DATA = { catalog: [], samples: [], news: [], events: [], rating: { n: 0, avg: 0 } }; } }
     const D = DATA; const lang = getLang(); const t = T[lang]; const en = lang === 'en';
     const pick = (x, k) => (en && x[k + '_en']) || x[k] || '';
-    document.documentElement.lang = lang; document.documentElement.dir = t.dir; document.title = t.brand;
+    document.documentElement.lang = lang; document.documentElement.dir = t.dir;
+    document.title = en ? 'ATC Training Platform | Air traffic control lessons and simulators (ICAO)' : 'منصة تدريب المراقبة الجوية | دروس ومحاكيات المراقبة الجوية بمعايير ICAO';
     const signed = !!me;
     const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(pick(x, 'value'))}</b><span>${esc(pick(x, 'label'))}</span><small>${esc(pick(x, 'note'))}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t.srcLink} ↗</a>` : ''}</small></div>`).join('');
     const cat = D.catalog.map((c) => `<div class="lp-prog"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>

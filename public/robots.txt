@@ -1,0 +1,8 @@
+# ATC Training Platform — search engines may read the public pages
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /*/admin
+
+Sitemap: https://atc-training.science/sitemap.xml
