@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لغة الطيران: مصطلحات ICAO والنطق والفريزولوجي — منصة تدريب المراقبة الجوية</title>
+<meta name="description" content="الأبجدية الصوتية والأرقام والكلمات القياسية لـ ICAO مع النطق المسموع، وأمثلة الفريزولوجي وإعادة القراءة، وتمارين تفاعلية مجانية.">
+<link rel="canonical" href="https://atc-training.science/language/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ATC Training Platform"><meta property="og:image" content="https://atc-training.science/og.png">
+<meta property="og:title" content="Aviation Language — ICAO terms, pronunciation and phraseology">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF;--g:#F2B33D;--ok:#1F7A4D;--bad:#B3261E}
+*{box-sizing:border-box}body{margin:0;background:#F4F7FB;color:var(--n);font:16px/1.8 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+header{background:var(--n);color:#fff}header .in{max-width:1000px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.hero{background:var(--n);color:#fff;padding:18px 0 34px}.hero .in{max-width:1000px;margin:0 auto;padding:0 20px}
+.hero .k{color:var(--g);font-weight:700;font-size:15px}.hero h1{margin:2px 0 6px;font-size:clamp(24px,4vw,34px);line-height:1.35}.hero p{margin:0;color:#C9D6E8;max-width:720px}
+nav.tabs{max-width:1000px;margin:-18px auto 0;padding:0 16px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{flex:0 0 auto;border:1px solid var(--ln);background:#fff;color:var(--n);border-radius:999px;padding:8px 16px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+nav.tabs button.on{background:var(--b);border-color:var(--b);color:#fff}
+main{max-width:1000px;margin:14px auto 30px;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:clamp(16px,3vw,26px)}
+h2{margin:0 0 6px;font-size:21px}h3{margin:16px 0 8px;font-size:18px}.muted{color:var(--mut)}.small{font-size:14px}
+.ltr{direction:ltr;text-align:left}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tile{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:#FBFCFE;cursor:pointer;text-align:left;direction:ltr;font:inherit;color:inherit;display:block;width:100%}
+.tile:hover{border-color:#B9C9E0}.tile b{font:700 20px Inter,sans-serif;color:var(--b)}.tile .w{font:600 17px Inter,sans-serif;display:block}.tile .p{font:13px Inter,sans-serif;color:var(--mut);letter-spacing:.5px}
+.tile.playing{border-color:var(--g);box-shadow:0 0 0 3px #F2B33D55}
+.say{border:0;background:#EAF1FB;color:var(--b);border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:16px;flex:0 0 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--ln);padding:8px 6px;vertical-align:top;text-align:start}th{font-size:13px;color:var(--mut);font-weight:600}
+td.t{font:600 15px Inter,sans-serif;direction:ltr;text-align:left;white-space:nowrap}
+.tx{direction:ltr;text-align:left;font:15px Inter,sans-serif;border-radius:12px;padding:10px 12px;margin:6px 0;display:flex;gap:10px;align-items:flex-start}
+.tx.atc{background:#EAF1FB}.tx.pil{background:#F3F6F2}.tx .who{font-weight:700;min-width:44px;color:var(--mut);font-size:13px;padding-top:2px}.tx .say{margin-inline-start:auto}
+mark{background:#FFE9B5;color:inherit;border-radius:4px;padding:0 2px}
+.note{background:#FFF8EC;border:1px solid #F2D9A8;color:#6B4E0E;border-radius:12px;padding:10px 14px;font-size:15px}
+.ex-q{font-size:18px;font-weight:600;margin:8px 0}.ex-q .ltr{display:block;font:600 19px Inter,sans-serif}
+.opts{display:grid;gap:8px}.opt{border:1px solid var(--ln);border-radius:12px;padding:10px 14px;background:#fff;cursor:pointer;font:inherit;text-align:start;color:inherit}
+.opt.l{direction:ltr;text-align:left;font-family:Inter,sans-serif}.opt:hover{border-color:#B9C9E0}.opt.ok{background:#E7F6EE;border-color:#8CCFAA}.opt.no{background:#FCEBEA;border-color:#EBA6A1}
+.bar{height:6px;background:#EEF2F7;border-radius:6px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:var(--b)}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 18px;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;background:var(--g);color:var(--n);border:0;cursor:pointer}
+.btn.s{background:#EAF1FB;color:var(--b)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pick{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.pick button{text-align:start;border:1px solid var(--ln);border-radius:14px;padding:14px;background:#FBFCFE;cursor:pointer;font:inherit;color:inherit}
+.pick button b{display:block;font-size:17px}.pick button span{font-size:14px;color:var(--mut)}
+.cta{background:var(--n);color:#fff;border-radius:16px;padding:20px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.cta p{margin:0;color:#C9D6E8}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 30px}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/#/welcome"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button class="hb" id="lang" onclick="toggle()">🌐 English</button><a class="hb" href="/#/welcome" id="home">الصفحة الرئيسية</a></div></div></header>
+<section class="hero"><div class="in"><div class="k" id="kick"></div><h1 id="h1"></h1><p id="lead"></p></div></section>
+<nav class="tabs" id="tabs"></nav>
+<main id="root"></main>
+<footer id="foot"></footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getLang = () => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } };
+let LANG = getLang(); const tr = (ar, en) => (LANG === 'en' ? en : ar);
+function toggle() { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); }
+
+// ---------- speech (browser voice, English) ----------
+let RATE = 0.85, VOICE = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const v = speechSynthesis.getVoices().filter((x) => /^en[-_]/i.test(x.lang));
+  VOICE = v.find((x) => /en[-_]GB/i.test(x.lang)) || v.find((x) => /en[-_]US/i.test(x.lang)) || v[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, el) {
+  if (!('speechSynthesis' in window)) { alert(tr('متصفحك لا يدعم النطق الصوتي. جرّب Chrome أو Safari.', 'Your browser does not support speech. Try Chrome or Safari.')); return; }
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = VOICE ? VOICE.lang : 'en-GB'; if (VOICE) u.voice = VOICE; u.rate = RATE;
+  document.querySelectorAll('.playing').forEach((x) => x.classList.remove('playing'));
+  if (el) { el.classList.add('playing'); u.onend = () => el.classList.remove('playing'); }
+  speechSynthesis.speak(u);
+}
+const sayBtn = (text) => `<button class="say" title="▶" onclick="speak(${esc(JSON.stringify(text))}, this.closest('.tx,.tile,tr'))">🔊</button>`;
+
+// ---------- content ----------
+// ICAO spelling alphabet (Annex 10 Vol II); `s` = what the voice is asked to say where the plain word would be misread
+const ALPHA = [['A','Alfa','AL fah','al fah'],['B','Bravo','BRAH voh'],['C','Charlie','CHAR lee'],['D','Delta','DELL tah'],['E','Echo','ECK oh'],['F','Foxtrot','FOKS trot'],['G','Golf','golf'],['H','Hotel','hoh TELL'],['I','India','IN dee ah'],['J','Juliett','JEW lee ETT'],['K','Kilo','KEY loh'],['L','Lima','LEE mah'],['M','Mike','mike'],['N','November','no VEM ber'],['O','Oscar','OSS cah'],['P','Papa','pah PAH'],['Q','Quebec','keh BECK','keh beck'],['R','Romeo','ROW me oh'],['S','Sierra','see AIR rah'],['T','Tango','TANG go'],['U','Uniform','YOU nee form'],['V','Victor','VIK tah'],['W','Whiskey','WISS key'],['X','X-ray','ECKS ray'],['Y','Yankee','YANG key'],['Z','Zulu','ZOO loo']];
+const NUMS = [['0','Zero','ZE ro','zero'],['1','One','WUN','wun'],['2','Two','TOO','too'],['3','Three','TREE','tree'],['4','Four','FOW er','fower'],['5','Five','FIFE','fife'],['6','Six','SIX','six'],['7','Seven','SEV en','seven'],['8','Eight','AIT','ait'],['9','Nine','NIN er','niner'],['00','Hundred','HUN dred','hundred'],['000','Thousand','TOU SAND','tousand'],['.','Decimal','DAY SEE MAL','day see mal']];
+const SPK = { '0': 'zero', '1': 'wun', '2': 'too', '3': 'tree', '4': 'fower', '5': 'fife', '6': 'six', '7': 'seven', '8': 'ait', '9': 'niner' };
+const digits = (s) => String(s).split('').map((c) => (c === '.' ? 'decimal' : { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine' }[c] || c)).join(' ');
+const voiced = (s) => s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|thousand|decimal)\b/gi, (w) => ({ one: 'wun', two: 'too', three: 'tree', four: 'fower', five: 'fife', eight: 'ait', nine: 'niner', thousand: 'tousand', decimal: 'day see mal' }[w.toLowerCase()] || w));
+
+// a written instruction → how it is said on the radio (digits one by one, thousands for altitudes, letters in the alphabet)
+function radio(t) {
+  const W = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine' };
+  const d = (n) => n.split('').map((c) => W[c]).join(' ');
+  t = t.replace(/(\d+)(\d{3}) feet/g, (m, th, h) => d(th) + ' thousand' + (h === '000' ? '' : ' ' + W[h[0]] + ' hundred') + ' feet');
+  t = t.replace(/(\d+)\.(\d+)/g, (m, a, b) => d(a) + ' decimal ' + d(b));
+  t = t.replace(/\b(\d+)([LRC])\b/g, (m, n, s) => d(n) + ' ' + { L: 'left', R: 'right', C: 'centre' }[s]);
+  t = t.replace(/\b\d+\b/g, (n) => d(n));
+  t = t.replace(/\b([A-H])\b(?=,|$| )/g, (m, c) => ALPHA.find((x) => x[0] === c)[1]);
+  return voiced(t);
+}
+// how numbers are transmitted: [what, written, spoken, ar note, en note]
+const NRULES = [
+  ['Flight level', 'FL 350', 'flight level three five zero', 'كل رقم وحده', 'each digit separately'],
+  ['Flight level', 'FL 100', 'flight level one zero zero', 'كل رقم وحده، ولا يقال «hundred»', 'each digit; never “hundred”'],
+  ['Altitude', '10 000 ft', 'one zero thousand feet', 'الآلاف رقماً رقماً ثم «thousand»', 'thousands digit by digit, then “thousand”'],
+  ['Altitude', '2 500 ft', 'two thousand five hundred feet', 'الآلاف ثم المئات', 'thousands, then hundreds'],
+  ['Heading', 'HDG 090', 'heading zero nine zero', 'ثلاثة أرقام دائماً', 'always three digits'],
+  ['Speed', '250 kt', 'two five zero knots', 'كل رقم وحده', 'each digit separately'],
+  ['Frequency', '118.1', 'one one eight decimal one', 'الفاصلة تُنطق «decimal»', 'the point is “decimal”'],
+  ['Frequency', '124.375', 'one two four decimal three seven five', 'تُنطق كل الخانات', 'all digits are spoken'],
+  ['QNH', '1013 hPa', 'QNH one zero one three', 'كل رقم وحده', 'each digit separately'],
+  ['Squawk', '4521', 'squawk four five two one', 'رمز المرسِل المستجيب رقماً رقماً', 'transponder code digit by digit'],
+  ['Runway', 'RWY 28R', 'runway two eight right', 'الرقم ثم الجهة', 'number, then side'],
+  ['Wind', '240° / 15 kt', 'wind two four zero degrees one five knots', 'الاتجاه ثم السرعة', 'direction, then speed'],
+  ['Time', '09:20 UTC', 'zero nine two zero', 'أو الدقائق فقط «two zero» إن لم يلتبس', 'or minutes only, “two zero”, if clear'],
+  ['Call sign', 'SVA1234', 'Saudia one two three four', 'النداء الهاتفي ثم الأرقام', 'telephony designator, then digits'],
+];
+
+// standard words and phrases (meanings in our own words, after ICAO Doc 4444 / Annex 10)
+const WORDS = [
+  ['ACKNOWLEDGE', 'Let me know that you have received and understood this message.', 'أكّد لي أنك استلمت الرسالة وفهمتها.'],
+  ['AFFIRM', 'Yes.', 'نعم.'],
+  ['APPROVED', 'Permission for the proposed action is granted.', 'الإذن بما طلبته ممنوح.'],
+  ['BREAK', 'Marks the separation between parts of a message.', 'فاصل بين أجزاء الرسالة الواحدة.'],
+  ['BREAK BREAK', 'Separates messages to different aircraft in a busy environment.', 'فاصل بين رسائل لطائرات مختلفة عند الازدحام.'],
+  ['CANCEL', 'Annul the previously transmitted clearance.', 'ألغِ التصريح الذي أُعطي سابقاً.'],
+  ['CHECK', 'Examine a system or procedure. No answer is normally expected.', 'افحص نظاماً أو إجراءً، ولا يُنتظر رد عادةً.'],
+  ['CLEARED', 'Authorised to proceed under the conditions specified.', 'مصرّح لك بالمضي وفق الشروط المذكورة.'],
+  ['CONFIRM', 'I request verification of a clearance, instruction, action or information.', 'أطلب التحقق من تصريح أو تعليمة أو إجراء أو معلومة.'],
+  ['CONTACT', 'Establish communications with…', 'اتصل بـ… (جهة أو تردد).'],
+  ['CORRECT', 'True or accurate.', 'صحيح.'],
+  ['CORRECTION', 'An error was made; the correct version is…', 'وقع خطأ في الإرسال، والصحيح هو…'],
+  ['DISREGARD', 'Ignore.', 'تجاهل (الرسالة السابقة).'],
+  ['HOW DO YOU READ', 'What is the readability of my transmission?', 'ما مدى وضوح إرسالي لديك؟'],
+  ['I SAY AGAIN', 'I repeat for clarity or emphasis.', 'أكرّر للتوضيح أو للتأكيد.'],
+  ['MAINTAIN', 'Continue in accordance with the condition specified, or keep it literally.', 'استمر على الحالة المذكورة (ارتفاع، سرعة…).'],
+  ['MONITOR', 'Listen out on the frequency given.', 'استمع على التردد المذكور دون أن تتصل.'],
+  ['NEGATIVE', 'No; or permission not granted; or that is not correct; or not capable.', 'لا، أو الإذن غير ممنوح، أو غير صحيح، أو غير قادر.'],
+  ['OUT', 'This exchange is ended and no response is expected.', 'انتهى الاتصال ولا يُنتظر رد.'],
+  ['OVER', 'My transmission is ended and I expect a response. Not normally used on VHF.', 'انتهى إرسالي وأنتظر ردك. لا تُستخدم عادة على VHF.'],
+  ['READ BACK', 'Repeat all, or the specified part, of this message back to me exactly as received.', 'أعِد عليّ الرسالة أو الجزء المحدد منها كما استلمته تماماً.'],
+  ['RECLEARED', 'A change has been made to your last clearance and this new clearance replaces it.', 'تغيّر تصريحك السابق، وهذا التصريح الجديد يحل محله.'],
+  ['REPORT', 'Pass me the following information.', 'أبلغني بالمعلومة التالية.'],
+  ['REQUEST', 'I should like to know… or I wish to obtain…', 'أودّ أن أعرف… أو أودّ الحصول على…'],
+  ['ROGER', 'I have received all of your last transmission. Never an answer to a yes/no question.', 'استلمت رسالتك الأخيرة كاملة. لا تُستخدم إجابةً عن سؤال جوابه نعم أو لا.'],
+  ['SAY AGAIN', 'Repeat all, or the following part, of your last transmission.', 'أعِد رسالتك الأخيرة أو الجزء التالي منها.'],
+  ['SPEAK SLOWER', 'Reduce your rate of speech.', 'تحدّث ببطء.'],
+  ['STANDBY', 'Wait and I will call you.', 'انتظر وسأتصل بك.'],
+  ['UNABLE', 'I cannot comply with your request, instruction or clearance.', 'لا أستطيع تنفيذ طلبك أو تعليمتك أو تصريحك.'],
+  ['WILCO', 'I understand your message and will comply with it (will comply).', 'فهمت الرسالة وسأنفذها.'],
+];
+
+// phraseology by phase: [ar title, en title, [[who, text, readback elements…]], ar note, en note]
+const PHASES = [
+  ['التشغيل على الأرض (TWR)', 'Ground movement (TWR)', [
+    ['ATC', 'SAUDIA 123, taxi to holding point runway 28R via A, C, QNH 1012', ['runway 28R', 'A, C', 'holding point', 'QNH 1012']],
+    ['PIL', 'Taxi to holding point runway 28R via A, C, QNH 1012, SAUDIA 123'],
+    ['ATC', 'SAUDIA 123, hold short of runway 28L', ['hold short of runway 28L']],
+    ['PIL', 'Holding short of runway 28L, SAUDIA 123'],
+  ], 'تعليمات الممر والمدرج ونقطة الانتظار والضغط تُعاد كلها. وتعليمة «hold short» يُرد عليها بـ«holding short».', 'Runway, taxi route, holding point and QNH are all read back. “Hold short” is answered with “holding short”.'],
+  ['الإقلاع والهبوط (TWR)', 'Take-off and landing (TWR)', [
+    ['ATC', 'SAUDIA 123, runway 28R, line up and wait', ['runway 28R', 'line up and wait']],
+    ['PIL', 'Runway 28R, line up and wait, SAUDIA 123'],
+    ['ATC', 'SAUDIA 123, wind 270 degrees 12 knots, runway 28R, cleared for take-off', ['runway 28R', 'cleared for take-off']],
+    ['PIL', 'Runway 28R, cleared for take-off, SAUDIA 123'],
+    ['ATC', 'FALCON 45, runway 28L, cleared to land, wind 260 degrees 8 knots', ['runway 28L', 'cleared to land']],
+    ['PIL', 'Runway 28L, cleared to land, FALCON 45'],
+  ], 'تصاريح الدخول إلى المدرج والإقلاع والهبوط تُعاد مع رقم المدرج دائماً. أما الريح فمعلومة لا تلزم إعادتها.', 'Line-up, take-off and landing clearances are always read back with the runway. Wind is information and need not be read back.'],
+  ['الاقتراب والمنطقة (APP / ACC)', 'Approach and area (APP / ACC)', [
+    ['ATC', 'SAUDIA 123, climb to flight level 240', ['flight level 240']],
+    ['PIL', 'Climb flight level 240, SAUDIA 123'],
+    ['ATC', 'SAUDIA 123, turn left heading 270, descend to altitude 4000 feet, QNH 1009', ['left heading 270', 'altitude 4000 feet', 'QNH 1009']],
+    ['PIL', 'Left heading 270, descend altitude 4000 feet, QNH 1009, SAUDIA 123'],
+    ['ATC', 'SAUDIA 123, reduce speed to 210 knots', ['210 knots']],
+    ['PIL', 'Reduce speed 210 knots, SAUDIA 123'],
+    ['ATC', 'SAUDIA 123, squawk 4521', ['4521']],
+    ['PIL', 'Squawk 4521, SAUDIA 123'],
+    ['ATC', 'SAUDIA 123, contact Jeddah Control 124.0', ['Jeddah Control', '124.0']],
+    ['PIL', 'Jeddah Control 124.0, SAUDIA 123'],
+  ], 'المستوى والارتفاع والاتجاه والسرعة والضغط ورمز المرسِل المستجيب والتردد كلها تُعاد. ويُختم الرد بنداء الطائرة.', 'Level, altitude, heading, speed, QNH, squawk and frequency are all read back, ending with the call sign.'],
+];
+
+// ---------- exercises ----------
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, n) => shuffle(a).slice(0, n);
+const EX = {
+  meaning: { ar: 'معاني الكلمات القياسية', en: 'Standard word meanings', sub: ['اختر المعنى الصحيح للكلمة', 'Choose the right meaning'],
+    make: () => sample(WORDS, 10).map((w) => { const others = sample(WORDS.filter((x) => x !== w), 3); const o = shuffle([w, ...others]);
+      return { q: `<span class="ltr">${esc(w[0])}</span>`, say: w[0], opts: o.map((x) => (LANG === 'en' ? x[1] : x[2])), ok: o.indexOf(w), l: LANG === 'en' }; }) },
+  word: { ar: 'اختر الكلمة المناسبة', en: 'Pick the right word', sub: ['أي كلمة قياسية تعبّر عن هذا المعنى؟', 'Which standard word means this?'],
+    make: () => sample(WORDS, 10).map((w) => { const o = shuffle([w, ...sample(WORDS.filter((x) => x !== w), 3)]);
+      return { q: esc(LANG === 'en' ? w[1] : w[2]), opts: o.map((x) => x[0]), ok: o.indexOf(w), l: true, expl: w[0] }; }) },
+  listen: { ar: 'استمع وتهجَّ', en: 'Listen and spell', sub: ['استمع إلى التهجئة ثم اختر ما سمعت', 'Listen to the spelling, then pick what you heard'],
+    make: () => Array.from({ length: 8 }, () => { const mk = () => 'HZ' + Array.from({ length: 3 }, () => ALPHA[Math.floor(Math.random() * 26)][0]).join('');
+      const right = mk(); const o = new Set([right]); while (o.size < 4) { const x = right.split(''); x[2 + Math.floor(Math.random() * 3)] = ALPHA[Math.floor(Math.random() * 26)][0]; o.add(x.join('')); }
+      const opts = shuffle([...o]); return { q: `<span class="muted small">${tr('اضغط 🔊 للاستماع', 'Press 🔊 to listen')}</span>`, say: right.split('').map((c) => (ALPHA.find((a) => a[0] === c)[3] || ALPHA.find((a) => a[0] === c)[1])).join(', '), auto: true, opts, ok: opts.indexOf(right), l: true }; }) },
+  numbers: { ar: 'نطق الأرقام', en: 'Saying numbers', sub: ['كيف تُرسَل هذه القيمة؟', 'How is this value transmitted?'],
+    make: () => sample(NUMQ, 10).map((r) => { const opts = shuffle([r[2], ...r[3]]); return { q: `${esc(r[0])}: <span class="ltr">${esc(r[1])}</span>`, opts, ok: opts.indexOf(r[2]), l: true, say: voiced(r[2]), sayAfter: true }; }) },
+  readback: { ar: 'إعادة القراءة', en: 'Readback', sub: ['اختر إعادة القراءة الصحيحة الكاملة', 'Choose the correct, complete readback'],
+    make: () => shuffle(RB).slice(0, 8).map((r) => { const opts = shuffle([r[1], ...r[2]]); return { q: `<span class="ltr">ATC: ${esc(r[0])}</span>`, opts, ok: opts.indexOf(r[1]), l: true, say: radio(r[0]), expl: r[3] }; }) },
+};
+// [item, written, correct transmission, wrong options]
+const NUMQ = [
+  ['Flight level', 'FL 350', 'flight level three five zero', ['flight level three fifty', 'flight level thirty-five zero', 'three five zero feet']],
+  ['Flight level', 'FL 100', 'flight level one zero zero', ['flight level one hundred', 'flight level ten zero', 'one zero thousand feet']],
+  ['Flight level', 'FL 290', 'flight level two nine zero', ['flight level two ninety', 'flight level twenty-nine zero', 'two nine zero hundred']],
+  ['Altitude', '10 000 ft', 'one zero thousand feet', ['ten thousand feet', 'one zero zero zero zero feet', 'flight level one zero zero']],
+  ['Altitude', '2 500 ft', 'two thousand five hundred feet', ['two five zero zero feet', 'twenty-five hundred feet', 'two point five thousand feet']],
+  ['Altitude', '6 000 ft', 'six thousand feet', ['six zero zero zero feet', 'six triple zero feet', 'flight level zero six zero']],
+  ['Heading', 'HDG 090', 'heading zero nine zero', ['heading ninety', 'heading nine zero', 'heading zero ninety']],
+  ['Heading', 'HDG 005', 'heading zero zero five', ['heading five', 'heading zero five', 'heading double zero five']],
+  ['Speed', '250 kt', 'two five zero knots', ['two fifty knots', 'two hundred fifty knots', 'twenty-five zero knots']],
+  ['Frequency', '118.1', 'one one eight decimal one', ['one eighteen point one', 'one one eight one', 'one one eight point one zero']],
+  ['Frequency', '124.375', 'one two four decimal three seven five', ['one twenty-four decimal three seventy-five', 'one two four three seven five', 'one two four decimal three seven']],
+  ['QNH', '1013 hPa', 'QNH one zero one three', ['QNH ten thirteen', 'QNH one thousand thirteen', 'QNH one zero thirteen']],
+  ['QNH', '998 hPa', 'QNH nine nine eight', ['QNH nine ninety-eight', 'QNH zero nine nine eight', 'QNH nine hundred ninety-eight']],
+  ['Squawk', '4521', 'squawk four five two one', ['squawk forty-five twenty-one', 'squawk four thousand five hundred twenty-one', 'squawk four five two']],
+  ['Runway', 'RWY 28R', 'runway two eight right', ['runway twenty-eight right', 'runway two eight', 'runway right two eight']],
+  ['Wind', '240° / 15 kt', 'wind two four zero degrees one five knots', ['wind two forty degrees fifteen knots', 'wind one five knots two four zero', 'wind two four zero one five']],
+];
+// [instruction, correct readback, wrong readbacks, what matters]
+const RB = [
+  ['SAUDIA 123, climb to flight level 240', 'Climb flight level 240, SAUDIA 123', ['Roger, SAUDIA 123', 'Climb flight level 240', 'Climbing, SAUDIA 123'], ['المستوى ونداء الطائرة', 'the level and the call sign']],
+  ['SAUDIA 123, runway 28R, cleared for take-off', 'Runway 28R, cleared for take-off, SAUDIA 123', ['Cleared for take-off, SAUDIA 123', 'Wilco, SAUDIA 123', 'Runway 28L, cleared for take-off, SAUDIA 123'], ['رقم المدرج مع التصريح', 'the runway with the clearance']],
+  ['FALCON 45, hold short of runway 28L', 'Holding short of runway 28L, FALCON 45', ['Roger, FALCON 45', 'Hold short, FALCON 45', 'Lining up runway 28L, FALCON 45'], ['«holding short» ورقم المدرج', '“holding short” and the runway']],
+  ['SAUDIA 123, contact Jeddah Control 124.0', 'Jeddah Control 124.0, SAUDIA 123', ['Wilco, SAUDIA 123', 'Changing frequency, SAUDIA 123', 'Jeddah Control 124.4, SAUDIA 123'], ['الجهة والتردد', 'the unit and the frequency']],
+  ['SAUDIA 123, squawk 4521', 'Squawk 4521, SAUDIA 123', ['Roger, SAUDIA 123', 'Squawk 4512, SAUDIA 123', 'Squawking, SAUDIA 123'], ['الرمز كما هو', 'the exact code']],
+  ['SAUDIA 123, turn left heading 270', 'Left heading 270, SAUDIA 123', ['Heading 270, SAUDIA 123', 'Right heading 270, SAUDIA 123', 'Turning, SAUDIA 123'], ['جهة الدوران والاتجاه', 'the turn direction and the heading']],
+  ['SAUDIA 123, descend to altitude 4000 feet, QNH 1009', 'Descend altitude 4000 feet, QNH 1009, SAUDIA 123', ['Descend 4000 feet, SAUDIA 123', 'Descend altitude 4000 feet, SAUDIA 123', 'Descend flight level 040, QNH 1009, SAUDIA 123'], ['الارتفاع والضغط معاً', 'the altitude together with the QNH']],
+  ['SAUDIA 123, reduce speed to 210 knots', 'Reduce speed 210 knots, SAUDIA 123', ['Reducing, SAUDIA 123', 'Speed 230 knots, SAUDIA 123', 'Roger, SAUDIA 123'], ['السرعة المحددة', 'the assigned speed']],
+  ['SAUDIA 123, taxi to holding point runway 28R via A, C, QNH 1012', 'Taxi to holding point runway 28R via A, C, QNH 1012, SAUDIA 123', ['Taxi via A, C, SAUDIA 123', 'Taxi to holding point runway 28R, SAUDIA 123', 'Roger, taxiing, SAUDIA 123'], ['المدرج والمسار ونقطة الانتظار والضغط', 'runway, route, holding point and QNH']],
+  ['FALCON 45, runway 28L, cleared to land', 'Runway 28L, cleared to land, FALCON 45', ['Cleared to land, FALCON 45', 'Landing, FALCON 45', 'Runway 28R, cleared to land, FALCON 45'], ['رقم المدرج مع التصريح', 'the runway with the clearance']],
+];
+
+// ---------- views ----------
+const TABS = [['alpha', '🔤', 'الأبجدية', 'Alphabet'], ['nums', '🔢', 'الأرقام', 'Numbers'], ['words', '📘', 'الكلمات القياسية', 'Standard words'], ['phrase', '🎙', 'الفريزولوجي', 'Phraseology'], ['ex', '✅', 'التمارين', 'Exercises']];
+let TAB = (location.hash.slice(1) || 'alpha'); if (!TABS.some((t) => t[0] === TAB)) TAB = 'alpha';
+let RUN = null;
+function go(t) { TAB = t; RUN = null; history.replaceState(null, '', '#' + t); render(); scrollTo({ top: 0, behavior: 'smooth' }); }
+function speedRow() {
+  return `<div class="row small muted" style="margin:4px 0 12px">${tr('سرعة النطق:', 'Speech speed:')}
+    <button class="btn s" style="min-height:32px;padding:0 12px" onclick="RATE=0.65;render()">${RATE === 0.65 ? '✓ ' : ''}${tr('بطيئة', 'Slow')}</button>
+    <button class="btn s" style="min-height:32px;padding:0 12px" onclick="RATE=0.85;render()">${RATE === 0.85 ? '✓ ' : ''}${tr('عادية', 'Normal')}</button>
+    <span>${tr('النطق بصوت المتصفح الإنجليزي، وقد يختلف قليلاً من جهاز لآخر.', 'The voice is your browser’s English voice and may vary slightly between devices.')}</span></div>`;
+}
+function vAlpha() {
+  return `<div class="card"><h2>${tr('الأبجدية الصوتية لـ ICAO', 'ICAO spelling alphabet')}</h2>
+  <p class="muted">${tr('تُستخدم لتهجئة النداءات والنقاط والممرات. المقطع المكتوب بحروف كبيرة يُنطق بتشديد. اضغط أي حرف لتسمعه.', 'Used to spell call signs, waypoints and taxiways. Capital syllables are stressed. Tap any letter to hear it.')}</p>${speedRow()}
+  <div class="grid">${ALPHA.map((a) => `<button class="tile" onclick="speak(${esc(JSON.stringify(a[3] || a[1]))}, this)"><b>${a[0]}</b> <span class="w">${a[1]}</span><span class="p">${a[2]}</span></button>`).join('')}</div>
+  <h3>${tr('جرّب: تهجئة نداء طائرة', 'Try it: spell a call sign')}</h3>
+  <div class="row"><input id="cs" value="HZ-ABC" dir="ltr" maxlength="10" style="font:600 18px Inter,sans-serif;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;width:160px;text-transform:uppercase">
+  <button class="btn" onclick="spell()">🔊 ${tr('تهجَّ', 'Spell')}</button></div><p id="csOut" class="ltr" style="font:600 16px Inter,sans-serif;margin:8px 0 0"></p></div>`;
+}
+function spell() {
+  const v = ($('#cs').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const parts = v.split('').map((c) => { const a = ALPHA.find((x) => x[0] === c); const n = NUMS.find((x) => x[0] === c); return a ? [a[1], a[3] || a[1]] : n ? [n[1], n[3]] : null; }).filter(Boolean);
+  $('#csOut').textContent = parts.map((p) => p[0]).join(' · '); speak(parts.map((p) => p[1]).join(', '));
+}
+function vNums() {
+  return `<div class="card"><h2>${tr('الأرقام', 'Numbers')}</h2><p class="muted">${tr('بعض الأرقام تُنطق بطريقة خاصة حتى لا تلتبس عبر اللاسلكي، مثل 3 «TREE» و5 «FIFE» و9 «NIN-er».', 'Some numbers have a special pronunciation so they are not confused on the radio, such as 3 “TREE”, 5 “FIFE” and 9 “NIN-er”.')}</p>${speedRow()}
+  <div class="grid">${NUMS.map((n) => `<button class="tile" onclick="speak(${esc(JSON.stringify(n[3]))}, this)"><b>${esc(n[0])}</b> <span class="w">${n[1]}</span><span class="p">${n[2]}</span></button>`).join('')}</div></div>
+  <div class="card"><h2>${tr('كيف تُرسَل القيم', 'How values are transmitted')}</h2>
+  <div style="overflow-x:auto"><table><tr><th>${tr('القيمة', 'Item')}</th><th>${tr('مكتوبة', 'Written')}</th><th>${tr('تُنطق', 'Spoken')}</th><th></th><th>${tr('القاعدة', 'Rule')}</th></tr>
+  ${NRULES.map((r) => `<tr><td class="small">${esc(r[0])}</td><td class="t">${esc(r[1])}</td><td class="ltr" style="font-family:Inter,sans-serif">${esc(r[2])}</td><td>${sayBtn(voiced(r[2]))}</td><td class="small muted">${esc(LANG === 'en' ? r[4] : r[3])}</td></tr>`).join('')}</table></div></div>`;
+}
+function vWords() {
+  return `<div class="card"><h2>${tr('الكلمات والعبارات القياسية', 'Standard words and phrases')}</h2>
+  <p class="muted">${tr('كلمات اتفقت عليها ICAO ليكون لكل منها معنى واحد لا يلتبس. المعاني هنا بصياغتنا للتعليم، والمرجع Doc 4444 والملحق 10.', 'Words agreed by ICAO so that each has one unambiguous meaning. Meanings are in our own words for learning; the reference is Doc 4444 and Annex 10.')}</p>${speedRow()}
+  <div style="overflow-x:auto"><table><tr><th>${tr('الكلمة', 'Word')}</th><th></th><th>${tr('المعنى', 'Meaning')}</th></tr>
+  ${WORDS.map((w) => `<tr><td class="t">${esc(w[0])}</td><td>${sayBtn(w[0].toLowerCase())}</td><td>${LANG === 'en' ? esc(w[1]) : `${esc(w[2])}<div class="small muted ltr">${esc(w[1])}</div>`}</td></tr>`).join('')}</table></div>
+  <div class="note" style="margin-top:12px">${tr('أخطاء شائعة: «ROGER» لا تعني «نعم» ولا «سأنفذ»؛ للموافقة «AFFIRM»، وللتنفيذ «WILCO». و«ROGER WILCO» تكرار لا حاجة له.', 'Common mistakes: “ROGER” does not mean “yes” or “will comply”; use “AFFIRM” for yes and “WILCO” to comply. “ROGER WILCO” is redundant.')}</div></div>`;
+}
+function hl(text, keys) { let h = esc(text); (keys || []).forEach((k) => { h = h.split(esc(k)).join(`<mark>${esc(k)}</mark>`); }); return h; }
+function vPhrase() {
+  return `<div class="card"><h2>${tr('الفريزولوجي وإعادة القراءة', 'Phraseology and readback')}</h2>
+  <p class="muted">${tr('أمثلة نموذجية لكل مرحلة. العناصر المظللة في تعليمة المراقب هي ما يجب على الطيار إعادته. الأمثلة على مطار المعمل (مدرجا 28R و28L).', 'Typical examples for each phase. The highlighted parts of the controller’s instruction are what the pilot must read back. Examples use the lab aerodrome (runways 28R and 28L).')}</p>${speedRow()}</div>
+  ${PHASES.map((p) => `<div class="card"><h2>${esc(LANG === 'en' ? p[1] : p[0])}</h2>
+    ${p[2].map((x) => `<div class="tx ${x[0] === 'ATC' ? 'atc' : 'pil'}"><span class="who">${x[0] === 'ATC' ? 'ATC' : 'PILOT'}</span><span>${hl(x[1], x[2])}</span>${sayBtn(radio(x[1]))}</div>`).join('')}
+    <div class="note" style="margin-top:10px">${esc(LANG === 'en' ? p[4] : p[3])}</div></div>`).join('')}`;
+}
+function vEx() {
+  if (!RUN) return `<div class="card"><h2>${tr('التمارين', 'Exercises')}</h2><p class="muted">${tr('تمارين قصيرة تتغير أسئلتها في كل مرة. لا تُحفظ نتائجها، فتدرّب بحرية.', 'Short exercises with different questions each time. Results are not saved, so practise freely.')}</p>
+    <div class="pick">${Object.entries(EX).map(([k, e]) => `<button onclick="startEx('${k}')"><b>${tr(e.ar, e.en)}</b><span>${tr(e.sub[0], e.sub[1])}</span></button>`).join('')}</div></div>`;
+  const q = RUN.qs[RUN.i];
+  if (!q) {
+    const pct = Math.round((RUN.score / RUN.qs.length) * 100);
+    return `<div class="card" style="text-align:center"><h2>${tr('النتيجة', 'Result')}: ${RUN.score} / ${RUN.qs.length}</h2><p style="font:700 40px Inter,sans-serif;margin:6px 0;color:${pct >= 80 ? 'var(--ok)' : 'var(--bad)'}">${pct}%</p>
+      <p class="muted">${pct >= 80 ? tr('ممتاز. جرّب تمريناً آخر.', 'Well done. Try another exercise.') : tr('راجع القسم ثم أعد المحاولة.', 'Review the section, then try again.')}</p>
+      <div class="row" style="justify-content:center"><button class="btn" onclick="startEx('${RUN.k}')">${tr('أعد التمرين', 'Try again')}</button><button class="btn s" onclick="RUN=null;render()">${tr('تمارين أخرى', 'Other exercises')}</button></div></div>`;
+  }
+  const e = EX[RUN.k];
+  return `<div class="card"><div class="row" style="justify-content:space-between"><b>${tr(e.ar, e.en)}</b><span class="small muted">${RUN.i + 1} / ${RUN.qs.length}</span></div>
+    <div class="bar"><i style="width:${(RUN.i / RUN.qs.length) * 100}%"></i></div><p class="small muted" style="margin:0">${tr(e.sub[0], e.sub[1])}</p>
+    <div class="ex-q">${q.q} ${q.say && !q.sayAfter ? sayBtn(q.say) : ''}</div>
+    <div class="opts">${q.opts.map((o, j) => `<button class="opt${q.l ? ' l' : ''}${RUN.ans != null ? (j === q.ok ? ' ok' : j === RUN.ans ? ' no' : '') : ''}" ${RUN.ans != null ? 'disabled' : ''} onclick="answer(${j})">${esc(o)}</button>`).join('')}</div>
+    ${RUN.ans != null ? `<div class="row" style="margin-top:12px;justify-content:space-between"><span>${RUN.ans === q.ok ? '✅ ' + tr('صحيح', 'Correct') : '❌ ' + tr('غير صحيح', 'Not quite')}${q.expl ? ` <span class="small muted">· ${esc(Array.isArray(q.expl) ? (LANG === 'en' ? q.expl[1] : q.expl[0]) : q.expl)}</span>` : ''}${q.sayAfter ? ' ' + sayBtn(q.say) : ''}</span>
+      <button class="btn" onclick="RUN.i++;RUN.ans=null;render()">${RUN.i + 1 < RUN.qs.length ? tr('التالي', 'Next') : tr('النتيجة', 'Result')}</button></div>` : ''}</div>`;
+}
+function startEx(k) { _said = -1; RUN = { k, qs: EX[k].make(), i: 0, score: 0, ans: null }; render(); }
+function answer(j) { if (RUN.ans != null) return; RUN.ans = j; if (j === RUN.qs[RUN.i].ok) RUN.score++; render(); }
+let _said = -1;
+const _next = () => { const q = RUN && RUN.qs[RUN.i]; if (q && q.auto && RUN.ans == null && _said !== RUN.i) { _said = RUN.i; setTimeout(() => speak(q.say), 300); } };
+
+function render() {
+  const en = LANG === 'en'; document.documentElement.lang = LANG; document.documentElement.dir = en ? 'ltr' : 'rtl';
+  document.title = en ? 'Aviation Language — ICAO terms, pronunciation and phraseology | ATC Training Platform' : 'لغة الطيران: مصطلحات ICAO والنطق والفريزولوجي — منصة تدريب المراقبة الجوية';
+  $('#lang').textContent = en ? '🌐 العربية' : '🌐 English'; $('#home').textContent = tr('الصفحة الرئيسية', 'Home page'); $('#bn').textContent = tr('منصة تدريب المراقبة الجوية', 'ATC Training Platform');
+  $('#kick').textContent = tr('قبل 051 · مفتوحة للجميع دون تسجيل', 'Before 051 · open to everyone, no account needed');
+  $('#h1').textContent = tr('لغة الطيران', 'Aviation Language');
+  $('#lead').textContent = tr('مصطلحات ICAO القياسية مع النطق المسموع، وكيف تُرسَل الأرقام، وأمثلة الفريزولوجي وإعادة القراءة، وتمارين لتثبيت المعاني.', 'ICAO standard terms with audible pronunciation, how numbers are transmitted, phraseology and readback examples, and exercises to fix the meanings.');
+  $('#tabs').innerHTML = TABS.map((t) => `<button class="${t[0] === TAB ? 'on' : ''}" onclick="go('${t[0]}')">${t[1]} ${tr(t[2], t[3])}</button>`).join('');
+  const body = { alpha: vAlpha, nums: vNums, words: vWords, phrase: vPhrase, ex: vEx }[TAB]();
+  $('#root').innerHTML = body + `<div class="cta"><p>${tr('الخطوة التالية: الدروس التأسيسية 051، مفتوحة للقراءة دون تسجيل.', 'Next step: the 051 foundation lessons, open to read without an account.')}</p><a class="btn" href="/051/">${tr('ابدأ 051 ←', 'Start 051 →')}</a></div>`;
+  $('#foot').textContent = tr('مادة تعليمية مبسطة مبنية على ICAO Doc 4444 والملحق 10، وليست بديلاً عن الوثائق الرسمية. لا نمنح شهادة فنية أو إجازة مهنية، وإنما نساعد في التدريب والتعلّم ونشر المعلومات وزيادة الوعي.', 'Simplified learning material based on ICAO Doc 4444 and Annex 10; not a substitute for the official documents. We do not grant a technical certificate or licence; we help with training, learning, sharing information and raising awareness.');
+  _next();
+}
+render();
+</script>
+</body>
+</html>

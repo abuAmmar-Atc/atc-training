@@ -124,7 +124,9 @@
     document.title = en ? 'ATC Training Platform | Air traffic control lessons and simulators (ICAO)' : 'منصة تدريب المراقبة الجوية | دروس ومحاكيات المراقبة الجوية بمعايير ICAO';
     const signed = !!me;
     const stats = (D.stats && D.stats.length ? D.stats : STATS0).map((x) => `<div class="lp-stat"><b>${esc(pick(x, 'value'))}</b><span>${esc(pick(x, 'label'))}</span><small>${esc(pick(x, 'note'))}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${t.srcLink} ↗</a>` : ''}</small></div>`).join('');
-    const cat = D.catalog.map((c) => `<a class="lp-prog" href="/course/?p=${esc(c.id)}"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
+    const langCard = `<a class="lp-prog" href="/language/"><div class="n">ABC</div><div class="t">${en ? 'Aviation Language' : 'لغة الطيران'}</div>
+      <div class="m">${en ? 'ICAO alphabet, numbers and standard words with pronunciation · phraseology and readback · exercises' : 'الأبجدية والأرقام والكلمات القياسية مع النطق · الفريزولوجي وإعادة القراءة · تمارين'}</div><div class="tag open">${en ? 'Open · start here' : 'مفتوحة · ابدأ من هنا'}</div><div class="go">${en ? 'Open the page →' : 'افتح الصفحة ←'}</div></a>`;
+    const cat = langCard + D.catalog.map((c) => `<a class="lp-prog" href="/course/?p=${esc(c.id)}"><div class="n">${esc(c.id)}</div><div class="t">${esc(t.prog[c.id] || (en ? c.title : c.ar))}</div>
       <div class="m">${t.mods(c.modules, c.lessons)}${t.pract[c.id] ? ' · ' + t.pract[c.id] : ''}</div><div class="go">${t.outline}</div></a>`).join('');
     const samples = D.samples.map((s, i) => `<article class="lp-sample">${SAMPLE_ART[i] || ''}<div class="b"><div class="k">${esc(s.prog)} · ${esc(t.prog[s.prog] || '')} · ${s.min || 15} ${t.min}</div>
       <h3>${esc(en ? s.title : s.ar)}</h3>${en ? '' : `<div class="en" dir="ltr">${esc(s.title)}</div>`}<p>${esc(en ? s.sub_en || s.sub : s.sub)}</p><a class="go" href="/sample/?p=${esc(s.prog)}&l=${esc(s.id)}">${t.readFree}</a></div></article>`).join('');
@@ -150,7 +152,8 @@
 <div class="lp-auth"><button type="button" class="lp-btn lang" id="lp-lang" lang="${en ? 'ar' : 'en'}">🌐 ${t.other}</button>${auth}</div></div></header>
 
 <section class="lp-hero"><div class="lp-in lp-flex"><div class="lp-hero-t"><div class="lp-pill">${t.pill}</div><h1>${t.h1}</h1><p>${t.lead}</p>
-<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div></div>
+<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button><a class="lp-btn line big" href="/language/">🎧 ${en ? 'Aviation Language' : 'لغة الطيران'}</a>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div>
+<p class="lp-langnote">${en ? 'Start here: ICAO alphabet, numbers and phraseology with pronunciation and exercises. Open to everyone, no account needed.' : 'ابدأ من هنا: الأبجدية والأرقام والفريزولوجي لـ ICAO مع النطق والتمارين. مفتوحة للجميع دون تسجيل.'}</p></div>
 <div class="lp-hero-art">${RADAR(t.radar)}</div></div></section>
 
 <section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>${t.numT}</h2><p class="lp-sub">${t.numS}</p>
@@ -190,7 +193,7 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 <div class="lp-qr"><img src="/qr.svg" width="150" height="150" alt="${t.qrT}: atc-training.science"><div><b>${t.qrT}</b><p>${t.qrS}</p>
 <a class="lp-sh copy" href="/qr-atc-training.png" download="atc-training-qr.png">⬇ ${t.qrDl}</a></div></div></div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/language/">${en ? 'Aviation Language' : 'لغة الطيران'}</a><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
     // coming back from a research page: go to the research section
     try { const to = sessionStorage.getItem('lp-to'); if (to) { sessionStorage.removeItem('lp-to'); setTimeout(() => { const x = document.getElementById('lp-' + to); if (x) x.scrollIntoView(); }, 50); } } catch {}

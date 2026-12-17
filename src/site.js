@@ -132,7 +132,7 @@ function platformAddress(env) {
 // site map for search engines: the public pages and every published research item
 export async function sitemap(env) {
   const S = 'https://atc-training.science';
-  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/privacy/`, 'yearly', '0.3']];
+  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/privacy/`, 'yearly', '0.3']];
   try { await ensure(env.DB);
     for (const r of (await env.DB.prepare("SELECT id,date FROM site_news WHERE kind='research' ORDER BY date DESC LIMIT 500").all()).results) urls.push([`${S}/research/?id=${r.id}`, 'monthly', '0.7', r.date]);
   } catch {}
