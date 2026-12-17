@@ -78,10 +78,13 @@ function done(k){if(!S)return false;return k==='pre'?!!S.pre.submitted_at:k==='r
 function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===TAB?'on':''} ${done(k)?'done':''}"><span class="d"></span>${l}</a>`).join('');}
 window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||'pre';render();});
 async function load(){try{S=await api('/state');}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/tests.html';return;}$('#who').textContent='';$('#view').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><p><a href="/#/home">Back to the portal</a></p></div>`;return;}
-  $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti/">Classroom Radar</a><a href="/#/home">Portal</a>`;render();}
+  $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti/">Classroom Radar</a>${S.preview?'<a href="/ojti-refresher/results.html">Results and Form R2</a>':''}<a href="/#/home">Portal</a>`;render();}
+const PV=()=>S.preview?`<div class="note" style="border:1.5px solid var(--or)"><b>Instructor preview.</b> This is what participants see, with the correct answers marked for you. Nothing you do here is saved. Participants' results are on <a href="/ojti-refresher/results.html">Results and Form R2</a>.</div>`:'';
 
 /* ---------- pre-course test ---------- */
 function vPre(){const P=S.pre;
+  if(S.preview)return PV()+`<div class="card"><h2>Pre-course test</h2><p class="mut">20 statements, about 15 minutes, True or False. Not graded; each participant sends it once and then sees the key.</p>
+   <table><tr><th>#</th><th>Statement</th><th>Correct</th></tr>${P.statements.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s)}</td><td class="ans ok">${P.key[i]==='T'?'True':'False'}</td></tr>`).join('')}</table></div>`;
   if(P.submitted_at){const rows=P.statements.map((s,i)=>{const ok=P.answers[i]===P.key[i];return `<tr><td>${i+1}</td><td>${esc(s)}</td><td class="ans ${ok?'ok':'no'}">${P.answers[i]==='T'?'True':'False'}</td><td>${P.key[i]==='T'?'True':'False'}</td></tr>`;}).join('');
     return `<div class="card"><h2>Pre-course test</h2><p class="mut">Sent. This test is not graded: it shows where to focus during the course.</p><p><span class="res">${P.score} of 20 correct</span></p>
     <table><tr><th>#</th><th>Statement</th><th>Your answer</th><th>Correct</th></tr>${rows}</table></div>`;}
@@ -92,7 +95,8 @@ function wirePre(){const f=$('#fpre');if(!f)return;f.onsubmit=async e=>{e.preven
   if(a.some(x=>!x)){$('#perr').textContent='Answer all 20 statements first.';return;}try{await api('/pre',{answers:a});await load();}catch(x){$('#perr').textContent=x.message;}};}
 
 /* ---------- Form R1 ---------- */
-function vR1(){const d=(S.r1&&S.r1.data)||{};const self=d.self||[];const log=(d.log&&d.log.length?d.log:[{},{},{}]);
+function vR1(){if(S.preview)return PV()+vR1f().replace('<button class="btn">Save Form R1</button>','<button class="btn" disabled>Save Form R1 (participants only)</button>');return vR1f();}
+function vR1f(){const d=(S.r1&&S.r1.data)||{};const self=d.self||[];const log=(d.log&&d.log.length?d.log:[{},{},{}]);
   return `<div class="card"><h2>Form R1 · Pre-course self-assessment and instructing log</h2><p class="mut">Send before Day 1. You can update it until the course starts.${S.r1?` Last saved ${esc(S.r1.updated_at.slice(0,16).replace('T',' '))}.`:''}</p>
   <form id="fr1"><div class="grid2">
    <label class="f">Unit<input type="text" name="unit" value="${esc(d.unit)}" maxlength="80"></label>
@@ -117,6 +121,8 @@ function wireR1(){const f=$('#fr1');if(!f)return;let rows=f.querySelectorAll('#l
 
 /* ---------- written test ---------- */
 function vWritten(){const W=S.written;clearInterval(TIMER);
+  if(W.status==='preview')return PV()+`<div class="card"><h2>Written test</h2><p class="mut">40 questions, ${W.minutes} minutes, one attempt, pass mark ${W.pass} of 40. Participants enter the invigilator's name, then the clock starts. Correct answers are marked here for you only.</p>
+   ${W.questions.map((q,i)=>`<div class="q"><span class="n">${i+1}</span>${esc(q.q)}<div class="opts">${q.o.map((o,j)=>{const L='ABCD'[j];const ok=W.key[i]===L;return `<label style="${ok?'border-color:var(--ok);background:var(--soft)':''}"><span><b>${L}</b> ${esc(o)}${ok?' <span class="ans ok">✓ correct</span>':''}</span></label>`;}).join('')}</div></div>`).join('')}</div>`;
   if(W.status==='submitted')return `<div class="card"><h2>Written test</h2><p><span class="res ${W.passed?'ok':'no'}">${W.score} of 40 · ${W.passed?'Pass':'Not yet'}</span> <span class="small mut">Pass mark ${W.pass} of 40.${W.late?' Sent after the time limit.':''}</span></p>
     <p class="mut">Sent ${esc(W.submitted_at.slice(0,16).replace('T',' '))}. The result is confirmed by the nominated person within three working days. The questions and answers are not shown, so the test stays the same for every participant.</p></div>`;
   if(W.status==='not_started')return `<div class="card"><h2>Written test</h2><p class="mut">40 questions, ${W.minutes} minutes, one attempt. Pass mark ${W.pass} of 40.</p>
@@ -140,7 +146,7 @@ function wireWritten(){const fs=$('#fstart');if(fs)fs.onsubmit=async e=>{e.preve
   f.onsubmit=e=>{e.preventDefault();send(false);};}
 
 /* ---------- my assessment (Form R2, read only) ---------- */
-function vR2(){const R=S.r2;if(!R)return `<div class="card"><h2>My assessment</h2><p class="mut">Your practical assessment (Form R2) appears here after your assessed run on Day 3.</p></div>`;const d=R.data;
+function vR2(){const R=S.r2;if(S.preview)return PV()+`<div class="card"><h2>My assessment</h2><p class="mut">After the assessed run, the assessor fills in Form R2 on Results and Form R2. The participant then sees it here (grades, timed evidence, interventions and the result) and confirms they have seen it.</p></div>`;if(!R)return `<div class="card"><h2>My assessment</h2><p class="mut">Your practical assessment (Form R2) appears here after your assessed run on Day 3.</p></div>`;const d=R.data;
   return `<div class="card"><h2>My assessment · Form R2</h2><p>Scenario ${esc(d.scenario)} · ${esc(d.date)} · Assessor ${esc(d.assessor)}</p>
   <p><span class="res ${d.result==='competent'?'ok':'no'}">${d.result==='competent'?'Competent: all nine at 3 or 4':'Not yet competent'}</span>${d.below&&d.below.length?` <span class="small mut">Below 3: ${esc(d.below.join(', '))}</span>`:''}</p>
   <table><tr><th>Competency</th><th>Grade</th><th>Timed evidence</th></tr>${S.comp.map((c,i)=>`<tr><td>${i+1} ${esc(c)}</td><td><b>${(d.grades[i]||{}).g||''}</b></td><td>${esc((d.grades[i]||{}).ev)}</td></tr>`).join('')}</table>
