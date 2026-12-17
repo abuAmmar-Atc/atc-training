@@ -23,6 +23,7 @@ export function areaOf(p) {
   if (/^\/(051|052|053|054|055|325)(\/|$)/.test(p)) return 'lessons';
   if (/^\/(twr|app|aps|acs|acp|ojti|ojti-refresher)(\/|$)/.test(p)) return 'practical';
   if (p.startsWith('/privacy')) return 'privacy';
+  if (p.startsWith('/research')) return 'research';
   return '';
 }
 export async function countVisit(req, env, url) {

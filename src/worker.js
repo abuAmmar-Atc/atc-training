@@ -2,7 +2,7 @@
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { lms, lmsSummary, PROGRAMS, THEORY_OF } from './lms.js';
 import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
-import { site, siteAdmin } from './site.js';
+import { site, siteAdmin, sitemap } from './site.js';
 import { runBot } from './bot.js';
 import { countVisit } from './visits.js';
 
@@ -234,6 +234,7 @@ async function handle(req, env) {
   if (url.hostname.endsWith('.workers.dev') && home && req.method === 'GET' && !p.startsWith('/api/') && p !== '/ws')
     return Response.redirect(`https://${home}${p}${url.search}`, 301);
   if (p.startsWith('/api/')) return api(req, env, url);
+  if (p === '/sitemap.xml') return sitemap(env);
 
   if (p === '/ws') {
     // live sessions for the simulators (APP, APS, ACS, ACP): one Durable Object per session code
