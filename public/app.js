@@ -658,8 +658,9 @@ window.members = async (cid) => {
   <div id="addPm"></div><button class="btn">إضافة</button></form></details>`}
   <h3 style="margin-top:12px">المشاركون</h3><p class="small muted">السجلات محفوظة دائماً: المنقول والمُزال يبقى ظاهراً هنا وفي سجله.</p>
   <div class="actions" style="margin-bottom:8px"><button class="btn small ghost" onclick="exportCourse(${cid})">تنزيل سجل الدورة (Excel)</button></div>
+  ${bulkBar('m', cid)}
   <div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>في الدورة</th><th></th></tr>
-  ${rest.map((u) => { const [t, k] = ES[u.enroll_status] || [u.enroll_status, '']; const nm = esc(u.name).replace(/'/g, ''); return `<tr><td>${esc(u.name)}${u.must_change ? ' <span class="badge warn">لم يغيّر المؤقتة</span>' : ''}${u.status !== 'active' ? ' ' + badge(u.status) : ''}</td><td dir="ltr">${/^U[A-Z0-9]{7}$/.test(u.emp_id) && u.source === 'invite' ? '' : esc(u.emp_id)}${u.source === 'invite' && u.email ? `<div class="small muted">${esc(u.email)}</div>` : ''}</td>
+  ${rest.map((u) => { const [t, k] = ES[u.enroll_status] || [u.enroll_status, '']; const nm = esc(u.name).replace(/'/g, ''); return `<tr><td>${u.enroll_status === 'approved' ? `<input type="checkbox" class="pick-m" value="${u.id}" style="width:auto;margin-inline-end:6px">` : ''}${esc(u.name)}${u.must_change ? ' <span class="badge warn">لم يغيّر المؤقتة</span>' : ''}${u.status !== 'active' ? ' ' + badge(u.status) : ''}</td><td dir="ltr">${/^U[A-Z0-9]{7}$/.test(u.emp_id) && u.source === 'invite' ? '' : esc(u.emp_id)}${u.source === 'invite' && u.email ? `<div class="small muted">${esc(u.email)}</div>` : ''}</td>
   <td><span class="badge ${k}">${t}</span></td>
   <td class="actions"><button class="btn small" onclick="record(${u.id})">السجل</button>
   ${u.enroll_status === 'approved' ? `${OV.perms.transfer && others.length ? `<select id="tr${u.id}" style="width:auto"><option value="">نقل إلى…</option>${others.map((o) => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select><button class="btn small ghost" onclick="transfer(${u.id},${cid},'${nm}')">نقل</button>` : ''}
@@ -683,6 +684,23 @@ function bindAddPerson(cid) {
     } catch (x) { msg(m, x.message); }
   };
 }
+// add the ticked trainees to another course (they stay in their current courses)
+const bulkBar = (key, exclude) => { const cs = OV.courses.filter((x) => !x.archived && x.id !== exclude); return cs.length ? `<div class="row" style="align-items:center;gap:8px;margin:8px 0">
+  <label class="small" style="flex:0;white-space:nowrap"><input type="checkbox" style="width:auto" onchange="document.querySelectorAll('.pick-${key}').forEach((x) => { x.checked = this.checked; })"> الكل</label>
+  <select id="bulkTo-${key}" style="flex:1"><option value="">إضافة المحددين إلى دورة أخرى (مع بقائهم في دوراتهم)…</option>${cs.map((o) => `<option value="${o.id}">${esc(o.title)} (${o.type})</option>`).join('')}</select>
+  <button type="button" class="btn small" style="flex:0" onclick="bulkEnroll('${key}')">إضافة</button></div><div id="bulkMsg-${key}"></div>` : ''; };
+window.bulkEnroll = async (key) => {
+  const ids = [...document.querySelectorAll('.pick-' + key + ':checked')].map((x) => Number(x.value));
+  const to = Number(document.getElementById('bulkTo-' + key).value); const m = document.getElementById('bulkMsg-' + key);
+  if (!ids.length) return msg(m, 'حدّد متدرباً واحداً على الأقل.'); if (!to) return msg(m, 'اختر الدورة.');
+  const dest = OV.courses.find((x) => x.id === to);
+  if (!confirm(`إضافة ${ids.length} متدرب إلى «${dest.title}»؟ يبقون في دوراتهم الحالية.`)) return;
+  try {
+    const d = await api('/admin/enroll', { body: { user_ids: ids, course_id: to } });
+    OV = await api('/admin/overview');
+    msg(document.getElementById('bulkMsg-' + key), `أُضيف ${d.added} إلى «${d.course}»${d.already ? ` · ${d.already} مسجّل فيها مسبقاً` : ''}${d.skipped ? ` · ${d.skipped} لم يُضف` : ''}.`, 'ok');
+  } catch (x) { msg(m, x.message); }
+};
 window.approveIn = async (uid, cid) => { try { await api('/admin/approve', { body: { user_id: uid, course_id: cid } }); OV = await api('/admin/overview'); if (/tab=users/.test(location.hash)) tabUsers(); members(cid); } catch (x) { alert(x.message); } };
 window.rejectIn = async (uid, cid) => { if (!confirm('رفض طلب الانضمام؟')) return; try { await api('/admin/reject', { body: { user_id: uid, course_id: cid } }); OV = await api('/admin/overview'); if (/tab=users/.test(location.hash)) tabUsers(); members(cid); } catch (x) { alert(x.message); } };
 window.transfer = async (uid, from, name) => {
@@ -886,8 +904,8 @@ function tabUsers() {
   const ROLE = { chief: 'رئيس المدربين', instructor: 'مدرب', trainee: 'متدرب' };
   const load = async (q = '') => {
     const { users } = await api('/admin/users?q=' + encodeURIComponent(q));
-    document.getElementById('list').innerHTML = `<div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>الدورات</th><th></th></tr>
-    ${users.map((u) => `<tr><td>${esc(u.name)}${u.must_change ? ' <span class="badge warn">مؤقتة</span>' : ''}</td><td dir="ltr">${esc(u.emp_id)}</td><td dir="ltr" class="small">${esc(u.email || '—')}${u.email && !u.email_verified ? ' <span class="badge warn">غير مؤكد</span>' : ''}</td>
+    document.getElementById('list').innerHTML = `${bulkBar('u', 0)}<div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>الدورات</th><th></th></tr>
+    ${users.map((u) => `<tr><td>${u.role === 'trainee' && u.status !== 'disabled' ? `<input type="checkbox" class="pick-u" value="${u.id}" style="width:auto;margin-inline-end:6px">` : ''}${esc(u.name)}${u.must_change ? ' <span class="badge warn">مؤقتة</span>' : ''}</td><td dir="ltr">${esc(u.emp_id)}</td><td dir="ltr" class="small">${esc(u.email || '—')}${u.email && !u.email_verified ? ' <span class="badge warn">غير مؤكد</span>' : ''}</td>
     <td>${ROLE[u.role] || u.role}</td><td>${badge(u.status)}</td><td class="small">${esc(u.courses || '—')}</td>
     <td class="actions">${u.role === 'trainee' ? `<button class="btn small" onclick="record(${u.id})">السجل</button>` : ''}
     <button class="btn small ghost" onclick="resetPw(${u.id},'${esc(u.name).replace(/'/g, '')}')">كلمة مرور مؤقتة</button>

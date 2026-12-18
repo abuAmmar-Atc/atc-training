@@ -868,6 +868,33 @@ async function admin(req, env, url, a, u) {
     ]);
     return json({ ok: true });
   }
+  // add one or several trainees to another course; they keep their current course(s)
+  if (m === 'POST' && a === '/enroll') {
+    const b = await body_(); const cid = Number(b.course_id);
+    const ids = [...new Set((Array.isArray(b.user_ids) ? b.user_ids : [b.user_ids]).map(Number).filter(Boolean))].slice(0, 300);
+    if (!cid || !ids.length) return err('اختر المتدربين والدورة');
+    if (!inScope(scope, cid)) return err('ليست من دوراتك', 403);
+    const c = await DB.prepare('SELECT id,title,archived FROM courses WHERE id=?').bind(cid).first();
+    if (!c || c.archived) return err('الدورة غير موجودة أو مؤرشفة');
+    let added = 0, already = 0, skipped = 0;
+    for (const uid of ids) {
+      const t = await DB.prepare("SELECT id,role,status FROM users WHERE id=?").bind(uid).first();
+      if (!t || t.role !== 'trainee' || t.status === 'disabled') { skipped++; continue; }
+      if (!isChief(u)) {   // an instructor adds only trainees of his own courses
+        const mine = await DB.prepare(`SELECT course_id FROM enrollments WHERE user_id=? AND status='approved'`).bind(uid).all();
+        if (!mine.results.some((r) => inScope(scope, r.course_id))) { skipped++; continue; }
+      }
+      const prev = await DB.prepare('SELECT status FROM enrollments WHERE user_id=? AND course_id=?').bind(uid, cid).first();
+      if (prev && prev.status === 'approved') { already++; continue; }
+      await DB.batch([
+        DB.prepare("UPDATE users SET status='active' WHERE id=? AND status IN ('pending','rejected')").bind(uid),
+        DB.prepare(`INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'approved') ON CONFLICT(user_id,course_id) DO UPDATE SET status='approved'`).bind(uid, cid),
+        event(DB, uid, cid, 'added', u.id, null, 'additional course'),
+      ]);
+      added++;
+    }
+    return json({ ok: true, added, already, skipped, course: c.title });
+  }
   if (m === 'POST' && a === '/reject') {
     const b = await body_(); const uid = Number(b.user_id);
     const target = await DB.prepare('SELECT status FROM users WHERE id=?').bind(uid).first();
