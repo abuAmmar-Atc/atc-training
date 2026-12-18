@@ -78,7 +78,7 @@ function done(k){if(!S)return false;return k==='pre'?!!S.pre.submitted_at:k==='r
 function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===TAB?'on':''} ${done(k)?'done':''}"><span class="d"></span>${l}</a>`).join('');}
 window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||'pre';render();});
 async function load(){try{S=await api('/state');}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/tests.html';return;}$('#who').textContent='';$('#view').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><p><a href="/#/home">Back to the portal</a></p></div>`;return;}
-  $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti/">Classroom Radar</a>${S.preview?'<a href="/ojti-refresher/results.html">Results and Form R2</a>':''}<a href="/#/home">Portal</a>`;render();}
+  $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti-refresher/levels.html">Intervention levels 0–4</a><a href="/ojti/">Classroom Radar</a>${S.preview?'<a href="/ojti-refresher/results.html">Results and Form R2</a>':''}<a href="/#/home">Portal</a>`;render();}
 const PV=()=>S.preview?`<div class="note" style="border:1.5px solid var(--or)"><b>Instructor preview.</b> This is what participants see, with the correct answers marked for you. Nothing you do here is saved. Participants' results are on <a href="/ojti-refresher/results.html">Results and Form R2</a>.</div>`:'';
 
 /* ---------- pre-course test ---------- */

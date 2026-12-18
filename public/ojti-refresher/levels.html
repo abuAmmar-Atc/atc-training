@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intervention levels 0–4 · OJTI Refresher</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Kufi+Arabic:wght@400;600&display=swap">
+<style>
+/* VOICE: calm classroom explainer for qualified controllers who are new to the intervention ladder.
+   IDEA: the five rungs of a ladder, read from the bottom (silent) to the top (take over).
+   PICTURE: a vertical ladder of five numbered rungs; each opens into its card.
+   COLOUR and TYPE: SACA blue field, white cards, orange for levels 3 and 4 (the ones that take over the action); Outfit + Inter.
+   LAYOUT: blue band, ladder overview, five level cards, time rule, take-over steps, self-check. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#0f1626);--card:light-dark(#fff,#18223a);--ink:light-dark(#1f2937,#e6ebf5);--mut:light-dark(#5a6270,#9aa6bd);--blue:#334f8f;--blue2:light-dark(#334f8f,#8fb0f0);--or:#ff6a13;--line:light-dark(#dbe1ec,#2c3a58);--ok:light-dark(#1d7a46,#5fd08f);--bad:light-dark(#b4261a,#ff8a7a);--soft:light-dark(#e8edf6,#22304f);--osoft:light-dark(#fdece2,#3a2a22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.15;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.ar{font-family:"Noto Kufi Arabic",Inter,sans-serif;direction:rtl;text-align:right;color:var(--mut);font-size:15px;line-height:1.9}
+.top{background:var(--blue);color:#fff;padding:clamp(22px,3.5vw,44px) max(5vw,16px)}
+.in{max-width:980px;margin:0 auto}
+.kick{font-size:14px;opacity:.85}
+.top h1{font-size:clamp(28px,4.5vw,42px);margin:6px 0 10px}
+.top p{margin:0;max-width:62ch;opacity:.92}
+.top .ar{color:#fff;opacity:.85;margin-top:6px}
+.nav{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;font-size:14px}
+.nav a{color:#fff}
+main{padding:24px max(5vw,16px) 60px}
+section{max-width:980px;margin:0 auto 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,26px)}
+h2{font-size:clamp(22px,3vw,28px);margin-bottom:6px}
+.sub{color:var(--mut);margin:0 0 16px}
+/* ladder */
+.ladder{display:flex;flex-direction:column-reverse;gap:8px}
+.rung{display:grid;grid-template-columns:52px 170px 1fr;gap:12px;align-items:center;border-radius:12px;padding:10px 14px;background:var(--soft);text-decoration:none;color:inherit;border:1px solid transparent}
+.rung:hover{border-color:var(--blue2)}
+.rung .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font:700 20px Outfit,sans-serif}
+.rung.hot{background:var(--osoft)}.rung.hot .n{background:var(--or)}
+.rung b{font-family:Outfit,sans-serif;font-size:18px}
+.axis{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:10px}
+/* level cards */
+.lv{display:grid;grid-template-columns:96px 1fr;gap:clamp(14px,2.5vw,24px)}
+.big{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font:700 48px Outfit,sans-serif}
+.hotc .big{background:var(--or)}
+.lv h3{font-size:24px;margin:4px 0 8px}
+.lv .mean{font-size:17px;margin:0 0 10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.box{background:var(--soft);border-radius:10px;padding:12px 14px}
+.hotc .box.when{background:var(--osoft)}
+.box h4{margin:0 0 6px;font:600 15px Outfit,sans-serif;color:var(--blue2);text-transform:uppercase;letter-spacing:.04em}
+.box ul{margin:0;padding-left:18px}
+.say{border-left:0;background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:6px 0;font-style:italic}
+.say b{font-style:normal;color:var(--blue2);margin-right:6px}
+.watch{margin:10px 0 0}.watch b{color:var(--or)}
+/* time rule + steps */
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.four div{background:var(--soft);border-radius:10px;padding:12px;text-align:center}
+.four div:first-child{background:var(--osoft)}
+.four b{display:block;font-family:Outfit,sans-serif;font-size:17px}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+/* quiz */
+.q{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.q p{margin:0 0 10px;font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-width:48px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;padding:0 14px}
+.opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.fb{margin:10px 0 0;font-size:15px;display:none}
+.q.done .fb{display:block}
+.score{font-weight:600;margin-top:12px}
+@media (max-width:640px){.rung{grid-template-columns:44px 1fr}.rung span.what{grid-column:2}.cols,.four{grid-template-columns:1fr 1fr}.lv{grid-template-columns:1fr}.big{width:72px;height:72px;font-size:36px}}
+@media (max-width:420px){.cols{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="kick">OJTI Refresher · read before Day 2</div>
+  <h1>Intervention levels 0 to 4</h1>
+  <p>When your trainee is working the position, you choose how much to step in. The levels go from saying nothing (0) to taking the frequency yourself (4). Use the lowest level that keeps the operation safe; the time left decides how low you can go.</p>
+  <p class="ar">مستويات التدخل من ٠ إلى ٤: كلما ارتفع الرقم زاد ما تفعله أنت وقلّ ما يتعلمه المتدرب. استخدم أدنى مستوى يحافظ على السلامة، والوقت المتاح هو الذي يحدد ذلك.</p>
+  <nav class="nav" aria-label="OJTI Refresher"><a href="/ojti-refresher/">Exercises</a><a href="/ojti-refresher/tests.html">Tests and forms</a><a href="/ojti/">Classroom Radar</a><a href="/#/home">Portal</a></nav>
+</div></header>
+<main>
+<section class="card" aria-labelledby="lad">
+  <h2 id="lad">The ladder</h2>
+  <p class="sub">Read from the bottom. Each step up gives the trainee more help and takes away more of the learning.</p>
+  <div class="ladder" id="ladder"></div>
+  <div class="axis"><span>↑ less time · more help · less learning</span><span>↓ more time · less help · more learning</span></div>
+</section>
+<div id="levels"></div>
+<section class="card" aria-labelledby="time">
+  <h2 id="time">What decides the level</h2>
+  <p class="sub">Four things, and the first one wins: if there is no time for the trainee to find the answer, a lower level is not an option.</p>
+  <div class="four"><div><b>Time available</b>before the situation becomes unsafe</div><div><b>Safety margin</b>how much is left</div><div><b>The trainee</b>phase and state today</div><div><b>Learning value</b>what this moment can teach</div></div>
+  <p class="ar" style="margin-top:12px">الوقت المتاح قبل أن يصبح الموقف غير آمن هو العامل الحاسم. إن لم يكن هناك وقت ليكتشف المتدرب الحل بنفسه فلا مجال لمستوى أدنى.</p>
+  <h3 style="margin:18px 0 8px;font-size:19px">A safe but different solution</h3>
+  <p style="margin:0">If the trainee's plan works but is not what you would do, leave it alone (Level 0) and talk about it in the debrief. Correcting it teaches the trainee to copy you instead of thinking.</p>
+  <h3 style="margin:18px 0 8px;font-size:19px">Common mistakes</h3>
+  <table><tbody>
+    <tr><td>Stepping in on a safe solution</td><td>Stay at Level 0</td></tr>
+    <tr><td>Going straight to Level 4 when Level 2 would do</td><td>Start at the lowest level the time allows</td></tr>
+    <tr><td>Acting too late on an unsafe error</td><td>Decide your limits in the pre-brief</td></tr>
+    <tr><td>Talking at busy moments</td><td>Short prompt or an agreed cue; talk at quiet moments</td></tr>
+    <tr><td>Handing back before the trainee is ready</td><td>The trainee describes the picture first</td></tr>
+  </tbody></table>
+</section>
+<section class="card" aria-labelledby="to">
+  <h2 id="to">Taking over and handing back (Level 4)</h2>
+  <ol class="steps">
+    <li>Say <b>“I have it”</b> (the words you agreed in the pre-brief).</li>
+    <li>Resolve the situation; keep the trainee beside you, watching.</li>
+    <li>When traffic allows, ask the trainee to describe the traffic picture.</li>
+    <li>Hand back only when the trainee is calm and describes it correctly: “SVA318 descending 11,000 feet, TRN228 waiting for KIRAN. <b>Your position.</b>”</li>
+    <li>Note the time and the reason for the debrief and the report. Stay calm throughout.</li>
+  </ol>
+  <p class="ar">قل «I have it»، عالج الموقف، اطلب من المتدرب وصف الحركة، ثم أعد له الموقع عندما يكون هادئاً ويصف الصورة بشكل صحيح: «Your position». سجّل الوقت والسبب.</p>
+</section>
+<section class="card" aria-labelledby="log">
+  <h2 id="log">In Classroom Radar</h2>
+  <p style="margin:0">On the OJTI screen, press the level button (0, 1, 2, 3 or 4) each time you intervene. The log keeps the scenario time, so in the debrief you can say “at 10:15 I used a Level 2”, and the assessor can compare it with the evidence.</p>
+</section>
+<section class="card" aria-labelledby="chk">
+  <h2 id="chk">Check yourself</h2>
+  <p class="sub">Choose the level for each situation. Nothing is saved; this is for practice only. When two levels could both be right, the explanation says why.</p>
+  <div id="quiz"></div>
+  <div class="score" id="score" aria-live="polite"></div>
+</section>
+</main>
+<script>
+const LEVELS=[
+ {n:0,name:'Silent',ar:'صامت: تراقب ولا تتدخل',what:'You watch; the trainee does everything',
+  mean:'You say nothing. You watch, listen and note evidence, ready to step in.',
+  arl:'لا تقول شيئاً. تراقب وتستمع وتدوّن الملاحظات، وأنت جاهز للتدخل في أي لحظة.',
+  when:['The trainee\u2019s plan is safe, even if it is not what you would do','There is time and margin to recover','Most of the time in the later phases'],
+  trainee:['Finds the problem','Chooses the action','Transmits it'],
+  app:'The trainee spaces two arrivals at 7 NM where you would use 6 NM. It is safe: stay silent.',
+  area:'The trainee climbs a departure early, by a different route from yours. It is safe: stay silent.',
+  watch:'Silent is not absent. You keep the whole traffic picture and your hand near the transmit button.'},
+ {n:1,name:'Indirect prompt',ar:'تلميح غير مباشر: سؤال يجعله ينتبه',what:'You ask or hint; the trainee finds the problem and the action',
+  mean:'A question or a hint that makes the trainee look again. You do not name the problem.',
+  arl:'سؤال أو تلميح يجعل المتدرب يعيد النظر، دون أن تسمّي له المشكلة.',
+  when:['There are minutes, not seconds, before it matters','The trainee can find it alone','The learning value is high'],
+  trainee:['Finds the problem','Chooses the action','Transmits it'],
+  app:'\u201cWhat\u2019s your plan for the two arrivals into KIRAN?\u201d',
+  area:'\u201cWhich conflicts are you watching in the next ten minutes?\u201d',
+  watch:'No answer in time? Go up to Level 2. Never ask at a busy moment: the question itself becomes extra load.'},
+ {n:2,name:'Direct prompt',ar:'تنبيه مباشر: تسمّي المشكلة وهو يقرر الحل',what:'You name the problem; the trainee finds the action',
+  mean:'You name the problem. The trainee still decides what to do about it.',
+  arl:'تسمّي المشكلة بوضوح، والمتدرب هو من يقرر الإجراء المناسب.',
+  when:['Less time: the trainee missed it after a Level 1, or there was no time for one','The trainee can still choose and transmit the action'],
+  trainee:['Chooses the action','Transmits it'],
+  app:'\u201cCheck SVA315\u2019s read-back.\u201d',
+  area:'\u201cTRN502 and UAE57 at the same level, converging.\u201d',
+  watch:'Name the problem, not the solution. If the action does not come in time, go up to Level 3.'},
+ {n:3,name:'Direction',ar:'توجيه: تعطيه الإجراء وهو يرسله',what:'You give the action; the trainee transmits it',
+  mean:'You tell the trainee exactly what to transmit. The trainee says it on frequency.',
+  arl:'تخبر المتدرب بالإجراء والعبارة المطلوبة تحديداً، وهو من يرسلها على التردد.',
+  when:['Little time left, but the trainee can still transmit','A wrong action needs correcting now'],
+  trainee:['Transmits your action'],
+  app:'\u201cTell SVA772 to stop descent at 9,000 feet, now.\u201d',
+  area:'\u201cTurn TRN502 right heading 090, now.\u201d',
+  watch:'Use the exact words, then check that the trainee transmits them correctly and the pilot reads back.'},
+ {n:4,name:'Take over',ar:'استلام الموقع: ترسل أنت ويتوقف المتدرب',what:'You transmit; the trainee stops',
+  mean:'You transmit yourself. The trainee stops and watches. You hand back when it is safe.',
+  arl:'ترسل أنت مباشرة على التردد ويتوقف المتدرب ويراقب، ثم تعيد له الموقع عندما يصبح الوضع آمناً.',
+  when:['No time for the trainee to act','The trainee freezes, or an emergency needs action at once','Safety is at risk'],
+  trainee:['Stops and watches','Describes the picture before taking the position back'],
+  app:'\u201cI have it.\u201d \u2026 resolve the situation \u2026 \u201cYour position.\u201d',
+  area:'Hand back: \u201cSVA318 descending 11,000 feet, TRN228 waiting for KIRAN. Your position.\u201d',
+  watch:'A take-over is not a punishment. Explain it in the debrief, and note the time and the reason.'}];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('ladder').innerHTML=LEVELS.map(l=>`<a class="rung${l.n>2?' hot':''}" href="#level-${l.n}"><span class="n">${l.n}</span><b>${esc(l.name)}</b><span class="what">${esc(l.what)}</span></a>`).join('');
+document.getElementById('levels').innerHTML=LEVELS.map(l=>`<section class="card${l.n>2?' hotc':''}" id="level-${l.n}" aria-labelledby="h${l.n}"><div class="lv"><div class="big" aria-hidden="true">${l.n}</div><div>
+ <h3 id="h${l.n}">Level ${l.n} · ${esc(l.name)}</h3><p class="mean">${esc(l.mean)}</p><p class="ar" style="margin:0 0 8px">${esc(l.ar)}. ${esc(l.arl)}</p>
+ <div class="cols"><div class="box when"><h4>Use it when</h4><ul>${l.when.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+ <div class="box"><h4>What the trainee still does</h4><ul>${l.trainee.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+ <div class="say"><b>${l.n===4?'Say':'Approach'}</b>${esc(l.app)}</div><div class="say"><b>${l.n===4?'Then':'Area'}</b>${esc(l.area)}</div>
+ <p class="watch"><b>Watch out:</b> ${esc(l.watch)}</p></div></div></section>`).join('');
+const QUIZ=[
+ ['The trainee\u2019s sequence works safely but is not the one you would choose.',[0],'Safe but different: leave it alone and discuss it in the debrief.'],
+ ['Two aircraft will be in conflict in about four minutes; the trainee has not seen it yet.',[1],'There are minutes: a question lets the trainee find it ("Which conflicts are you watching?").'],
+ ['A pilot reads back the wrong level and the trainee says \u201croger\u201d. The aircraft is still some distance from any traffic.',[2],'Name the problem ("Check the read-back") and let the trainee correct it.'],
+ ['You asked a Level 1 question a minute ago; the trainee still has not seen the conflict and time is getting short.',[2],'The indirect prompt did not work in time: name the problem.'],
+ ['Separation will be lost in about a minute; the trainee is busy with another aircraft but can still transmit.',[3],'Little time: give the exact action and let the trainee transmit it.'],
+ ['You gave a Level 2 prompt; the trainee says \u201cI know\u201d but does nothing, and separation will be lost in about 40 seconds.',[3,4],'Level 3 if the trainee can transmit your action at once; Level 4 if there is no time or the trainee hesitates.'],
+ ['A pilot declares MAYDAY and the trainee has said nothing for ten seconds.',[4],'The trainee has frozen and an emergency needs action now: take over.'],
+ ['During a quiet spell the trainee plans the next arrivals well, a little slowly.',[0],'Nothing unsafe: let the trainee work and build confidence.']];
+const qz=document.getElementById('quiz');let done=0,good=0;
+qz.innerHTML=QUIZ.map((q,i)=>`<div class="q" id="q${i}"><p>${i+1}. ${esc(q[0])}</p><div class="opts" role="group" aria-label="Level for situation ${i+1}">${[0,1,2,3,4].map(n=>`<button type="button" data-q="${i}" data-n="${n}">${n}</button>`).join('')}</div><p class="fb"></p></div>`).join('');
+qz.addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q,n=+b.dataset.n,q=QUIZ[i],box=document.getElementById('q'+i);if(box.classList.contains('done'))return;
+ box.classList.add('done');const ok=q[1].includes(n);done++;if(ok)good++;
+ box.querySelectorAll('button').forEach(x=>{const v=+x.dataset.n;if(q[1].includes(v))x.classList.add('right');else if(v===n)x.classList.add('wrong');x.disabled=true});
+ box.querySelector('.fb').innerHTML=`<b style="color:var(${ok?'--ok':'--bad'})">${ok?'Right.':'Not quite.'}</b> Level ${q[1].join(' or ')}. ${esc(q[2])}`;
+ document.getElementById('score').textContent=`${good} of ${done} right so far (${QUIZ.length} situations).`;});
+</script>
+</body>
+</html>
