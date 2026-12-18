@@ -36,6 +36,7 @@ label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
 .note{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px}
 .err{color:var(--bad)}.okmsg{color:var(--ok)}
 @media print{.top,.noprint{display:none}body{background:#fff}.card{border:0}}
+details.exr{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}details.exr summary{cursor:pointer}details.exr table{margin-top:8px}
 </style>
 </head>
 <body>
@@ -58,15 +59,40 @@ async function init(){try{META=await api('/meta');}catch(e){if(e.status===401){l
 const fmt=t=>t?esc(t.slice(0,16).replace('T',' ')):'';
 async function list(){const d=await api('/course/'+CID);ROWS=d.rows;
   $('#view').innerHTML=`<div class="card"><h2>Participants</h2><p class="small mut">Pass: grade 3 or 4 in all nine competencies (Form R2) and ${META.pass} of 40 or more in the written test.</p>
-  <div style="overflow-x:auto"><table><tr><th>Participant</th><th>Pre-course</th><th>Written test</th><th>Form R1</th><th>Form R2</th><th>Course result</th><th class="noprint"></th></tr>
+  <div style="overflow-x:auto"><table><tr><th>Participant</th><th>Pre-course</th><th>Written test</th><th>Form R1</th><th>Written exercises</th><th>Form R2</th><th>Course result</th><th class="noprint"></th></tr>
   ${ROWS.map(r=>{const w=r.written;return `<tr><td><b>${esc(r.name)}</b><div class="small mut">ID ${esc(r.staff_no)}${r.rating&&r.rating.length?' · '+r.rating.map(k=>({TWR:'Tower',APP:'Approach',ACC:'Area'})[k]||k).join(' + '):''}</div></td>
    <td>${r.pre==null?'<span class="mut">—</span>':r.pre+' / 20'}</td>
    <td>${!w?'<span class="mut">not started</span>':w.status==='started'?`<span class="res">in progress</span><div class="small mut">since ${fmt(w.started_at)}</div>`:`<span class="res ${w.passed?'ok':'no'}">${w.score} / 40 ${w.passed?'pass':'not yet'}</span><div class="small mut">${w.minutes} min${w.invigilator?' · invigilator '+esc(w.invigilator):''}${w.late?' · late':''}</div>`}</td>
    <td>${r.r1?'✓ sent':'<span class="mut">—</span>'}</td>
+   <td>${exSum(r.ex)}</td>
    <td>${!r.r2?'<span class="mut">—</span>':r.r2.result==='incomplete'?'<span class="res">incomplete</span>':`<span class="res ${r.r2.result==='competent'?'ok':'no'}">${r.r2.result==='competent'?'competent':'not yet'}</span><div class="small mut">${esc(r.r2.scenario)}${r.r2.seen?' · seen':''}</div>`}</td>
    <td>${r.final==='pass'?'<span class="res ok">Pass</span>':r.final==='not_yet'?'<span class="res no">Not yet</span>':'<span class="mut">pending</span>'}</td>
    <td class="noprint"><button class="btn" onclick="open1(${r.id})">Open</button></td></tr>`;}).join('')}</table></div>
-  <div class="row noprint" style="margin-top:12px"><button class="btn alt" onclick="print()">Print</button><button class="btn alt" onclick="csv()">Download CSV</button></div></div><div id="one"></div>`;}
+  <div class="row noprint" style="margin-top:12px"><button class="btn alt" onclick="print()">Print</button><button class="btn alt" onclick="csv()">Download CSV</button></div>
+  ${META.exdefs?`<div class="row noprint" style="margin-top:16px"><b>Show one written exercise for everyone</b> <select id="exall" aria-label="Written exercise" style="width:auto">${META.exdefs.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join('')}</select><button class="btn" onclick="showAll()">Show</button></div>`:''}</div><div id="one"></div>`;}
+async function showAll(){const id=$('#exall').value,def=META.exdefs.find(e=>e.id===id);
+  const people=await Promise.all(ROWS.map(r=>api(`/person/${CID}/${r.id}`)));
+  const cell=(e,x)=>{const v=(e.fields||{})[x.k];if(x.t==='grades'){const g=Array.isArray(v)?v:[];return META.comp.map((c,i)=>g[i]?`${i+1}: <b>${g[i]}</b>`:null).filter(Boolean).join(' · ')||'—';}return v?esc(v).replace(/\n/g,'<br>'):'<span class="mut">—</span>';};
+  const cols=people.map(d=>({who:d.who,e:(d.ex||[]).find(x=>x.id===id)||{status:'new',fields:{}}}));
+  $('#one').innerHTML=`<div class="card"><h2>${esc(def.title)} · all participants</h2><p class="small mut">${esc(def.intro)}</p><div style="overflow-x:auto"><table>
+   <tr><th style="width:18%"></th>${cols.map(c=>`<th>${esc(c.who.name)}<div class="small mut">${EXST[c.e.status]}</div></th>`).join('')}</tr>
+   ${def.fields.map(x=>`<tr><th>${esc(x.label)}</th>${cols.map(c=>`<td>${cell(c.e,x)}</td>`).join('')}</tr>`).join('')}</table></div>
+   <div class="row noprint" style="margin-top:12px"><button class="btn alt" onclick="print()">Print</button></div></div>`;
+  $('#one').scrollIntoView({behavior:'smooth'});}
+const EXST={new:'not started',draft:'draft',submitted:'to review',revise:'returned',accepted:'accepted'};
+function exSum(ex){if(!ex)return '';const n=k=>ex.filter(e=>e.status===k).length;const to=n('submitted');
+  return `${n('accepted')} / ${ex.length} accepted${to?`<div><span class="res" style="color:var(--or)">${to} to review</span></div>`:''}${n('revise')?`<div class="small mut">${n('revise')} returned</div>`:''}`;}
+function exBlock(d,uid){if(!META.exdefs)return '';
+  return `<h3 style="margin:20px 0 6px">Written exercises</h3>`+META.exdefs.map(def=>{const e=(d.ex||[]).find(x=>x.id===def.id)||{status:'new',fields:{}};
+   const sent=['submitted','accepted','revise'].includes(e.status)||e.status==='draft';
+   const val=x=>{const v=e.fields[x.k];if(x.t==='grades'){const g=Array.isArray(v)?v:[];const t=META.comp.map((c,i)=>g[i]?`${i+1} ${esc(c)}: <b>${g[i]}</b>`:null).filter(Boolean);return t.length?t.join(' · '):'<span class="mut">none graded</span>';}
+     return v?esc(v).replace(/\n/g,'<br>'):'<span class="mut">—</span>';};
+   return `<details class="exr" ${e.status==='submitted'?'open':''}><summary><b>${esc(def.title)}</b> <span class="small mut">· ${EXST[e.status]}${e.submitted_at?' · sent '+fmt(e.submitted_at):''}</span></summary>
+    ${e.status==='new'?'<p class="mut">Nothing written yet.</p>':`<table>${def.fields.map(x=>`<tr><th style="width:30%">${esc(x.label)}</th><td>${val(x)}</td></tr>`).join('')}</table>
+    ${e.status==='draft'?'<p class="small mut">Draft: the participant has not sent it yet.</p>':`<div class="noprint" style="margin-top:10px"><label class="f">Comment to the participant<textarea id="c_${def.id}" maxlength="1500">${esc(e.comment)}</textarea></label>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="review(${uid},'${def.id}','accepted')">Accept</button><button class="btn alt" onclick="review(${uid},'${def.id}','revise')">Return for revision</button><span id="m_${def.id}"></span></div></div>`}`}</details>`;}).join('');}
+async function review(uid,id,status){const c=(document.getElementById('c_'+id)||{}).value||'';
+  try{await api('/ex',{course_id:CID,user_id:uid,id,status,comment:c});await list();await open1(uid);}catch(x){const m=document.getElementById('m_'+id);if(m)m.innerHTML=`<span class="err">${esc(x.message)}</span>`;}}
 function csv(){const L=[['Name','ID','Pre-course /20','Written /40','Written result','Minutes','Invigilator','Late','Form R1','Form R2','Scenario','Course result']];
   ROWS.forEach(r=>{const w=r.written||{};L.push([r.name,r.staff_no,r.pre??'',w.score??'',w.status==='submitted'?(w.passed?'pass':'not yet'):(w.status||''),w.minutes??'',w.invigilator||'',w.late?'yes':'',r.r1?'sent':'',r.r2?r.r2.result:'',r.r2?r.r2.scenario:'',r.final||'pending']);});
   const t='\ufeff'+L.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='ojti-refresher-results.csv';a.click();}
@@ -74,6 +100,7 @@ async function open1(uid){const d=await api(`/person/${CID}/${uid}`);const r1=d.
   const wr=d.written&&d.written.status==='submitted'?`<p>Written test: <b>${d.written.score} / 40</b>. Wrong answers: ${d.written.answers.map((a,i)=>a===META.key[i]?null:(i+1)+(a?'('+a+')':'(—)')).filter(Boolean).join(', ')||'none'}</p>`:'';
   $('#one').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(d.who.name)}</h2><span class="small mut">ID ${esc(d.who.staff_no)}</span></div>${wr}
   <div class="row noprint">${d.written?`<button class="btn alt" onclick="reopen(${uid},'written')">Reopen the written test (retake)</button>`:''}${d.pre?`<button class="btn alt" onclick="reopen(${uid},'pre')">Reopen the pre-course test</button>`:''}</div>
+  ${exBlock(d,uid)}
   <h3 style="margin:16px 0 6px">Form R1 · self-assessment</h3>${!r1?'<p class="mut">Not sent yet.</p>':`<p class="small">Unit ${esc(r1.unit)} · OJTI since ${esc(r1.since)} · Last OJTI training ${esc(r1.last)} · Unit training manager ${esc(r1.manager)}</p>
    <table><tr><th>Competency</th><th>Self</th><th>Example</th></tr>${META.comp.map((c,i)=>`<tr><td>${i+1} ${esc(c)}</td><td>${(r1.self[i]||{}).g||''}</td><td>${esc((r1.self[i]||{}).ex)}</td></tr>`).join('')}</table>
    ${r1.log.length?`<table style="margin-top:8px"><tr><th>Date</th><th>Position</th><th>Phase</th><th>Hours</th><th>Level 3 or 4</th></tr>${r1.log.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.pos)}</td><td>${esc(x.phase)}</td><td>${esc(x.hours)}</td><td>${esc(x.l34)}</td></tr>`).join('')}</table>`:''}
