@@ -58,11 +58,20 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .note{background:var(--soft);border-radius:12px;padding:12px 16px;font-size:15px}
 .err{color:var(--bad);font-size:15px;min-height:1.3em}
 .okmsg{color:var(--ok);font-size:15px;min-height:1.3em}
+.exl{display:grid;gap:10px}
+.exi{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--card);text-align:left;width:100%}
+.exi:hover{border-color:var(--blue2)}
+.exi b{font-family:Outfit,sans-serif;font-size:17px}
+.st{flex:none;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mut)}
+.st.submitted{color:var(--blue2)}.st.revise{color:#fff;background:var(--or)}.st.accepted{color:var(--ok)}.st.draft{color:var(--ink)}
+.hint{font-weight:400;font-size:14px;color:var(--mut)}
+.gr{display:grid;grid-template-columns:1fr 130px;gap:6px 10px;align-items:center}
+.fb{border:1.5px solid var(--or);border-radius:12px;padding:12px 16px;margin:10px 0}
 </style>
 </head>
 <body>
 <header class="top"><div class="in">
-  <div class="kick">OJTI Refresher · Approach and area control</div>
+  <div class="kick">OJTI Refresher</div>
   <h1>Tests and forms</h1>
   <div class="who" id="who">Loading…</div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
@@ -73,10 +82,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=s=>document.querySelector(s);
 async function api(p,b){const r=await fetch('/api/ojtir/tests'+p,b===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||('Error '+r.status));e.status=r.status;throw e;}return d;}
 let S=null, TAB=(location.hash.slice(1)||'pre'), TIMER=0, SAVE_T=0;
-const TABS=[['pre','Pre-course test'],['r1','Form R1'],['written','Written test'],['r2','My assessment']];
-function done(k){if(!S)return false;return k==='pre'?!!S.pre.submitted_at:k==='r1'?!!S.r1:k==='written'?S.written.status==='submitted':!!S.r2;}
+const TABS=[['pre','Pre-course test'],['r1','Form R1'],['ex','Written exercises'],['written','Written test'],['r2','My assessment']];
+function done(k){if(!S)return false;return k==='pre'?!!S.pre.submitted_at:k==='r1'?!!S.r1:k==='written'?S.written.status==='submitted':k==='ex'?S.ex.every(e=>e.status==='accepted'):!!S.r2;}
 function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===TAB?'on':''} ${done(k)?'done':''}"><span class="d"></span>${l}</a>`).join('');}
-window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||'pre';render();});
+window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||'pre';EXOPEN=null;render();});
 async function load(){try{S=await api('/state');}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/tests.html';return;}$('#who').textContent='';$('#view').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><p><a href="/#/home">Back to the portal</a></p></div>`;return;}
   $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti-refresher/levels.html">Intervention levels 0–4</a><a href="/ojti/">Classroom Radar</a>${S.preview?'<a href="/ojti-refresher/results.html">Results and Form R2</a>':''}<a href="/#/home">Portal</a>`;render();}
 const PV=()=>S.preview?`<div class="note" style="border:1.5px solid var(--or)"><b>Instructor preview.</b> This is what participants see, with the correct answers marked for you. Nothing you do here is saved. Participants' results are on <a href="/ojti-refresher/results.html">Results and Form R2</a>.</div>`:'';
@@ -156,8 +165,38 @@ function vR2(){const R=S.r2;if(S.preview)return PV()+`<div class="card"><h2>My a
   <div class="row" style="margin-top:14px">${R.seen?'<span class="okmsg">You confirmed you have seen this assessment.</span>':'<button class="btn" id="seen">I have seen this assessment</button>'}</div></div>`;}
 function wireR2(){const b=$('#seen');if(b)b.onclick=async()=>{await api('/r2/seen',{});S=await api('/state');render();};}
 
+/* ---------- written exercises ---------- */
+const ST={new:'Not started',draft:'Draft saved',submitted:'Sent · waiting for the instructor',revise:'Revise and send again',accepted:'Accepted'};
+let EXOPEN=null, EXT=0;
+const exState=id=>S.ex.find(e=>e.id===id);
+function vEx(){
+  if(EXOPEN)return vExForm(EXOPEN);
+  return PV()+`<div class="card"><h2>Written exercises</h2><p class="mut">Write each exercise here at the time your instructor gives. Your text is saved as you type; press Send when it is ready. Your instructor reads it, accepts it or returns it with a comment, and may show it on Teams for the group to discuss.</p>
+  <div class="exl">${S.exdefs.map(d=>{const e=exState(d.id);return `<button type="button" class="exi" data-ex="${d.id}"><span><b>${esc(d.title)}</b><br><span class="small mut">${esc(d.when)}</span></span><span class="st ${e.status}">${ST[e.status]}</span></button>`;}).join('')}</div></div>`;}
+function field(x,v,ro){const n=`f_${x.k}`;const dis=ro?'disabled':'';
+  if(x.t==='area')return `<label class="f">${esc(x.label)}${x.req?' *':''}${x.hint?`<span class="hint">${esc(x.hint)}</span>`:''}<textarea name="${n}" rows="4" maxlength="2000" ${dis}>${esc(v)}</textarea></label>`;
+  if(x.t==='select')return `<label class="f">${esc(x.label)}${x.req?' *':''}<select name="${n}" ${dis}><option value=""></option>${x.opts.map(o=>`<option ${v===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  if(x.t==='comp')return `<label class="f">${esc(x.label)}${x.req?' *':''}<select name="${n}" ${dis}><option value=""></option>${S.comp.map((o,i)=>`<option value="${esc(o)}" ${v===o?'selected':''}>${i+1} ${esc(o)}</option>`).join('')}</select></label>`;
+  if(x.t==='date')return `<label class="f">${esc(x.label)}<input type="date" name="${n}" value="${esc(v)}" ${dis}></label>`;
+  if(x.t==='grades'){const g=Array.isArray(v)?v:[];return `<div class="f" style="font-weight:600">${esc(x.label)}${x.hint?` <span class="hint">${esc(x.hint)}</span>`:''}<div class="gr" style="margin-top:6px">${S.comp.map((c,i)=>`<span style="font-weight:400">${i+1} ${esc(c)}</span><select name="${n}_${i}" aria-label="${esc(c)}" ${dis}><option value="">Not observed</option>${[1,2,3,4].map(k=>`<option ${g[i]===k?'selected':''}>${k}</option>`).join('')}</select>`).join('')}</div></div>`;}
+  return `<label class="f">${esc(x.label)}${x.req?' *':''}${x.hint?`<span class="hint">${esc(x.hint)}</span>`:''}<input type="text" name="${n}" value="${esc(v)}" maxlength="200" ${dis}></label>`;}
+function vExForm(id){const d=S.exdefs.find(x=>x.id===id),e=exState(id),ro=S.preview||e.status==='submitted'||e.status==='accepted';
+  return PV()+`<div class="card"><p><a href="#ex" id="exback">← All written exercises</a></p><h2>${esc(d.title)}</h2><p class="mut">${esc(d.when)}</p><p>${esc(d.intro)}</p>
+  <p><span class="st ${e.status}">${ST[e.status]}</span></p>
+  ${e.comment&&(e.status==='revise'||e.status==='accepted')?`<div class="fb"><b>Instructor's comment:</b> ${esc(e.comment)}</div>`:''}
+  <form id="fex" style="display:grid;gap:14px;margin-top:10px">${d.fields.map(x=>field(x,(e.fields||{})[x.k],ro)).join('')}
+  <div class="row">${ro?'':'<button class="btn or">Send to the instructor</button>'}<button type="button" class="btn alt" onclick="print()">Print</button><span class="small mut" id="exsaved"></span><span class="err" id="exerr"></span></div></form></div>`;}
+function exFields(id){const d=S.exdefs.find(x=>x.id===id),f=$('#fex'),o={};
+  for(const x of d.fields){if(x.t==='grades')o[x.k]=S.comp.map((_,i)=>+((f.elements[`f_${x.k}_${i}`]||{}).value)||null);else o[x.k]=(f.elements[`f_${x.k}`]||{}).value||'';}return o;}
+function wireEx(){document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{EXOPEN=b.dataset.ex;render();scrollTo(0,0);});
+  const bk=$('#exback');if(bk)bk.onclick=e=>{e.preventDefault();EXOPEN=null;render();};
+  const f=$('#fex');if(!f||S.preview)return;const id=EXOPEN;
+  f.addEventListener('input',()=>{clearTimeout(EXT);EXT=setTimeout(async()=>{try{const r=await api('/ex/save',{id,fields:exFields(id)});S.ex=r.ex;$('#exsaved').textContent='Saved '+new Date().toLocaleTimeString().slice(0,5);}catch(x){$('#exerr').textContent=x.message;}},900);});
+  f.onsubmit=async e=>{e.preventDefault();clearTimeout(EXT);if(!confirm('Send this exercise to your instructor?'))return;
+    try{const r=await api('/ex/submit',{id,fields:exFields(id)});S.ex=r.ex;render();}catch(x){$('#exerr').textContent=x.message;}};}
+
 function render(){if(!S)return;if(!TABS.some(t=>t[0]===TAB))TAB='pre';tabs();
-  $('#view').innerHTML={pre:vPre,r1:vR1,written:vWritten,r2:vR2}[TAB]();({pre:wirePre,r1:wireR1,written:wireWritten,r2:wireR2})[TAB]();}
+  $('#view').innerHTML={pre:vPre,r1:vR1,ex:vEx,written:vWritten,r2:vR2}[TAB]();({pre:wirePre,r1:wireR1,ex:wireEx,written:wireWritten,r2:wireR2})[TAB]();}
 load();
 </script>
 </body>

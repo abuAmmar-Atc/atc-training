@@ -1,5 +1,5 @@
 // OJTI Refresher: pre-course test, written test (timed, one attempt, graded on the server), Form R1 and Form R2.
-import { OJTIR_PUBLIC as PUB, OJTIR_KEYS as KEYS, WRITTEN_MINUTES, WRITTEN_PASS, GRACE_MINUTES } from './ojtir-tests-data.js';
+import { OJTIR_PUBLIC as PUB, OJTIR_KEYS as KEYS, WRITTEN_MINUTES, WRITTEN_PASS, GRACE_MINUTES, OJTIR_EXERCISES as EX } from './ojtir-tests-data.js';
 
 let ready = false;
 async function ensure(DB) {
@@ -76,6 +76,28 @@ function writtenView(r) {
   return { status: 'submitted', started_at: r.started_at, submitted_at: r.submitted_at, score: r.score, total: r.total, passed: r.score >= WRITTEN_PASS, late: !!d.late, pass: WRITTEN_PASS };
 }
 
+// written exercises: kept as record kind 'ex:<id>', data = { fields, status: draft|submitted|revise|accepted, comment, history }
+const exDef = (id) => EX.find((e) => e.id === id);
+function cleanEx(def, f) {
+  f = f || {}; const out = {};
+  for (const x of def.fields) {
+    const v = f[x.k];
+    if (x.t === 'grades') out[x.k] = (Array.isArray(v) ? v : []).slice(0, 9).map((g) => ([1, 2, 3, 4].includes(+g) ? +g : null));
+    else if (x.t === 'select') out[x.k] = x.opts.includes(v) ? v : '';
+    else if (x.t === 'comp') out[x.k] = PUB.comp.includes(v) ? v : '';
+    else out[x.k] = str(v, x.t === 'area' ? 2000 : 200);
+  }
+  return out;
+}
+const missing = (def, f) => def.fields.filter((x) => x.req && !String(f[x.k] ?? '').trim()).map((x) => x.label);
+function exView(recs) {
+  return EX.map((e) => { const r = recs.find((q) => q.kind === 'ex:' + e.id); const d = r ? parse(r.data, {}) : null;
+    return { id: e.id, status: d ? d.status : 'new', fields: d ? d.fields : {}, comment: d ? d.comment || '' : '', submitted_at: d ? d.submitted_at || null : null, reviewed_at: d ? d.reviewed_at || null : null, updated_at: r ? r.updated_at : null }; });
+}
+async function exRecs(DB, uid, cid) {
+  return (await DB.prepare("SELECT * FROM ojtir_records WHERE user_id=? AND course_id=? AND kind LIKE 'ex:%'").bind(uid, cid).all()).results;
+}
+
 export async function ojtirTests(req, env, url, p, u, h) {
   const { json, err, body, isStaff, scopeOf, inScope, sqlScope, ojtirCourse } = h;
   const DB = env.DB; const m = req.method; await ensure(DB);
@@ -89,7 +111,7 @@ export async function ojtirTests(req, env, url, p, u, h) {
       return json({ preview: true, me: { name: u.name, staff_no: u.emp_id, course: 'Instructor preview' }, comp: PUB.comp, look: PUB.look, grades: PUB.grades,
         pre: { statements: PUB.pre, key: KEYS.pre },
         written: { status: 'preview', questions: PUB.written, key: KEYS.written, minutes: WRITTEN_MINUTES, pass: WRITTEN_PASS },
-        r1: null, r2: null });
+        r1: null, r2: null, exdefs: EX, ex: exView([]) });
     }
     if (!c) return err('You are not registered in an open OJTI Refresher course.', 403);
     const cid = c.id;
@@ -103,6 +125,7 @@ export async function ojtirTests(req, env, url, p, u, h) {
         written: writtenView(wr),
         r1: r1 ? { data: parse(r1.data, {}), updated_at: r1.updated_at } : null,
         r2: r2d && r2d.result !== 'incomplete' ? { data: r2d, updated_at: r2.updated_at, seen: !!r2d.seen } : null,
+        exdefs: EX, ex: exView(await exRecs(DB, u.id, cid)),
       });
     }
     if (p === '/pre' && m === 'POST') {
@@ -143,6 +166,22 @@ export async function ojtirTests(req, env, url, p, u, h) {
       await put(DB, u.id, cid, 'r1', { data: cleanR1(b.data), submitted_at: now() });
       return json({ ok: true });
     }
+    // written exercises: save a draft as you type; send when done; after "revise" the participant edits and sends again
+    if ((p === '/ex/save' || p === '/ex/submit') && m === 'POST') {
+      const b = await body(req); const def = exDef(String(b.id || '')); if (!def) return err('Unknown exercise.');
+      const r = await rec(DB, u.id, cid, 'ex:' + def.id); const d = r ? parse(r.data, {}) : { status: 'draft' };
+      if (d.status === 'accepted') return err('This exercise has been accepted by your instructor.');
+      if (d.status === 'submitted' && p === '/ex/save') return err('Sent: waiting for your instructor.');
+      const fields = cleanEx(def, b.fields);
+      if (p === '/ex/submit') {
+        const miss = missing(def, fields); if (miss.length) return err('Fill in: ' + miss.join(', ') + '.');
+        const hist = (d.history || []).slice(-9); if (d.status === 'revise') hist.push({ at: d.reviewed_at, comment: d.comment, fields: d.fields });
+        await put(DB, u.id, cid, 'ex:' + def.id, { data: { fields, status: 'submitted', comment: d.comment || '', submitted_at: now(), history: hist }, submitted_at: now() });
+      } else {
+        await put(DB, u.id, cid, 'ex:' + def.id, { data: { ...d, fields, status: d.status === 'revise' ? 'revise' : 'draft' } });
+      }
+      return json({ ok: true, ex: exView(await exRecs(DB, u.id, cid)) });
+    }
     if (p === '/r2/seen' && m === 'POST') {
       const r = await rec(DB, u.id, cid, 'r2'); if (!r) return err('No assessment yet.');
       const d = parse(r.data, {}); d.seen = now();
@@ -157,7 +196,7 @@ export async function ojtirTests(req, env, url, p, u, h) {
   const scope = await scopeOf(env, u); let r;
   if (p === '/admin/meta' && m === 'GET') {
     const { results } = await DB.prepare(`SELECT id, title, archived FROM courses WHERE type='OJTIR' AND ${sqlScope(scope, 'id')} ORDER BY archived, id DESC`).all();
-    return json({ courses: results, comp: PUB.comp, look: PUB.look, grades: PUB.grades, scenarios: PUB.scenarios, written: PUB.written, key: KEYS.written, pass: WRITTEN_PASS });
+    return json({ courses: results, comp: PUB.comp, look: PUB.look, grades: PUB.grades, scenarios: PUB.scenarios, written: PUB.written, key: KEYS.written, pass: WRITTEN_PASS, exdefs: EX });
   }
   if ((r = p.match(/^\/admin\/course\/(\d+)$/)) && m === 'GET') {
     const cid = +r[1]; if (!inScope(scope, cid)) return err('Not your course', 403);
@@ -175,6 +214,7 @@ export async function ojtirTests(req, env, url, p, u, h) {
         written: wr ? { status: wr.submitted_at ? 'submitted' : 'started', score: wr.score, passed: wr.score >= WRITTEN_PASS, late: !!wd.late, invigilator: wr.invigilator, started_at: wr.started_at, submitted_at: wr.submitted_at,
           minutes: wr.submitted_at ? Math.round(minutesSince(wr.started_at) - minutesSince(wr.submitted_at)) : null } : null,
         r1: !!r1, r2: r2d ? { result: r2d.result, scenario: r2d.scenario, seen: !!r2d.seen } : null,
+        ex: exView(recs.filter((q) => q.user_id === x.id)).map((e) => ({ id: e.id, status: e.status })),
         final: wr && wr.submitted_at && r2d && r2d.result !== 'incomplete' ? (wr.score >= WRITTEN_PASS && r2d.result === 'competent' ? 'pass' : 'not_yet') : null };
     });
     return json({ rows });
@@ -185,7 +225,7 @@ export async function ojtirTests(req, env, url, p, u, h) {
     const who = await DB.prepare('SELECT id, name, emp_id AS staff_no FROM users WHERE id=?').bind(uid).first();
     return json({ who, pre: pre ? { score: pre.score, answers: parse(pre.data, {}).answers } : null,
       written: wr ? { ...writtenView(wr), answers: parse(wr.data, {}).answers, questions: undefined } : null,
-      r1: r1 ? parse(r1.data, {}) : null, r2: r2 ? parse(r2.data, {}) : null });
+      r1: r1 ? parse(r1.data, {}) : null, r2: r2 ? parse(r2.data, {}) : null, ex: exView(await exRecs(DB, uid, cid)) });
   }
   if (p === '/admin/r2' && m === 'POST') {
     const b = await body(req); const cid = +b.course_id, uid = +b.user_id;
@@ -195,6 +235,19 @@ export async function ojtirTests(req, env, url, p, u, h) {
     const d = cleanR2(b.data); if (!d.assessor) d.assessor = u.name;
     await put(DB, uid, cid, 'r2', { data: d, by_user: u.id, submitted_at: now() });
     return json({ ok: true, result: d.result, below: d.below });
+  }
+  // the instructor accepts a written exercise or returns it for revision, with a comment
+  if (p === '/admin/ex' && m === 'POST') {
+    const b = await body(req); const cid = +b.course_id, uid = +b.user_id; const def = exDef(String(b.id || ''));
+    if (!inScope(scope, cid)) return err('Not your course', 403);
+    if (!def) return err('Unknown exercise.');
+    if (!['accepted', 'revise'].includes(b.status)) return err('Choose accept or revise.');
+    const r0 = await rec(DB, uid, cid, 'ex:' + def.id); if (!r0) return err('Nothing sent yet.');
+    const d = parse(r0.data, {});
+    if (b.status === 'revise' && !str(b.comment, 1500).trim()) return err('Write what to revise.');
+    d.status = b.status; d.comment = str(b.comment, 1500); d.reviewed_at = now(); d.reviewed_by = u.name;
+    await put(DB, uid, cid, 'ex:' + def.id, { data: d, by_user: u.id, submitted_at: r0.submitted_at });
+    return json({ ok: true });
   }
   if (p === '/admin/reset' && m === 'POST') {
     const b = await body(req); const cid = +b.course_id, uid = +b.user_id, kind = String(b.kind || '');
