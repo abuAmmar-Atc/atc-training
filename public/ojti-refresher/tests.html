@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OJTI Refresher · Tests and forms</title>
+<title>OJTI Refresher · Course day by day</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -28,7 +28,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 main{max-width:1000px;margin:0 auto;padding:24px max(5vw,16px) 60px;display:grid;gap:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px);box-shadow:0 6px 24px rgba(20,35,70,.06)}
 .card h2{font-size:24px;margin-bottom:6px}.mut{color:var(--mut)}.small{font-size:14px}
-.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;font-weight:600}
+.btn{text-decoration:none;display:inline-flex;align-items:center;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;font-weight:600}
 .btn.alt{background:transparent;color:var(--blue2);border:1.5px solid var(--blue2)}
 .btn.or{background:var(--or)}
 .btn:disabled{opacity:.5;cursor:default}
@@ -66,13 +66,19 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .st.submitted{color:var(--blue2)}.st.revise{color:#fff;background:var(--or)}.st.accepted{color:var(--ok)}.st.draft{color:var(--ink)}
 .hint{font-weight:400;font-size:14px;color:var(--mut)}
 .gr{display:grid;grid-template-columns:1fr 130px;gap:6px 10px;align-items:center}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl .tm{font:700 16px Outfit,sans-serif;color:var(--blue2);padding-top:2px}
+.tl b{font-size:16.5px}
+@media print{.top,.noprint,.row .btn{display:none!important}main{padding:0}.card{box-shadow:none;border:0}}
 .fb{border:1.5px solid var(--or);border-radius:12px;padding:12px 16px;margin:10px 0}
 </style>
 </head>
 <body>
 <header class="top"><div class="in">
   <div class="kick">OJTI Refresher</div>
-  <h1>Tests and forms</h1>
+  <h1>Course day by day</h1>
   <div class="who" id="who">Loading…</div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 </div></header>
@@ -81,11 +87,60 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 async function api(p,b){const r=await fetch('/api/ojtir/tests'+p,b===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||('Error '+r.status));e.status=r.status;throw e;}return d;}
-let S=null, TAB=(location.hash.slice(1)||'pre'), TIMER=0, SAVE_T=0;
-const TABS=[['pre','Pre-course test'],['r1','Form R1'],['ex','Written exercises'],['written','Written test'],['r2','My assessment']];
-function done(k){if(!S)return false;return k==='pre'?!!S.pre.submitted_at:k==='r1'?!!S.r1:k==='written'?S.written.status==='submitted':k==='ex'?S.ex.every(e=>e.status==='accepted'):!!S.r2;}
-function tabs(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===TAB?'on':''} ${done(k)?'done':''}"><span class="d"></span>${l}</a>`).join('');}
-window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||'pre';EXOPEN=null;render();});
+/* The course day by day: each day lists its blocks in order, with the slides, the exercise, the form or the test for that block. */
+const F='/ojti-refresher/files/';
+const DAYS=[
+ {k:'d0',tab:'Before Day 1',title:'Before the course',sub:'By Saturday 19 December',items:[
+  {t:'',h:'Join the course on the portal',n:'With the course code from your instructor. It opens these pages and Classroom Radar.'},
+  {t:'',h:'Pre-course test',n:'20 true-or-false statements, about 15 minutes. Not graded.',go:'pre'},
+  {t:'',h:'Form R1 · self-assessment and instructing log',n:'Grade yourself on the nine competencies and list your recent instructing.',go:'r1'},
+  {t:'',h:'Check your set-up',n:'A computer with a headset and camera in Teams; open Classroom Radar once.',link:'/ojti/',label:'Open Classroom Radar'}]},
+ {k:'d1',tab:'Day 1 · Sun 20 Dec',title:'Day 1 · Update and recalibrate',sub:'Sunday 20 December · 09:00–15:00 on Teams',slides:F+'OJTI-Refresher-Slides-Day1.pdf',items:[
+  {t:'09:00',h:'Welcome, aims, working on Teams',n:'About this course.'},
+  {t:'09:30',h:'The OJTI role and competency-based training',n:'Responsibility, the four roles, task-based versus competency-based training.'},
+  {t:'10:45',h:'The nine OJTI competencies, assessment, writing reports',n:'Each competency one by one; grading; assessor errors; cause before cure; progress reports.'},
+  {t:'11:45',h:'Exercise R1 · calibration on a recorded approach run',n:'Grade alone, compare with the reference grades, discuss the gaps.'},
+  {t:'12:15',h:'Written exercise 1 · Progress report on the R1 run',n:'Write the report for the next OJTI and send it here.',go:'ex/report1'},
+  {t:'13:15',h:'How adults learn; planning a session',n:'Support, then fade; one measurable objective.'},
+  {t:'13:40',h:'Written exercise 2 · Session plan',n:'Plan one session for a trainee at your own unit.',go:'ex/plan'},
+  {t:'14:00',h:'Briefing and debriefing; Exercise R2 · debrief in three questions',n:'Pre-brief in five elements; debrief led by the trainee; feedback; questions.'},
+  {t:'14:30',h:'Personal focus and Classroom Radar try',n:'Pick two competencies from your Form R1; take a seat on a table.',link:'/ojti/',label:'Open Classroom Radar'},
+  {t:'',h:'Read tonight: Intervention levels 0–4',n:'What each level means, with examples and a self-check. Day 2 starts with it.',link:'/ojti-refresher/levels.html',label:'Open the page'}]},
+ {k:'d2',tab:'Day 2 · Mon 21 Dec',title:'Day 2 · Practice under pressure',sub:'Monday 21 December · 09:00–15:00 on Teams and Classroom Radar',slides:F+'OJTI-Refresher-Slides-Day2.pdf',items:[
+  {t:'09:00',h:'Intervention levels 0–4, one by one, and the quick check',n:'',link:'/ojti-refresher/levels.html',label:'Intervention levels page'},
+  {t:'09:30',h:'Run 1 · RS-P1 · OJTI P1',n:'Classroom Radar, Day 11 · Refresher · Approach (APP). Take the seat for your role.',link:'/ojti/',label:'Open Classroom Radar'},
+  {t:'10:45',h:'Run 2 · RS-P2 · OJTI P2',n:'',link:'/ojti/',label:'Open Classroom Radar'},
+  {t:'11:45',h:'Run 3 · RS-P3 · OJTI P3',n:'',link:'/ojti/',label:'Open Classroom Radar'},
+  {t:'13:15',h:'Barriers to training; Exercise R3',n:'Trainee, OJTI and system barriers; overload; plateaus; trainee profiles; find the cause.'},
+  {t:'13:30',h:'Written exercise 3 · Remedial plan (R3)',n:'For the struggling trainee of Run 3.',go:'ex/remedial'},
+  {t:'13:45',h:'Run 4 · RS-A4 · OJTI P4 (area)',n:'Classroom Radar, Day 10 · Refresher · Area control (ACS North).',link:'/ojti/',label:'Open Classroom Radar'},
+  {t:'14:45',h:'Exercise R4 · the difficult conversation; briefing for the assessment',n:''},
+  {t:'',h:'Written exercise 4 · Report on my own run',n:'After the run where you were the OJTI, using your intervention log. Send it by the end of the day.',go:'ex/report2'}]},
+ {k:'d3',tab:'Day 3 · Tue 22 Dec',title:'Day 3 · Assessment and close',sub:'Tuesday 22 December · 09:00–15:00',slides:F+'OJTI-Refresher-Slides-Day3.pdf',items:[
+  {t:'09:00',h:'Assessed runs',n:'09:00 RA-P1 (P1) · 09:40 RA-P2 (P2) · 10:30 RA-P3 (P3) · 11:10 RA-A1 (P4). The assessed OJTI does not open another seat before the run.',link:'/ojti/',label:'Open Classroom Radar'},
+  {t:'12:45',h:'Written test',n:'40 questions, 60 minutes, one attempt, from your own place.',go:'written'},
+  {t:'13:45',h:'Results · my assessment (Form R2)',n:'Your grades and evidence; confirm you have seen them.',go:'r2'},
+  {t:'14:00',h:'Written exercise 5 · Personal development plan (R4)',n:'Two competencies to keep developing at your unit.',go:'ex/r4'},
+  {t:'14:30',h:'Course evaluation (Form R5) and close',n:'Your instructor sends the evaluation form.'}]}];
+const DAYOF={pre:'d0',r1:'d0','ex/report1':'d1','ex/plan':'d1','ex/remedial':'d2','ex/report2':'d2',written:'d3',r2:'d3','ex/r4':'d3',ex:''};
+function today(){const d=new Date().toISOString().slice(0,10);return d<'2026-12-20'?'d0':d==='2026-12-20'?'d1':d==='2026-12-21'?'d2':'d3';}
+let S=null, TAB=(location.hash.slice(1)||today()), TIMER=0, SAVE_T=0;
+const TABS=DAYS.map(d=>[d.k,d.tab]);
+function itemDone(go){if(!S||!go)return null;if(go==='pre')return !!S.pre.submitted_at;if(go==='r1')return !!S.r1;if(go==='written')return S.written.status==='submitted';if(go==='r2')return !!S.r2;
+  if(go.startsWith('ex/')){const e=S.ex.find(x=>x.id===go.slice(3));return e?e.status:null;}return null;}
+function dayDone(k){const d=DAYS.find(x=>x.k===k);const g=d.items.filter(i=>i.go);return g.length&&g.every(i=>{const v=itemDone(i.go);return v===true||v==='accepted'||v==='submitted';});}
+function curDay(){return DAYS.some(d=>d.k===TAB)?TAB:(DAYOF[TAB.startsWith('ex/')?TAB:TAB]||'');}
+function tabs(){const c=curDay();$('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===c?'on':''} ${dayDone(k)?'done':''}"><span class="d"></span>${l}</a>`).join('')+`<a href="#ex" class="${TAB==='ex'?'on':''}">All written exercises</a>`;}
+const ST2={true:'Done',false:'To do',new:'To do',draft:'Draft',submitted:'Sent',revise:'Revise',accepted:'Accepted'};
+function vDay(k){const d=DAYS.find(x=>x.k===k);
+  return PV()+`<div class="card"><h2>${esc(d.title)}</h2><p class="mut">${esc(d.sub)}</p>
+  ${d.slides?`<div class="row" style="margin:6px 0 14px"><a class="btn alt" href="${d.slides}" target="_blank" rel="noopener">Slides for this day (PDF)</a></div>`:''}
+  <ol class="tl">${d.items.map(i=>{const v=itemDone(i.go);const cls=v===true||v==='accepted'?'accepted':(v===false||v==='new'||v==null)?'':v;
+   return `<li><span class="tm">${esc(i.t)}</span><div class="bd"><b>${esc(i.h)}</b>${i.n?`<div class="small mut">${esc(i.n)}</div>`:''}
+    <div class="row" style="margin-top:6px">${i.go?`<a class="btn" href="#${i.go}">${i.go.startsWith('ex/')?'Write':i.go==='r2'?'View':'Open'}</a>`:''}${i.link?`<a class="btn alt" href="${i.link}">${esc(i.label)}</a>`:''}${i.go&&v!=null?`<span class="st ${cls}">${ST2[v]}</span>`:''}</div></div></li>`;}).join('')}</ol></div>`;}
+function back(){const k=DAYOF[TAB];if(!k)return '';const d=DAYS.find(x=>x.k===k);return `<p class="noprint" style="margin:0"><a href="#${k}">← ${esc(d.tab)}</a></p>`;}
+window.addEventListener('hashchange',()=>{TAB=location.hash.slice(1)||today();render();scrollTo(0,0);});
+
 async function load(){try{S=await api('/state');}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/tests.html';return;}$('#who').textContent='';$('#view').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><p><a href="/#/home">Back to the portal</a></p></div>`;return;}
   $('#who').innerHTML=`<span><b>${esc(S.me.name)}</b> · ${esc(S.me.course)} · ID ${esc(S.me.staff_no)}</span><a href="/ojti-refresher/">Classroom exercises</a><a href="/ojti-refresher/levels.html">Intervention levels 0–4</a><a href="/ojti/">Classroom Radar</a>${S.preview?'<a href="/ojti-refresher/results.html">Results and Form R2</a>':''}<a href="/#/home">Portal</a>`;render();}
 const PV=()=>S.preview?`<div class="note" style="border:1.5px solid var(--or)"><b>Instructor preview.</b> This is what participants see, with the correct answers marked for you. Nothing you do here is saved. Participants' results are on <a href="/ojti-refresher/results.html">Results and Form R2</a>.</div>`:'';
@@ -181,22 +236,26 @@ function field(x,v,ro){const n=`f_${x.k}`;const dis=ro?'disabled':'';
   if(x.t==='grades'){const g=Array.isArray(v)?v:[];return `<div class="f" style="font-weight:600">${esc(x.label)}${x.hint?` <span class="hint">${esc(x.hint)}</span>`:''}<div class="gr" style="margin-top:6px">${S.comp.map((c,i)=>`<span style="font-weight:400">${i+1} ${esc(c)}</span><select name="${n}_${i}" aria-label="${esc(c)}" ${dis}><option value="">Not observed</option>${[1,2,3,4].map(k=>`<option ${g[i]===k?'selected':''}>${k}</option>`).join('')}</select>`).join('')}</div></div>`;}
   return `<label class="f">${esc(x.label)}${x.req?' *':''}${x.hint?`<span class="hint">${esc(x.hint)}</span>`:''}<input type="text" name="${n}" value="${esc(v)}" maxlength="200" ${dis}></label>`;}
 function vExForm(id){const d=S.exdefs.find(x=>x.id===id),e=exState(id),ro=S.preview||e.status==='submitted'||e.status==='accepted';
-  return PV()+`<div class="card"><p><a href="#ex" id="exback">← All written exercises</a></p><h2>${esc(d.title)}</h2><p class="mut">${esc(d.when)}</p><p>${esc(d.intro)}</p>
+  return PV()+`<div class="card"><p class="noprint"><a href="#${DAYOF['ex/'+id]}">← ${esc((DAYS.find(x=>x.k===DAYOF['ex/'+id])||{}).tab)}</a> · <a href="#ex">All written exercises</a></p><h2>${esc(d.title)}</h2><p class="mut">${esc(d.when)}</p><p>${esc(d.intro)}</p>
   <p><span class="st ${e.status}">${ST[e.status]}</span></p>
   ${e.comment&&(e.status==='revise'||e.status==='accepted')?`<div class="fb"><b>Instructor's comment:</b> ${esc(e.comment)}</div>`:''}
   <form id="fex" style="display:grid;gap:14px;margin-top:10px">${d.fields.map(x=>field(x,(e.fields||{})[x.k],ro)).join('')}
   <div class="row">${ro?'':'<button class="btn or">Send to the instructor</button>'}<button type="button" class="btn alt" onclick="print()">Print</button><span class="small mut" id="exsaved"></span><span class="err" id="exerr"></span></div></form></div>`;}
 function exFields(id){const d=S.exdefs.find(x=>x.id===id),f=$('#fex'),o={};
   for(const x of d.fields){if(x.t==='grades')o[x.k]=S.comp.map((_,i)=>+((f.elements[`f_${x.k}_${i}`]||{}).value)||null);else o[x.k]=(f.elements[`f_${x.k}`]||{}).value||'';}return o;}
-function wireEx(){document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{EXOPEN=b.dataset.ex;render();scrollTo(0,0);});
-  const bk=$('#exback');if(bk)bk.onclick=e=>{e.preventDefault();EXOPEN=null;render();};
+function wireEx(){document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{location.hash='ex/'+b.dataset.ex;});
   const f=$('#fex');if(!f||S.preview)return;const id=EXOPEN;
   f.addEventListener('input',()=>{clearTimeout(EXT);EXT=setTimeout(async()=>{try{const r=await api('/ex/save',{id,fields:exFields(id)});S.ex=r.ex;$('#exsaved').textContent='Saved '+new Date().toLocaleTimeString().slice(0,5);}catch(x){$('#exerr').textContent=x.message;}},900);});
   f.onsubmit=async e=>{e.preventDefault();clearTimeout(EXT);if(!confirm('Send this exercise to your instructor?'))return;
     try{const r=await api('/ex/submit',{id,fields:exFields(id)});S.ex=r.ex;render();}catch(x){$('#exerr').textContent=x.message;}};}
 
-function render(){if(!S)return;if(!TABS.some(t=>t[0]===TAB))TAB='pre';tabs();
-  $('#view').innerHTML={pre:vPre,r1:vR1,ex:vEx,written:vWritten,r2:vR2}[TAB]();({pre:wirePre,r1:wireR1,ex:wireEx,written:wireWritten,r2:wireR2})[TAB]();}
+function render(){if(!S)return;
+  if(TAB.startsWith('ex/')){EXOPEN=TAB.slice(3);if(!S.exdefs.some(e=>e.id===EXOPEN)){TAB='ex';EXOPEN=null;}}else if(TAB==='ex')EXOPEN=null;
+  const V={pre:vPre,r1:vR1,ex:vEx,written:vWritten,r2:vR2},Wf={pre:wirePre,r1:wireR1,ex:wireEx,written:wireWritten,r2:wireR2};
+  const key=TAB.startsWith('ex/')?'ex':TAB;
+  if(DAYS.some(d=>d.k===TAB)){clearInterval(TIMER);tabs();$('#view').innerHTML=vDay(TAB);return;}
+  if(!V[key]){TAB=today();return render();}
+  tabs();$('#view').innerHTML=(key==='ex'&&EXOPEN?'':back())+V[key]();Wf[key]();}
 load();
 </script>
 </body>

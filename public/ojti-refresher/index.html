@@ -108,7 +108,7 @@ select.g{border:1.5px solid var(--line);border-radius:8px;padding:8px;min-height
 .rlog li b{color:var(--blue2);margin-right:6px}
 .rlog li.info{background:transparent;border:1px dashed var(--line);color:var(--mut)}
 </style>
-<main><section class="card" id="view" aria-live="polite"><p>Loading…</p></section></main>
+<main><a href="/ojti-refresher/tests.html" style="display:block;max-width:1000px;margin:0 auto 16px;background:var(--card);border:1.5px solid var(--or);border-radius:14px;padding:14px 18px;color:inherit;text-decoration:none"><b style="font-family:Outfit,sans-serif;font-size:18px">Course day by day →</b><br><span style="color:var(--mut);font-size:15px">The timetable of each day with its slides, written exercises, forms and tests.</span></a><section class="card" id="view" aria-live="polite"><p>Loading…</p></section></main>
 <script src="exercises.js"></script>
 <script src="radar.js"></script>
 <script>
@@ -189,7 +189,7 @@ async function loginView(msg){tabs.innerHTML='';who.innerHTML='<span>Sign in wit
 async function start(){
  try{const d=await api('/api/ojtir/me');ME=d.me;for(const a of d.answers){S[a.ex]=S[a.ex]||{};if(a.ex==='ex11'){S.ex11.g=S.ex11.g||{};if(a.item===4)S.ex11.h=a.answer;else S.ex11.g[a.item]=+a.answer}else S[a.ex][a.item]=a.answer}
   if(S.ex11&&S.ex11.h&&Object.keys(S.ex11.g||{}).length===4)S.ex11.done=true}catch(e){if(e.status===401){location.href='/#/login?next=/ojti-refresher/';return}view.innerHTML='<p class="err">'+esc(e.message)+'</p><p><a href="/#/home">Back to the training portal</a></p>';return}
- who.innerHTML=`<span><b>${esc(ME.name)}</b> · ${esc(ME.code)} · ID ${esc(ME.staff_no)}</span><span class="sync" id="sync"></span><a href="/ojti-refresher/tests.html" style="color:inherit;font-weight:600">Tests and forms</a><a href="/ojti-refresher/levels.html" style="color:inherit;font-weight:600">Intervention levels 0–4</a><a href="/ojti/" style="color:inherit">Classroom Radar</a><a href="/#/home" style="color:inherit">Portal</a><button type="button" id="so">Sign out</button>`;
+ who.innerHTML=`<span><b>${esc(ME.name)}</b> · ${esc(ME.code)} · ID ${esc(ME.staff_no)}</span><span class="sync" id="sync"></span><a href="/ojti-refresher/tests.html" style="color:inherit;font-weight:600">Course day by day</a><a href="/ojti-refresher/levels.html" style="color:inherit;font-weight:600">Intervention levels 0–4</a><a href="/ojti/" style="color:inherit">Classroom Radar</a><a href="/#/home" style="color:inherit">Portal</a><button type="button" id="so">Sign out</button>`;
  document.getElementById('so').addEventListener('click',()=>signOut());route()}
 window.addEventListener('hashchange',()=>{if(ME)route()});
 start();
