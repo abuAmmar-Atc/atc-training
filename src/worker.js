@@ -2,7 +2,7 @@
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { ojtirTests } from './ojtir-tests.js';
 import { lms, lmsSummary, lmsGuest, PROGRAMS, THEORY_OF } from './lms.js';
-import { BRAND, mailReady, sendMail, verifyMail, resetMail } from './mail.js';
+import { BRAND, mailReady, sendMail, verifyMail, resetMail, enrollMail } from './mail.js';
 import { site, siteAdmin, sitemap } from './site.js';
 import { runBot } from './bot.js';
 import { countVisit } from './visits.js';
@@ -118,6 +118,21 @@ async function mailLink(env, url, u, kind, email) {
   ]);
   const link = `${url.origin}/#/${kind === 'reset' ? 'reset' : 'verify'}?t=${token}`;
   return sendMail(env, url, email, kind === 'reset' ? resetMail(u.name, link) : verifyMail(u.name, link), link);
+}
+// e-mail the course's instructors (the chief instructors if it has none) about a registration.
+// kind: 'code' joined with the course code, 'request' waits for approval, 'claimed' completed an invitation.
+// A failed e-mail never blocks the registration.
+async function notifyStaff(env, url, cid, who, kind) {
+  try {
+    const DB = env.DB;
+    const c = await DB.prepare('SELECT id,title FROM courses WHERE id=?').bind(cid).first(); if (!c) return;
+    let { results } = await DB.prepare(`SELECT u.name,u.email FROM course_instructors ci JOIN users u ON u.id=ci.user_id
+      WHERE ci.course_id=? AND u.status='active' AND u.email IS NOT NULL AND u.email<>'' AND u.email_verified=1`).bind(cid).all();
+    if (!results.length) results = (await DB.prepare("SELECT name,email FROM users WHERE role='chief' AND status='active' AND email IS NOT NULL AND email<>'' AND email_verified=1").all()).results;
+    const link = `${url.origin}/#/admin?tab=${kind === 'request' ? 'requests' : 'courses'}`;
+    const shown = { name: who.name, emp_id: /^U[A-Z0-9]{7}$/.test(String(who.emp_id || '')) ? '' : who.emp_id };
+    for (const s of results) { try { await sendMail(env, url, s.email, enrollMail(s.name, shown, c.title, kind, link), link); } catch (e) { /* not delivered: still visible in the portal */ } }
+  } catch (e) { /* never block registration */ }
 }
 async function takeToken(DB, token, kind) {
   const h = await sha(String(token || ''));
@@ -439,10 +454,12 @@ async function api(req, env, url) {
     const res = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source,email,email_verified) VALUES(?,?,'trainee',?,'pending','self',?,0)")
       .bind(id, cleanName(b.name), await hashPw(b.password), email).run();
     const uid = res.meta.last_row_id;
-    if (course) { await ensureEnrInfo(DB); await DB.prepare("INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,'pending',?)").bind(uid, course.id, course.info ? JSON.stringify(course.info) : null).run(); }
+    // with the course code: in the course straight away; chosen from the SACA list (no code): waits for the instructor
+    const direct = !!(course && !b.saca);
+    if (course) { await ensureEnrInfo(DB); await DB.prepare('INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,?,?)').bind(uid, course.id, direct ? 'approved' : 'pending', course.info ? JSON.stringify(course.info) : null).run(); if (direct) await event(DB, uid, course.id, 'joined_code', uid).run(); }
     let sent;
     try { sent = await mailLink(env, url, { id: uid, name: cleanName(b.name) }, 'verify', email); } catch (e) { return mailErr(e); }
-    return json({ ok: true, email, course: course && course.title, dev_link: sent.dev_link });
+    return json({ ok: true, email, course: course && course.title, direct, dev_link: sent.dev_link });
   }
   // activation link from the e-mail: confirms the address, activates the account and signs in
   if (m === 'POST' && p === '/verify') {
@@ -453,6 +470,11 @@ async function api(req, env, url) {
     const taken = await DB.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').bind(t.email, u.id).first();
     if (taken) return err('هذا البريد صار مستخدماً في حساب آخر.', 409);
     await DB.prepare("UPDATE users SET email=?, email_verified=1, status=CASE WHEN status='pending' THEN 'active' ELSE status END WHERE id=?").bind(t.email, u.id).run();
+    if (!u.email_verified && u.role === 'trainee') {
+      const claimed = await DB.prepare("SELECT 1 FROM enrollment_events WHERE user_id=? AND action='claimed'").bind(u.id).first();
+      const { results } = await DB.prepare("SELECT course_id,status FROM enrollments WHERE user_id=? AND status IN ('approved','pending')").bind(u.id).all();
+      for (const e of results) await notifyStaff(env, url, e.course_id, u, e.status === 'pending' ? 'request' : claimed ? 'claimed' : 'code');
+    }
     if (u.status === 'rejected' || u.status === 'disabled') return json({ ok: true, signed_in: false });
     return json({ ok: true, signed_in: true }, 200, { 'set-cookie': await newSession(env, u.id, url) });
   }
@@ -591,9 +613,16 @@ async function api(req, env, url) {
     const chk = await joinCheck(env, u.id, c, b); if (chk.error) return err(chk.error);
     if (b.saca) chk.info = Object.assign({ saca: true }, chk.info);
     await ensureEnrInfo(DB);
-    await DB.prepare("INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,'pending',?) ON CONFLICT(user_id,course_id) DO UPDATE SET status='pending', info=excluded.info WHERE status IN ('rejected','removed','pending')")
-      .bind(u.id, c.id, chk.info ? JSON.stringify(chk.info) : null).run();
-    return json({ ok: true, course: c.title });
+    // with the course code: joins at once; chosen from the SACA list: waits for the instructor. Either way the instructors are told.
+    const direct = !b.saca; const st = direct ? 'approved' : 'pending';
+    const prev = await DB.prepare('SELECT status FROM enrollments WHERE user_id=? AND course_id=?').bind(u.id, c.id).first();
+    if (prev && prev.status === 'approved') return json({ ok: true, course: c.title, direct: true, already: true });
+    if (prev && prev.status === 'transferred') return err('نُقلت من هذه الدورة. راجع المدرب.', 409);
+    await DB.prepare("INSERT INTO enrollments(user_id,course_id,status,info) VALUES(?,?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET status=excluded.status, info=excluded.info WHERE status IN ('rejected','removed','pending')")
+      .bind(u.id, c.id, st, chk.info ? JSON.stringify(chk.info) : null).run();
+    if (direct) await event(DB, u.id, c.id, 'joined_code', u.id).run();
+    if (!(prev && prev.status === 'pending' && !direct) && u.email_verified) await notifyStaff(env, url, c.id, u, direct ? 'code' : 'request');
+    return json({ ok: true, course: c.title, direct });
   }
 
   // Personal voice profile for the simulators (learned pronunciations, recognition accuracy)

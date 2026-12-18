@@ -276,7 +276,8 @@ function checkMail(email, course, d) {
   <p>${tr('أرسلنا رابط التفعيل إلى', 'We sent the activation link to')}<br><b dir="ltr">${esc(email)}</b></p>
   <p class="small muted">${tr('افتح الرسالة واضغط «تفعيل الحساب». الرابط صالح 24 ساعة. إن لم تجدها فابحث في مجلد الرسائل غير المرغوبة.', 'Open the message and press “Activate”. The link works for 24 hours. If you cannot find it, look in your spam folder.')}</p>
   ${d && d.claimed ? `<p class="small msg info">${tr('بعد التفعيل تدخل مباشرة إلى:', 'After activation you go straight into:')} <b>${esc((d.courses || []).join('، '))}</b></p>` : ''}
-  ${course ? `<p class="small msg info">${tr('بعد التفعيل يصل طلبك للانضمام إلى', 'After activation, your request to join')} <b>${esc(course)}</b> ${tr('إلى المدرب لاعتماده.', 'goes to the instructor for approval.')}</p>` : ''}
+  ${course && d && d.direct ? `<p class="small msg info">${tr('بعد التفعيل تدخل مباشرة إلى', 'After activation you go straight into')} <b>${esc(course)}</b>.</p>` : ''}
+  ${course && !(d && d.direct) ? `<p class="small msg info">${tr('بعد التفعيل يصل طلبك للانضمام إلى', 'After activation, your request to join')} <b>${esc(course)}</b> ${tr('إلى المدرب لاعتماده.', 'goes to the instructor for approval.')}</p>` : ''}
   ${devLink(d)}<div id="m"></div><button class="btn ghost" id="rs">${tr('لم تصلني الرسالة — أعد الإرسال', 'No e-mail? Send it again')}</button>
   <p class="small"><a href="#/login">${tr('إلى تسجيل الدخول', 'Go to sign in')}</a></p></div>`;
   document.getElementById('rs').onclick = async () => { const m = document.getElementById('m'); try { const r = await api('/resend', { body: { email } }); msg(m, tr('أُرسل رابط جديد (إذا مرّت دقيقة ونصف على السابق).', 'A new link was sent (if 90 seconds have passed since the last one).'), 'ok'); m.insertAdjacentHTML('beforeend', devLink(r)); } catch (x) { msg(m, x.message); } };
@@ -370,7 +371,7 @@ function viewHome() {
     <span class="btn" style="flex:0 0 auto">${tr('افتح ←', 'Open →')}</span></a>`;
   $app.innerHTML = `${mailNote}${langBox}${instr}${pub ? all : `<div class="card"><h2>${tr('دوراتي', 'My courses')}</h2>${cards ? `<div class="grid">${cards}</div>` : `<p class="muted">${tr('لا توجد دورات بعد.', 'No courses yet.')}</p>`}</div>${all}`}${deviceNote()}${liveCard()}
   <div class="card"><h3>${tr('تقاريري', 'My reports')}</h3><p class="small muted">${tr('تمارينك، ونتائجها الآلية، وتقييم المدرب لكل تمرين.', 'Your exercises, their automatic results, and your instructor’s assessment of each.')}</p><button class="btn" onclick="myRecord()">${tr('عرض تقاريري', 'Open my reports')}</button></div>
-  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><p class="small muted">${tr('اكتب رمز الدورة الذي أعطاك إياه المدرب، ويصل طلبك إليه لاعتماده. دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات، والتنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.', 'Enter the course code your instructor gave you; your request goes to him for approval. OJTI is for practising controllers with more than 3 years of experience; the refresher is for OJTI holders of more than 6 months.')}</p>
+  <div class="card"><h3>${pub ? tr('لديك رمز دورة من المدرب؟', 'Have a course code from your instructor?') : tr('الانضمام إلى دورة أخرى', 'Join another course')}</h3><p class="small muted">${tr('اكتب رمز الدورة الذي أعطاك إياه المدرب، فتدخل الدورة مباشرة ويصله إشعار بتسجيلك. دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات، والتنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر.', 'Enter the course code your instructor gave you; you join the course at once and he is notified. OJTI is for practising controllers with more than 3 years of experience; the refresher is for OJTI holders of more than 6 months.')}</p>
   <form id="j"><label class="small" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="saca" id="jsaca" value="1" style="width:auto">${tr('أنا متدرب في SACA', 'I am a SACA trainee')}</label>
   <div id="jsacaw" hidden><select name="course_id" id="jsacasel"></select></div>
   <div class="row"><span id="jcodew" style="flex:1"><input name="code" id="jcode" dir="ltr" placeholder="${tr('رمز الدورة', 'Course code')}"></span><button class="btn" style="flex:0">${tr('إرسال الطلب', 'Send request')}</button></div><div id="jcond"></div></form><div id="m"></div></div>`;
@@ -378,7 +379,7 @@ function viewHome() {
   sacaPicker(document.getElementById('jsaca'), document.getElementById('jsacaw'), document.getElementById('jsacasel'), document.getElementById('jcodew'), document.getElementById('jcond'));
   document.getElementById('j').onsubmit = async (e) => {
     e.preventDefault();
-    try { const d = await api('/join', { body: form(e.target) }); await loadMe(); viewHome(); msg(document.getElementById('m'), tr(`أُرسل طلب الانضمام إلى ${d.course}`, `Your request to join ${d.course} was sent`), 'ok'); }
+    try { const d = await api('/join', { body: form(e.target) }); await loadMe(); viewHome(); msg(document.getElementById('m'), d.direct ? tr(`سُجّلت في ${d.course}`, `You are now in ${d.course}`) : tr(`أُرسل طلب الانضمام إلى ${d.course}، وينتظر اعتماد المدرب`, `Your request to join ${d.course} was sent and waits for the instructor's approval`), 'ok'); }
     catch (x) { msg(document.getElementById('m'), x.message); }
   };
 }
@@ -548,10 +549,10 @@ function condFields(type) {
     <span>${tr('أُقرّ بأنني مراقب جوي ممارس حالياً.', 'I confirm that I am a practising air traffic controller.')}</span></label>
     <label>${tr('سنوات الخبرة في المراقبة الجوية', 'Years of air traffic control experience')}</label><input name="years" type="number" min="0" max="60" step="0.5" dir="ltr" required>
     <label>${tr('الوحدة أو جهة العمل (اختياري)', 'Unit or employer (optional)')}</label><input name="unit" maxlength="80">
-    <p class="small muted">${tr('دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات. يتحقق المدرب من ذلك قبل الاعتماد.', 'The OJTI course is for practising controllers with more than 3 years of experience. The instructor checks this before approval.')}</p>`;
+    <p class="small muted">${tr('دورة OJTI للمراقبين الممارسين بخبرة تزيد على 3 سنوات. يتحقق المدرب من ذلك.', 'The OJTI course is for practising controllers with more than 3 years of experience. The instructor checks this.')}</p>`;
   if (type === 'OJTIR') return ratingField() + `<label>${tr('تاريخ حصولك على OJTI', 'Date you obtained OJTI')}</label><input name="ojti_date" type="date" dir="ltr" required>
     <label>${tr('الوحدة أو جهة العمل (اختياري)', 'Unit or employer (optional)')}</label><input name="unit" maxlength="80">
-    <p class="small muted">${tr('الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر. يتحقق المدرب من ذلك قبل الاعتماد.', 'The refresher is for holders of OJTI for more than 6 months. The instructor checks this before approval.')}</p>`;
+    <p class="small muted">${tr('الدورة التنشيطية لمن مضى على حصوله على OJTI أكثر من 6 أشهر. يتحقق المدرب من ذلك.', 'The refresher is for holders of OJTI for more than 6 months. The instructor checks this.')}</p>`;
   return '';
 }
 // looks the code up and fills `box` with its conditions; returns the course info or null
@@ -560,7 +561,7 @@ function watchCode(input, box, after) {
   const run = async () => {
     const v = input.value.trim(); box.innerHTML = ''; if (v.length < 4) { if (after) after(null); return; }
     try { const r = await fetch('/api/course-code?code=' + encodeURIComponent(v)); const d = await r.json(); if (!r.ok) throw 0;
-      box.innerHTML = `<p class="small" style="margin:4px 0">${tr('الدورة:', 'Course:')} <b>${esc(d.title)}</b></p>` + condFields(d.type);
+      box.innerHTML = `<p class="small" style="margin:4px 0">${tr('الدورة:', 'Course:')} <b>${esc(d.title)}</b> <span class="small muted">${tr('— تدخلها مباشرة برمزها', '— you join at once with its code')}</span></p>` + condFields(d.type);
       if (after) after(d);
     } catch { if (after) after(null); }
   };
@@ -583,7 +584,7 @@ function sacaPicker(chk, wrap, sel, codew, box, after) {
   };
   sel.onchange = () => {
     const o = sel.selectedOptions[0]; const t = o && o.dataset.type;
-    box.innerHTML = t ? condFields(t) + `<p class="small muted">${tr('يصل طلبك إلى المدرب لاعتماده.', 'Your request goes to the instructor for approval.')}</p>` : '';
+    box.innerHTML = t ? condFields(t) + `<p class="small muted">${tr('بدون رمز الدورة يصل طلبك إلى المدرب لاعتماده. إن كان معك الرمز فاكتبه بدلاً من الاختيار، فتدخل الدورة مباشرة.', 'Without the course code, your request goes to the instructor for approval. If you have the code, enter it instead and you join at once.')}</p>` : '';
   };
 }
 function tabRequests() {
@@ -701,7 +702,7 @@ window.assignInstr = async (cid) => {
     await api(`/admin/courses/${cid}/instructors`, { method: 'PUT', body: { user_ids: ids } }); closeModal(); viewAdmin('courses');
   };
 };
-const EVT = { approved: 'اعتُمد في الدورة', rejected: 'رُفض طلبه', removed: 'أُزيل من الدورة', transferred_out: 'نُقل من الدورة', transferred_in: 'نُقل إلى الدورة', rostered: 'أُضيف من قائمة', added: 'أضافه المدرب', claimed: 'أكمل تسجيله' };
+const EVT = { approved: 'اعتُمد في الدورة', rejected: 'رُفض طلبه', removed: 'أُزيل من الدورة', transferred_out: 'نُقل من الدورة', transferred_in: 'نُقل إلى الدورة', rostered: 'أُضيف من قائمة', added: 'أضافه المدرب', claimed: 'أكمل تسجيله', joined_code: 'سجّل برمز الدورة' };
 window.record = async (uid) => {
   let d; try { d = await api('/admin/trainee/' + uid); } catch (x) { return alert(x.message); }
   window.LAST_RECORD = d; const t = d.trainee;
