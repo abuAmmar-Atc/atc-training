@@ -87,3 +87,21 @@ export async function sendMail(env, url, to, mail, link, replyTo, from) {
   if (!r.ok) throw new Error('MAIL_SEND_FAILED ' + r.status + ' ' + (await r.text()).slice(0, 200));
   return { sent: true };
 }
+
+// to the course instructors: someone joined with the course code, or asks to join and needs approval
+export function enrollMail(staffName, who, course, kind, link) {
+  const wait = kind === 'request';
+  const ar = wait ? `طلب انضمام جديد إلى دورة «${esc(course)}» بانتظار اعتمادك.` : kind === 'claimed'
+    ? `أكمل تسجيله في دورة «${esc(course)}» بعد أن أضفته إليها.` : `سجّل في دورة «${esc(course)}» برمز الدورة، ودخلها مباشرة.`;
+  const en = wait ? `A new request to join “${esc(course)}” is waiting for your approval.` : kind === 'claimed'
+    ? `has completed registration in “${esc(course)}”, which you added him to.` : `joined “${esc(course)}” with the course code and is in the course now.`;
+  const lines = [`مرحباً ${esc(staffName)}،`, `<b>${esc(who.name)}</b>${who.emp_id ? ` (<span dir="ltr">${esc(who.emp_id)}</span>)` : ''} — ${ar}`,
+    EN(wait ? en : `${esc(who.name)} ${en}`)];
+  return {
+    subject: wait ? `طلب انضمام بانتظار الاعتماد | Join request — ${course}` : `تسجيل جديد | New registration — ${course}`,
+    html: layout(wait ? 'طلب انضمام · Join request' : 'تسجيل جديد · New registration', lines, wait ? 'اعتماد الطلب · Review' : 'المتدربون · Trainees', link,
+      'وصلتك هذه الرسالة لأنك مدرب في هذه الدورة على المنصة.<br><span dir="ltr">You receive this because you are an instructor on this course.</span>'),
+    text: `${staffName}،\n${who.name}${who.emp_id ? ' (' + who.emp_id + ')' : ''} — ${wait ? 'طلب انضمام بانتظار اعتمادك' : kind === 'claimed' ? 'أكمل تسجيله' : 'سجّل برمز الدورة'}: ${course}\n${link}`,
+  };
+}
+
