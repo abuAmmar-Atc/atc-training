@@ -2,7 +2,8 @@
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { ojtirTests } from './ojtir-tests.js';
 import { lms, lmsSummary, lmsGuest, PROGRAMS, THEORY_OF } from './lms.js';
-import { BRAND, mailReady, sendMail, verifyMail, resetMail, enrollMail } from './mail.js';
+import { BRAND, mailReady, sendMail, verifyMail, resetMail, enrollMail, portalMsgMail } from './mail.js';
+import { messages, inboxSummary } from './messages.js';
 import { site, siteAdmin, sitemap } from './site.js';
 import { runBot } from './bot.js';
 import { countVisit } from './visits.js';
@@ -339,7 +340,10 @@ async function handle(req, env) {
     if (p === `/${seg}`) return Response.redirect(`${url.origin}/${seg}/`, 302);
     const res = await env.ASSETS.fetch(new Request(new URL(`/lms/${/^admin/.test(rest) ? 'admin' : ''}`, url), req));
     const h = new Headers(res.headers); h.set('cache-control', 'private, no-store');
-    return new Response(res.body, { status: res.status, headers: h });
+    const lr = new Response(res.body, { status: res.status, headers: h });
+    if (u && (h.get('content-type') || '').includes('text/html'))
+      return new HTMLRewriter().on('body', { element(e) { e.append('<script src="/shared/inbox.js" defer></script>', { html: true }); } }).transform(lr);
+    return lr;
   }
   const type = Object.keys(TYPES).find((t) => TYPES[t].path === seg);
   if (type) {
@@ -352,7 +356,7 @@ async function handle(req, env) {
     const out = new Response(res.body, { status: res.status, headers: h });
     // simulator pages on a phone or tablet: a tip recommends a computer for practical training
     if ((h.get('content-type') || '').includes('text/html') && !/\/admin(\.html)?$/.test(p))
-      return new HTMLRewriter().on('body', { element(e) { e.append('<script src="/shared/device-tip.js" defer></script>', { html: true }); } }).transform(out);
+      return new HTMLRewriter().on('body', { element(e) { e.append('<script src="/shared/device-tip.js" defer></script><script src="/shared/inbox.js" defer></script>', { html: true }); } }).transform(out);
     return out;
   }
   // portal shell and scripts: always revalidate, so a new deployment shows at once (no stale buttons)
@@ -575,7 +579,18 @@ async function api(req, env, url) {
 
   if (m === 'GET' && p === '/me') {
     const aud = await audienceOf(env, u);
-    return json({ user: pub(u), audience: aud, brand: BRAND[aud], courses: await userCourses(env, u.id), access: await accessMap(env, u) });
+    return json({ user: pub(u), audience: aud, brand: BRAND[aud], courses: await userCourses(env, u.id), access: await accessMap(env, u), inbox: await inboxSummary(env, u) });
+  }
+  // messages, referrals to exercises, alerts and staff notes
+  if (p.startsWith('/msg/')) {
+    const mailOut = async (ids, msgx) => {
+      if (!mailReady(env, url) || !ids.length) return 0;
+      const link = `${url.origin}/#/messages/${msgx.tid}`; let n = 0;
+      const { results } = await DB.prepare(`SELECT id,name,email FROM users WHERE id IN (${ids.map(Number).join(',')}) AND email IS NOT NULL AND email<>'' AND email_verified=1`).all();
+      for (const r of results) { try { await sendMail(env, url, r.email, portalMsgMail(r.name, msgx, link), link); n++; } catch (e) { /* still in the portal */ } }
+      return n;
+    };
+    return messages(req, env, url, p.slice(4), u, { json, err, body, scopeOf, inScope, traineeInScope, types: TYPES, mailOut });
   }
   // add or change the account's e-mail: takes effect only after the link sent to the new address is opened
   if (m === 'POST' && p === '/email') {

@@ -110,7 +110,7 @@ const STATUS = { invited: ['لم يُكمل التسجيل', 'warn'], pending: [
 const badge = (s) => { const [t, k] = STATUS[s] || [s, '']; return `<span class="badge ${k}">${t}</span>`; };
 
 async function loadMe() {
-  try { const d = await api('/me'); ME = d.user; COURSES = d.courses; ACCESS = d.access || {}; AUD = d.audience || 'public'; applyBrand(d.brand); }
+  try { const d = await api('/me'); ME = d.user; COURSES = d.courses; ACCESS = d.access || {}; AUD = d.audience || 'public'; INBOX = d.inbox || INBOX; applyBrand(d.brand); }
   catch { ME = null; COURSES = []; ACCESS = {}; AUD = 'public'; applyBrand(); }
 }
 function renderNav() {
@@ -119,7 +119,7 @@ function renderNav() {
   else {
     $nav.innerHTML = `<span class="who">${esc(ME.name)} · <span dir="ltr">${esc(ME.email || ME.emp_id)}</span></span>
     <a href="#/welcome">${tr('الصفحة الرئيسية', 'Home page')}</a>${isStaff() ? `<a href="#/admin">${isChief() ? tr('لوحة رئيس المدربين', 'Chief instructor panel') : tr('لوحة المدرب', 'Instructor panel')}</a>` : ''}
-    <a href="#/home">${tr('صفحاتي', 'My pages')}</a><a href="#/account">${tr('حسابي', 'My account')}</a>${langBtn}<button id="logout">${tr('خروج', 'Sign out')}</button>`;
+    <a href="#/home">${tr('صفحاتي', 'My pages')}</a><a href="#/messages">${tr('الرسائل', 'Messages')}${INBOX.unread + INBOX.todo ? ` <span class="count">${INBOX.unread + INBOX.todo}</span>` : ''}</a><a href="#/account">${tr('حسابي', 'My account')}</a>${langBtn}<button id="logout">${tr('خروج', 'Sign out')}</button>`;
     document.getElementById('logout').onclick = async () => { await api('/logout', { body: {} }); ME = null; go('/login'); };
   }
   document.getElementById('langbtn').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); applyBrand(BRAND); route(); };
@@ -127,7 +127,7 @@ function renderNav() {
 
 // the public home page replaces the portal header and main area while it is shown
 const $landing = document.getElementById('landing');
-function hideLanding() { document.body.classList.remove('landing'); $landing.hidden = true; $landing.innerHTML = ''; }
+function hideLanding() { const ab = document.getElementById('alerts'); if (ab && !ME) ab.innerHTML = ''; document.body.classList.remove('landing'); $landing.hidden = true; $landing.innerHTML = ''; }
 async function showLanding() {
   document.body.classList.add('landing'); $landing.hidden = false; scrollTo(0, 0);
   await window.renderLanding($landing, ME, api);
@@ -143,6 +143,10 @@ async function route() {
   if (path === '/welcome' || (!ME && path === '/')) return showLanding();
   if (!ME) return path === '/register' ? viewRegister() : path === '/recover' ? viewRecover() : path === '/forgot' ? viewForgot() : viewLogin(q.get('next'));
   if (ME.must_change) return viewPassword(true);
+  renderAlerts();
+  if (path === '/messages') return viewInbox(q.get('f'));
+  if (path === '/messages/new') return viewCompose(q);
+  if (path.startsWith('/messages/')) return viewThread(Number(path.split('/')[2]));
   if (path === '/password' || path === '/account') return viewAccount();
   if (path === '/admin' && isStaff()) return viewAdmin(q.get('tab') || 'requests');
   if (path === '/login' || path === '/register' || path === '/') return afterLogin(q.get('next'));
@@ -155,6 +159,117 @@ function afterLogin(next) {
   if (ME.status === 'active' && ME.email_verified && ok.length === 1) { location.href = ok[0].path; return; }
   go('/home');
 }
+
+// ---------- messages: conversations, referrals to exercises, alerts; staff notes on a trainee ----------
+let INBOX = { unread: 0, todo: 0, alerts: [] };
+const KIND = { message: ['رسالة', 'Message', ''], assign: ['إحالة لأداء تمرين', 'Exercise to do', 'warn'], alert: ['تنبيه', 'Alert', 'bad'] };
+const kindBadge = (k) => `<span class="badge ${KIND[k][2]}">${tr(KIND[k][0], KIND[k][1])}</span>`;
+const when = (s) => { if (!s) return ''; const d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? esc(s) : d.toLocaleString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); };
+const nl = (s) => esc(s).replace(/\n/g, '<br>');
+function renderAlerts() {
+  let box = document.getElementById('alerts');
+  if (!box) { box = document.createElement('div'); box.id = 'alerts'; $app.parentNode.insertBefore(box, $app); }
+  const a = ME && INBOX.alerts ? INBOX.alerts : [];
+  box.innerHTML = a.map((x) => `<div class="alertbar" role="alert"><div><b>${tr('تنبيه', 'Alert')} · ${esc(x.subject)}</b> <span class="small">${tr('من', 'from')} ${esc(x.sender)}</span>
+    <div class="small" dir="auto" style="margin-top:4px">${nl(String(x.body || '').slice(0, 400))}</div></div>
+    <div class="actions"><a class="btn small ghost" href="#/messages/${x.id}">${tr('فتح', 'Open')}</a><button class="btn small" onclick="ackAlert(${x.id})">${tr('اطلعت عليه', 'Seen')}</button></div></div>`).join('');
+}
+window.ackAlert = async (id) => { try { await api(`/msg/threads/${id}/ack`, { body: {} }); INBOX.alerts = INBOX.alerts.filter((x) => x.id !== id); renderAlerts(); } catch (x) { alert(errText(x.message)); } };
+
+async function viewInbox(filter) {
+  const d = await api('/msg/threads');
+  const F = [['all', 'الكل', 'All'], ['unread', 'غير المقروءة', 'Unread'], ['assign', 'الإحالات', 'Exercises'], ['alert', 'التنبيهات', 'Alerts'], ['sent', 'المرسلة', 'Sent']];
+  const f = F.some((x) => x[0] === filter) ? filter : 'all';
+  const list = d.threads.filter((t) => f === 'all' || (f === 'unread' && t.unread) || (f === 'sent' && t.my_role === 'from') || (f === t.kind && f !== 'sent'));
+  const status = (t) => t.my_role === 'from'
+    ? (t.kind === 'assign' ? `${t.n_done}/${t.n_to} ${tr('أنجزوا', 'done')}` : t.kind === 'alert' ? `${t.n_ack}/${t.n_to} ${tr('اطلعوا', 'seen')}` : '')
+    : (t.kind === 'assign' ? (t.done_at ? `<span class="badge ok">${tr('أُنجز', 'Done')}</span>` : `<span class="badge warn">${tr('مطلوب', 'To do')}</span>`) : t.kind === 'alert' ? (t.ack_at ? `<span class="badge ok">${tr('اطلعت', 'Seen')}</span>` : '') : '');
+  $app.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">${tr('الرسائل', 'Messages')}</h1><a class="btn" href="#/messages/new">${tr('رسالة جديدة', 'New message')}</a></div>
+  <p class="muted small">${isStaff() ? tr('راسل متدربي دوراتك فرداً أو الدورة كاملة، وأحِلهم إلى تمرين بموعد، وأرسل تنبيهات تظهر لهم أعلى البوابة حتى يطّلعوا عليها.', 'Write to the trainees of your courses, one or a whole course; refer them to an exercise with a due date; send alerts shown at the top of the portal until they are seen.') : tr('راسل مدربي دورتك أو إدارة البوابة، وتابع التمارين المحالة إليك والتنبيهات.', 'Write to your course instructors or the portal administration, and follow the exercises and alerts sent to you.')}</p>
+  <div class="tabs">${F.map(([k, a, e]) => `<a href="#/messages?f=${k}" class="${k === f ? 'on' : ''}">${tr(a, e)}${k === 'unread' && INBOX.unread ? ` (${INBOX.unread})` : ''}${k === 'assign' && INBOX.todo ? ` (${INBOX.todo})` : ''}</a>`).join('')}</div>
+  <div class="msglist">${list.map((t) => `<a class="msgrow ${t.unread ? 'unread' : ''}" href="#/messages/${t.id}">
+    <div class="r1">${t.unread ? '<span class="dot" aria-label="unread"></span>' : ''}${kindBadge(t.kind)} <b dir="auto">${esc(t.subject)}</b> <span class="small muted">${t.my_role === 'from' ? tr('إلى', 'to') + ' <bdi>' + esc(t.target || '') + '</bdi>' : tr('من', 'from') + ' <bdi>' + esc(t.sender) + '</bdi>'}</span></div>
+    <div class="small muted" dir="auto">${esc(t.last_by || '')}: ${esc(t.last_body)}</div>
+    <div class="r3 small"><span class="muted">${when(t.updated_at)}${t.course ? ' · ' + esc(t.course) : ''}${t.due_at ? ` · ${tr('الموعد', 'due')} <span dir="ltr">${esc(t.due_at)}</span>` : ''}</span> ${status(t)}</div></a>`).join('') || `<p class="muted">${tr('لا توجد رسائل.', 'No messages.')}</p>`}</div></div>`;
+}
+
+async function viewThread(id) {
+  let d; try { d = await api(`/msg/threads/${id}`); } catch (x) { $app.innerHTML = `<div class="card"><p>${esc(errText(x.message))}</p><a href="#/messages">${tr('← الرسائل', '← Messages')}</a></div>`; return; }
+  const t = d.thread, me = d.me, mine = t.created_by === ME.id;
+  INBOX = (await api('/msg/summary').catch(() => INBOX)) || INBOX; renderNav(); renderAlerts();
+  const ppl = d.people.filter((p) => p.role === 'to');
+  $app.innerHTML = `<div class="card"><p><a href="#/messages">${tr('← الرسائل', '← Messages')}</a></p>
+  <div>${kindBadge(t.kind)} ${t.course ? `<span class="badge">${esc(t.course)}</span>` : ''}</div>
+  <h1 dir="auto" style="margin:8px 0 4px">${esc(t.subject)}</h1>
+  <p class="small muted">${tr('من', 'From')} <b><bdi>${esc(t.sender)}</bdi></b> · ${tr('إلى', 'to')} <bdi>${esc(t.target || '')}</bdi> · <bdi>${when(t.created_at)}</bdi></p>
+  ${t.kind === 'assign' ? `<div class="msg info"><b>${tr('المطلوب:', 'To do:')}</b> ${esc(t.link_label || '')}${t.due_at ? ` · ${tr('الموعد', 'due')} <span dir="ltr">${esc(t.due_at)}</span>` : ''}
+    <div class="actions" style="margin-top:8px"><a class="btn small" href="${esc(t.link)}">${tr('افتح التمرين', 'Open the exercise')}</a>
+    ${me.role === 'to' ? (me.done_at ? `<span class="badge ok">${tr('أنجزته', 'Done')} · ${when(me.done_at)}</span><button class="btn small ghost" onclick="markThread(${t.id},'undone')">${tr('لم أنجزه بعد', 'Not done yet')}</button>` : `<button class="btn small ok" onclick="markThread(${t.id},'done')">${tr('أنجزته', 'I have done it')}</button>`) : ''}</div></div>` : ''}
+  ${t.kind === 'alert' && me.role === 'to' ? (me.ack_at ? `<p><span class="badge ok">${tr('اطلعت عليه', 'Seen')} · ${when(me.ack_at)}</span></p>` : `<p><button class="btn small" onclick="markThread(${t.id},'ack')">${tr('اطلعت عليه', 'Seen')}</button></p>`) : ''}
+  <div class="posts">${d.posts.map((p) => `<div class="post ${p.user_id === ME.id ? 'me' : ''}"><div class="small muted"><b>${esc(p.name)}</b>${p.role !== 'trainee' ? ` · ${p.role === 'chief' ? tr('رئيس المدربين', 'Chief instructor') : tr('مدرب', 'Instructor')}` : ''} · ${when(p.created_at)}</div><div dir="auto" style="margin-top:4px">${nl(p.body)}</div></div>`).join('')}</div>
+  <form id="rf" style="margin-top:12px"><label>${tr('ردّك', 'Your reply')}</label><textarea name="body" rows="4" maxlength="5000" required dir="auto" style="width:100%"></textarea>
+  ${!isStaff() && !mine && ppl.length > 1 ? `<p class="small muted">${tr('ردّك يصل إلى المدربين فقط، لا إلى بقية المتدربين.', 'Your reply goes to the instructors only, not to the other trainees.')}</p>` : ''}
+  <div id="m"></div><button class="btn">${tr('إرسال', 'Send')}</button></form>
+  ${(isStaff() || mine) && ppl.length ? `<h3 style="margin-top:18px">${tr('المستلمون', 'Recipients')}</h3><div class="scroll"><table class="tbl"><tr><th>${tr('الاسم', 'Name')}</th><th>${tr('قرأ', 'Read')}</th>${t.kind === 'assign' ? `<th>${tr('أنجز', 'Done')}</th>` : ''}${t.kind === 'alert' ? `<th>${tr('اطلع', 'Seen')}</th>` : ''}</tr>
+   ${ppl.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.seen ? '✓' : '—'}</td>${t.kind === 'assign' ? `<td>${p.done_at ? '✓ ' + when(p.done_at) : '—'}</td>` : ''}${t.kind === 'alert' ? `<td>${p.ack_at ? '✓ ' + when(p.ack_at) : '—'}</td>` : ''}</tr>`).join('')}</table></div>` : ''}</div>`;
+  document.getElementById('rf').onsubmit = async (e) => {
+    e.preventDefault(); const m = document.getElementById('m');
+    try { const r = await api(`/msg/threads/${t.id}/reply`, { body: form(e.target) }); if (r.moved_to) go(`/messages/${r.moved_to}`); else viewThread(t.id); } catch (x) { msg(m, x.message); }
+  };
+}
+window.markThread = async (id, act) => { try { await api(`/msg/threads/${id}/${act}`, { body: {} }); if (act === 'ack') INBOX.alerts = INBOX.alerts.filter((x) => x.id !== id); viewThread(id); } catch (x) { alert(errText(x.message)); } };
+
+async function viewCompose(q) {
+  const R = await api('/msg/recipients');
+  const staff = isStaff();
+  const pre = q.get('to') || '', preKind = q.get('kind') || 'message';
+  const opt = (v, l) => `<option value="${v}" ${v === pre ? 'selected' : ''}>${esc(l)}</option>`;
+  const to = staff
+    ? R.courses.map((c) => `<optgroup label="${esc(c.title)}">${opt('course:' + c.id, tr('كل متدربي الدورة', 'All trainees of the course') + ' · ' + c.title)}${c.trainees.map((x) => opt('user:' + x.id, x.name)).join('')}</optgroup>`).join('')
+      + `<optgroup label="${tr('المدربون والإدارة', 'Instructors and administration')}">${opt('admin', tr('إدارة البوابة', 'Portal administration'))}${R.staff.map((x) => opt('user:' + x.id, x.name + (x.chief ? ' · ' + tr('رئيس المدربين', 'chief') : ''))).join('')}</optgroup>`
+    : R.mycourses.map((c) => opt('staff:' + c.id, tr('مدربو دورة', 'Instructors of') + ' ' + c.title + (c.instructors.length ? ` (${c.instructors.map((x) => x.name).join('، ')})` : ''))).join('') + opt('admin', tr('إدارة البوابة', 'Portal administration'));
+  $app.innerHTML = `<div class="card narrow" style="max-width:760px"><p><a href="#/messages">${tr('← الرسائل', '← Messages')}</a></p><h1>${tr('رسالة جديدة', 'New message')}</h1>
+  <form id="cf"><label>${tr('النوع', 'Type')}</label><div class="row" style="gap:14px;flex-wrap:wrap">${R.kinds.map((k) => `<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600;margin:0"><input type="radio" name="kind" value="${k}" ${k === (R.kinds.includes(preKind) ? preKind : 'message') ? 'checked' : ''} style="width:auto;margin:0">${tr(KIND[k][0], KIND[k][1])}</label>`).join('')}</div>
+  <p class="small muted" id="khint"></p>
+  <label>${tr('إلى', 'To')}</label><select name="to" id="to" required><option value="">${tr('اختر', 'Choose')}</option>${to}</select>
+  <div id="asg" hidden><label>${tr('التمرين أو الصفحة', 'Exercise or page')}</label><select name="link" id="lnk"></select>
+   <label>${tr('الموعد (اختياري)', 'Due (optional)')}</label><input type="datetime-local" name="due" dir="ltr"></div>
+  <label>${tr('الموضوع', 'Subject')}</label><input name="subject" maxlength="150" required dir="auto">
+  <label>${tr('الرسالة', 'Message')}</label><textarea name="body" rows="7" maxlength="5000" required dir="auto" style="width:100%"></textarea>
+  <label class="small" id="emw" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" name="email" value="1" style="width:auto;margin:0">${tr('أرسل نسخة إلى البريد أيضاً', 'Also send a copy by e-mail')}</label>
+  <div id="m"></div><button class="btn full">${tr('إرسال', 'Send')}</button></form></div>`;
+  const f = document.getElementById('cf'), lnk = document.getElementById('lnk');
+  const courseOf = (v) => { if (!staff) return null; const [t, id] = v.split(':'); if (t === 'course') return R.courses.find((c) => c.id === +id); if (t === 'user') return R.courses.find((c) => c.trainees.some((x) => x.id === +id)); return null; };
+  const sync = () => {
+    const k = f.kind.value, c = courseOf(f.to.value);
+    document.getElementById('asg').hidden = k !== 'assign';
+    document.getElementById('emw').style.display = k === 'message' ? 'flex' : 'none';
+    document.getElementById('khint').textContent = k === 'assign' ? tr('يصل للمتدرب مع رابط التمرين، ويضع عليه «أنجزته»، وتتابع من أنجز. ويُرسل إلى بريده.', 'The trainee gets the link, marks it done, and you see who has done it. Also sent by e-mail.')
+      : k === 'alert' ? tr('يظهر أعلى البوابة لكل مستلم حتى يضغط «اطلعت عليه»، ويُرسل إلى البريد.', 'Shown at the top of the portal until each recipient presses Seen. Also sent by e-mail.') : '';
+    if (k === 'assign') { const L = c ? c.links : []; lnk.innerHTML = L.length ? L.map((x) => `<option value="${esc(x.link)}">${esc(x.label)}</option>`).join('') : `<option value="">${tr('اختر دورة أو متدرباً أولاً', 'Choose a course or a trainee first')}</option>`; }
+  };
+  f.addEventListener('change', (e) => { if (e.target.name === 'kind' || e.target.name === 'to') sync(); }); sync();
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const m = document.getElementById('m'); const b = form(f);
+    if (b.kind === 'assign') b.link_label = lnk.options[lnk.selectedIndex] ? lnk.options[lnk.selectedIndex].text : '';
+    try { const r = await api('/msg/threads', { body: b }); go(`/messages/${r.id}`); } catch (x) { msg(m, x.message); }
+  };
+}
+
+// private notes on a trainee, for staff
+window.notes = async (uid, cid, name) => {
+  const show = async () => {
+    const d = await api(`/msg/notes/${uid}`);
+    openModal(`<h2>ملاحظات المدربين · ${esc(name)}</h2><p class="small muted">ملاحظات خاصة يراها مدربو الدورات وإدارة البوابة فقط، ولا تظهر للمتدرب.</p>
+    <form id="nf"><textarea style="width:100%" name="body" rows="3" maxlength="3000" required dir="auto" placeholder="الملاحظة"></textarea><div id="nm"></div><button class="btn small">حفظ الملاحظة</button>
+    <a class="btn small ghost" href="#/messages/new?to=user:${uid}" onclick="closeModal()">مراسلته</a></form>
+    <div style="margin-top:12px">${d.notes.map((n) => `<div class="post"><div class="small muted"><b>${esc(n.author)}</b> · ${when(n.created_at)}${n.course ? ' · ' + esc(n.course) : ''}
+     <button class="btn small ghost" style="float:left" onclick="delNote(${uid},${n.id},${cid},'${esc(name).replace(/'/g, '')}')">حذف</button></div><div dir="auto">${nl(n.body)}</div></div>`).join('') || '<p class="muted">لا توجد ملاحظات.</p>'}</div>`);
+    document.getElementById('nf').onsubmit = async (e) => { e.preventDefault(); try { await api(`/msg/notes/${uid}`, { body: { ...form(e.target), course_id: cid } }); show(); } catch (x) { msg(document.getElementById('nm'), x.message); } };
+  };
+  show();
+};
+window.delNote = async (uid, id, cid, name) => { if (!confirm('حذف الملاحظة؟')) return; try { await api(`/msg/notes/${uid}/${id}`, { method: 'DELETE' }); notes(uid, cid, name); } catch (x) { alert(errText(x.message)); } };
 
 // ---------- public views ----------
 function viewSetup() {
@@ -657,13 +772,14 @@ window.members = async (cid) => {
   <div class="row"><div><label>الرقم الوظيفي</label><input name="emp_id" dir="ltr"></div><div><label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr"></div></div>
   <div id="addPm"></div><button class="btn">إضافة</button></form></details>`}
   <h3 style="margin-top:12px">المشاركون</h3><p class="small muted">السجلات محفوظة دائماً: المنقول والمُزال يبقى ظاهراً هنا وفي سجله.</p>
-  <div class="actions" style="margin-bottom:8px"><button class="btn small ghost" onclick="exportCourse(${cid})">تنزيل سجل الدورة (Excel)</button></div>
+  <div class="actions" style="margin-bottom:8px"><button class="btn small ghost" onclick="exportCourse(${cid})">تنزيل سجل الدورة (Excel)</button>
+  <a class="btn small" href="#/messages/new?to=course:${cid}" onclick="closeModal()">رسالة للدورة</a><a class="btn small ghost" href="#/messages/new?to=course:${cid}&kind=assign" onclick="closeModal()">إحالة تمرين</a><a class="btn small ghost" href="#/messages/new?to=course:${cid}&kind=alert" onclick="closeModal()">تنبيه</a></div>
   ${bulkBar('m', cid)}
   <div class="scroll"><table class="tbl"><tr><th>الاسم</th><th>الرقم</th><th>في الدورة</th><th></th></tr>
   ${rest.map((u) => { const [t, k] = ES[u.enroll_status] || [u.enroll_status, '']; const nm = esc(u.name).replace(/'/g, ''); return `<tr><td>${u.enroll_status === 'approved' ? `<input type="checkbox" class="pick-m" value="${u.id}" style="width:auto;margin-inline-end:6px">` : ''}${esc(u.name)}${u.must_change ? ' <span class="badge warn">لم يغيّر المؤقتة</span>' : ''}${u.status !== 'active' ? ' ' + badge(u.status) : ''}</td><td dir="ltr">${/^U[A-Z0-9]{7}$/.test(u.emp_id) && u.source === 'invite' ? '' : esc(u.emp_id)}${u.source === 'invite' && u.email ? `<div class="small muted">${esc(u.email)}</div>` : ''}</td>
   <td><span class="badge ${k}">${t}</span></td>
   <td class="actions"><button class="btn small" onclick="record(${u.id})">السجل</button>
-  ${u.enroll_status === 'approved' ? `${OV.perms.transfer && others.length ? `<select id="tr${u.id}" style="width:auto"><option value="">نقل إلى…</option>${others.map((o) => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select><button class="btn small ghost" onclick="transfer(${u.id},${cid},'${nm}')">نقل</button>` : ''}
+  ${u.enroll_status === 'approved' ? `<a class="btn small ghost" href="#/messages/new?to=user:${u.id}" onclick="closeModal()">مراسلة</a><button class="btn small ghost" onclick="notes(${u.id},${cid},'${nm}')">ملاحظات</button>${OV.perms.transfer && others.length ? `<select id="tr${u.id}" style="width:auto"><option value="">نقل إلى…</option>${others.map((o) => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select><button class="btn small ghost" onclick="transfer(${u.id},${cid},'${nm}')">نقل</button>` : ''}
   ${u.source === 'invite' ? '' : `<button class="btn small ghost" onclick="resetPw(${u.id},'${nm}')">كلمة مرور مؤقتة</button>`}
   <button class="btn small bad" onclick="removeMember(${cid},${u.id})">إزالة</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan=4 class="muted">لا يوجد متدربون.</td></tr>'}</table></div>`);
   bindAddPerson(cid);

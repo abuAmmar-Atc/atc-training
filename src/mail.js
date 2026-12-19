@@ -105,3 +105,19 @@ export function enrollMail(staffName, who, course, kind, link) {
   };
 }
 
+// a message, referral or alert sent inside the portal: the e-mail says who sent it and links to it
+export function portalMsgMail(name, m, link) {
+  const kindAr = m.kind === 'alert' ? 'تنبيه' : m.kind === 'assign' ? 'إحالة لأداء تمرين' : 'رسالة';
+  const kindEn = m.kind === 'alert' ? 'Alert' : m.kind === 'assign' ? 'Exercise to do' : 'Message';
+  const body = esc(String(m.text || '').slice(0, 1200)).replace(/\n/g, '<br>');
+  const lines = [`مرحباً ${esc(name)}،`, `${kindAr} من <b>${esc(m.sender)}</b> في البوابة: <b>${esc(m.subject)}</b>`,
+    `<div style="border:1px solid #dbe1ec;border-radius:10px;padding:12px 14px;margin:6px 0" dir="auto">${body}</div>`,
+    m.due ? `الموعد: <span dir="ltr">${esc(m.due)}</span>` : '', EN(`${kindEn} from ${esc(m.sender)}: ${esc(m.subject)}`)].filter(Boolean);
+  return {
+    subject: `${kindAr} | ${kindEn} — ${m.subject}`,
+    html: layout(`${kindAr} · ${kindEn}`, lines, 'افتح في البوابة · Open in the portal', link,
+      'وصلتك هذه الرسالة لأن لك حساباً في البوابة. للرد افتحها في البوابة.<br><span dir="ltr">Reply inside the portal.</span>'),
+    text: `${name}،\n${kindAr} من ${m.sender}: ${m.subject}\n\n${m.text}\n\n${link}`,
+  };
+}
+
