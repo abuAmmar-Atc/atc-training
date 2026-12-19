@@ -82,6 +82,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-
 <nav class="sec" aria-label="sections"><div class="in" id="secnav"></div></nav>
 <main id="main"></main>
 <footer id="foot"></footer>
+<script src="/shared/atc-data.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -172,33 +173,7 @@ const SAUDI_LINKS = [
 ];
 
 // ---------- terminology (explained in the platform's own words; the exact definitions are in the documents shown) ----------
-const TERMS = [
-  ['Air traffic control clearance', 'تصريح المراقبة الجوية', 'إذن من وحدة المراقبة للطائرة بأن تتصرف وفق شروط تحددها الوحدة.', 'Permission from an ATC unit for an aircraft to proceed under the conditions the unit states.', 'Doc 4444'],
-  ['Separation minimum', 'الحد الأدنى للفصل', 'أقل مسافة أو ارتفاع أو زمن مسموح بين طائرتين وفق الطريقة المستخدمة.', 'The least distance, height or time allowed between two aircraft for the method in use.', 'Doc 4444'],
-  ['Loss of separation', 'فقدان الفصل', 'وقوع المسافة بين طائرتين تحت الحد الأدنى المطبّق.', 'Two aircraft come closer than the applicable minimum.', 'Doc 4444'],
-  ['AIRPROX', 'اقتراب خطِر', 'الرمز المستخدم في بلاغ واقعة حركة جوية حين يرى الطيار أو المراقب أن سلامة الطائرات تعرّضت للخطر بسبب تقاربها.', 'The code word in an air traffic incident report when a pilot or controller considers aircraft safety was compromised by proximity.', 'Doc 4444'],
-  ['Runway incursion', 'التوغّل في المدرج', 'وجود غير صحيح لطائرة أو مركبة أو شخص في المنطقة المحمية المخصصة للهبوط والإقلاع.', 'The incorrect presence of an aircraft, vehicle or person on the protected area for landing and take-off.', 'Doc 4444, Doc 9870'],
-  ['Read-back', 'تكرار التعليمات', 'إعادة الطيار عناصر التصريح أو التعليمات للتأكد من فهمها، ومسؤولية المراقب الاستماع وتصحيح الخطأ.', 'The pilot repeats the elements of a clearance or instruction; the controller listens and corrects any error.', 'Annex 11, Doc 4444'],
-  ['Runway-holding position', 'موقع الانتظار قبل المدرج', 'موقع محدد لحماية المدرج تتوقف عنده الطائرات والمركبات ما لم يُصرَّح لها.', 'A designated position protecting the runway where aircraft and vehicles stop unless cleared.', 'Annex 14, Doc 4444'],
-  ['Controlled airspace', 'المجال الجوي المراقب', 'مجال جوي محدد تُقدَّم فيه خدمة المراقبة الجوية وفق تصنيفه.', 'Defined airspace where air traffic control service is provided according to its classification.', 'Annex 11'],
-  ['Airspace classes A–G', 'فئات المجال الجوي A إلى G', 'تحدد نوع الرحلات المسموح بها والخدمة المقدمة ومتطلبات الفصل في كل فئة.', 'Each class sets the flights allowed, the service provided and the separation applied.', 'Annex 11'],
-  ['Flight information region (FIR)', 'إقليم معلومات الطيران', 'مجال جوي محدد تُقدَّم فيه خدمة معلومات الطيران وخدمة التنبيه.', 'Defined airspace where flight information and alerting services are provided.', 'Annex 11'],
-  ['Control zone (CTR)', 'منطقة المراقبة', 'مجال جوي مراقب يمتد من سطح الأرض إلى حد علوي محدد حول المطار.', 'Controlled airspace from the surface to a specified upper limit around an aerodrome.', 'Annex 11'],
-  ['Terminal control area (TMA)', 'منطقة المراقبة الطرفية', 'منطقة مراقبة عند ملتقى مسارات خدمات الحركة الجوية قرب مطار أو أكثر.', 'A control area where ATS routes meet near one or more major aerodromes.', 'Annex 11'],
-  ['Transition altitude / level', 'ارتفاع / مستوى الانتقال', 'الحد الذي تتغير عنده طريقة ضبط مقياس الارتفاع بين QNH والضغط المعياري.', 'Where altimeter setting changes between QNH and standard pressure.', 'Doc 8168, Doc 4444'],
-  ['Expected approach time (EAT)', 'الوقت المتوقع للاقتراب', 'الوقت الذي يتوقع فيه المراقب أن تغادر الطائرة المتأخرة نقطة الانتظار لتبدأ الاقتراب.', 'When ATC expects a delayed aircraft to leave the holding fix to start its approach.', 'Doc 4444'],
-  ['Vectoring', 'التوجيه بالمسار', 'إعطاء الطائرة اتجاهات محددة بناءً على نظام المراقبة.', 'Providing an aircraft with specific headings based on the ATS surveillance system.', 'Doc 4444'],
-  ['Traffic information', 'معلومات الحركة', 'معلومات من المراقب لتنبيه الطيار إلى حركة قريبة قد تكون في مساره.', 'Information from ATC alerting a pilot to nearby traffic that may be in conflict.', 'Doc 4444'],
-  ['Essential traffic', 'الحركة الأساسية', 'حركة مراقبة لا يتوفر بينها وبين الطائرة الفصل المطلوب، فتُبلَّغ بها.', 'Controlled traffic not separated from the aircraft by the required minimum, so it is passed on.', 'Doc 4444'],
-  ['Wake turbulence category', 'فئة الاضطراب الناتج عن الأعقاب', 'تصنيف الطائرات حسب ما تولده من اضطراب، لتطبيق حدود الفصل المناسبة.', 'Aircraft grouped by the wake they generate, to apply the right separation.', 'Doc 4444'],
-  ['ACAS resolution advisory (RA)', 'إرشاد الحل من نظام تجنب التصادم', 'أمر رأسي من نظام تجنب التصادم المحمول يتبعه الطيار، ويُبلغ المراقب به.', 'A vertical manoeuvre advice from the airborne collision avoidance system that the pilot follows and reports to ATC.', 'Doc 4444, Doc 8168'],
-  ['STCA / MSAW / APW', 'إنذارات السلامة الأرضية', 'تنبيهات النظام للمراقب: تعارض قصير المدى، وارتفاع أدنى من الآمن، واقتراب من منطقة محظورة.', 'System alerts to the controller: short-term conflict, minimum safe altitude, area proximity.', 'Doc 4444'],
-  ['RVSM', 'تقليل الفصل الرأسي الأدنى', 'تطبيق فصل رأسي 1,000 قدم بين FL290 وFL410 للطائرات المعتمدة.', '1,000 ft vertical separation between FL290 and FL410 for approved aircraft.', 'Annex 2, Doc 4444'],
-  ['Performance-based navigation (PBN)', 'الملاحة المبنية على الأداء', 'ملاحة تحددها متطلبات الأداء (RNAV وRNP) بدل الاعتماد على محطات أرضية بعينها.', 'Navigation set by performance requirements (RNAV, RNP) rather than specific ground aids.', 'Doc 9613'],
-  ['Air traffic flow management (ATFM)', 'إدارة تدفق الحركة الجوية', 'موازنة الطلب مع سعة المجال الجوي والمطارات لتجنب الازدحام.', 'Balancing demand with airspace and aerodrome capacity to avoid congestion.', 'Annex 11, Doc 9971'],
-  ['Alerting service', 'خدمة التنبيه', 'إبلاغ الجهات المختصة بالطائرات المحتاجة للبحث والإنقاذ ومساندتها، بمراحلها الثلاث.', 'Notifying and assisting the organisations concerned with aircraft needing search and rescue, in three phases.', 'Annex 11, Annex 12'],
-  ['Hand-off / transfer of control', 'نقل المراقبة', 'نقل مسؤولية المراقبة على الطائرة من وحدة أو قطاع إلى آخر بعد التنسيق.', 'Passing control responsibility for an aircraft from one unit or sector to another after coordination.', 'Doc 4444'],
-];
+const TERMS = window.ATC_TERMS || [];
 
 // ---------- accidents and their lessons for controllers (summaries in the platform's own words) ----------
 const CASES = [

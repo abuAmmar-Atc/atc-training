@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الطائرات للمراقب: التعرف بالصور، الأداء، والتحكم بالسرعة — منصة تدريب المراقبة الجوية</title>
+<meta name="description" content="تعرّف على الطائرات بالصور: رمز ICAO، فئة الاضطراب، السقف وحدود السرعة، وقواعد التحكم بالسرعة من المراقب حسب المرحلة والارتفاع، مع حاسبة IAS وTAS وMach.">
+<link rel="canonical" href="https://atc-training.science/aircraft/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ATC Training Platform">
+<meta property="og:title" content="الطائرات للمراقب | Aircraft for controllers">
+<meta property="og:image" content="https://atc-training.science/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a controller's recognition and performance card file: clear, practical, sourced.
+   IDEA: see it, name it, know what it can do, and know what you may ask of it.
+   COLOUR and TYPE: the portal's navy and gold; IBM Plex Sans Arabic with Inter.
+   LAYOUT: header; section bar; photo cards; quiz; speed rules; calculator. */
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF;--g:#F2B33D;--bg:#F4F7FB;--ok:#1F7A4D;--okb:#E7F6EE;--bad:#B42318;--badb:#FDECEA}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--n);font:16.5px/1.85 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif;overflow-x:clip}
+html[dir=ltr] body{font-family:Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.65}
+a{color:var(--b)}:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+header{background:var(--n);color:#fff}header .in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.hero{background:var(--n);color:#fff;padding:10px 20px 34px}.hero .in{max-width:1100px;margin:0 auto}
+.hero h1{font-size:clamp(26px,4.2vw,40px);line-height:1.35;margin:6px 0 10px;text-wrap:balance}.hero p{margin:0;max-width:70ch;color:#C9D6E8}
+nav.sec{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--ln)}
+nav.sec .in{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto}
+nav.sec a{flex:none;padding:6px 12px;border-radius:999px;background:#EEF3FA;color:var(--n);text-decoration:none;font-size:14px;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+section{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:clamp(16px,3vw,30px);margin-bottom:20px;scroll-margin-top:60px}
+h2{font-size:clamp(21px,3vw,27px);margin:0 0 6px}h3{font-size:18px;margin:18px 0 6px}
+.lead{color:var(--mut);margin:0 0 14px;max-width:80ch}.note{font-size:14px;color:var(--mut)}
+.code{font-family:Inter,system-ui,sans-serif;font-weight:700;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ac{border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.ph{aspect-ratio:16/10;background:#E9EEF5;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px;position:relative}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cr{font-size:12px;color:var(--mut);padding:4px 12px 0;line-height:1.5}.cr a{color:var(--mut)}
+.ac .bd{padding:10px 14px 14px}
+.ac h3{margin:0;font-size:18px;direction:ltr;text-align:start;unicode-bidi:plaintext}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tag{background:#EEF3FA;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600}
+.tag.w{background:#FFF4DE;color:#8A5A00}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0;font-size:14.5px}dt{color:var(--mut)}dd{margin:0;font-weight:600}
+.ac ul{margin:6px 0 0;padding-inline-start:20px;font-size:14.5px}
+.quiz{max-width:640px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{min-height:48px;border:1px solid var(--ln);border-radius:10px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--n);direction:ltr}
+.opt.ok{background:var(--okb);border-color:var(--ok);color:var(--ok)}.opt.no{background:var(--badb);border-color:var(--bad);color:var(--bad)}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none;font-size:15px;border:0;cursor:pointer;font-family:inherit}
+.btn.gold{background:var(--g);color:var(--n)}.btn.ghost{background:#fff;color:var(--n);border:1px solid var(--ln)}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--ln)}th{background:#EEF3FA;white-space:nowrap}tr:last-child td{border-bottom:0}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.rule{border:1px solid var(--ln);border-radius:12px;padding:12px 14px}.rule b{display:block}
+.rule p{margin:4px 0 0;font-size:14.5px}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;align-items:end}
+.calc label{font-size:14px;font-weight:600;display:block}
+.calc input{width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;font:inherit;direction:ltr}
+.out{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.out div{background:#EEF3FA;border-radius:12px;padding:10px 12px}.out b{display:block;font-size:24px;font-family:Inter,system-ui,sans-serif;direction:ltr;text-align:start}
+.out span{font-size:13px;color:var(--mut)}
+.warn{background:#FFF4DE;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14.5px}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-size:14px}
+@media (max-width:480px){.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button class="hb" id="lang">🌐 English</button><a class="hb" href="/#/welcome" id="home">الصفحة الرئيسية</a></div></div></header>
+<div class="hero"><div class="in"><h1 id="h1"></h1><p id="intro"></p></div></div>
+<nav class="sec" aria-label="sections"><div class="in" id="secnav"></div></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script src="/shared/atc-data.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+const L = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? (LANG === 'en' ? o.en : o.ar) : o);
+const AC = window.ATC_AIRCRAFT; const PH = {};   // photos by aircraft id
+const WAKE = { L: { ar: 'خفيفة L', en: 'Light L' }, M: { ar: 'متوسطة M', en: 'Medium M' }, H: { ar: 'ثقيلة H', en: 'Heavy H' }, J: { ar: 'فائقة J (Super)', en: 'Super J' } };
+const num = (n) => n.toLocaleString('en-US');
+
+// speed control rules (ICAO PANS-ATM, as summarised by SKYbrary; platform wording)
+const RULES = [
+  [{ ar: 'بقدر الحاجة فقط', en: 'Only as much as needed' }, { ar: 'يُستخدم التحكم بالسرعة لإنشاء الفصل أو التباعد أو المحافظة عليه، مع تجنّب التغييرات المتكررة بين زيادة وتخفيض.', en: 'Use speed control to set up or keep separation or spacing, and avoid frequent changes between increases and decreases.' }],
+  [{ ar: 'الوحدات', en: 'Units' }, { ar: 'عند FL250 وما فوق: مضاعفات 0.01 ماخ. تحت FL250: مضاعفات 10 عقد IAS.', en: 'At and above FL250: multiples of 0.01 Mach. Below FL250: multiples of 10 kt IAS.' }],
+  [{ ar: 'أقل من 250 عقدة للنفاثة', en: 'Below 250 kt for a jet' }, { ar: 'تخفيض سرعة الطائرة النفاثة إلى أقل من 250 عقدة IAS يكون بعد التنسيق مع الطاقم.', en: 'Reducing a turbojet below 250 kt IAS is done after coordination with the crew.' }],
+  [{ ar: 'لا في الانتظار', en: 'Not in the hold' }, { ar: 'لا يُطبَّق التحكم بالسرعة على طائرة في نمط الانتظار.', en: 'No speed control for aircraft in a holding pattern.' }],
+  [{ ar: 'الاقتراب الوسيط والنهائي', en: 'Intermediate and final approach' }, { ar: 'تعديلات صغيرة فقط لا تزيد على 20 عقدة IAS.', en: 'Only small adjustments of not more than 20 kt IAS.' }],
+  [{ ar: 'آخر 4 أميال', en: 'The last 4 NM' }, { ar: 'لا تحكم بالسرعة بعد أن تتجاوز الطائرة 4 أميال بحرية من بداية المدرج على النهائي.', en: 'No speed control after the aircraft passes 4 NM from the threshold on final.' }],
+  [{ ar: 'إلغاء القيد', en: 'Cancelling' }, { ar: 'أبلغ الطائرة عندما لا يعود قيد السرعة ضرورياً.', en: 'Tell the aircraft when the speed restriction is no longer needed.' }],
+  [{ ar: '«UNABLE»', en: '"UNABLE"' }, { ar: 'يُبلغ الطاقم المراقب إذا لم يستطع التنفيذ؛ الطيار وحده يعرف حدود طائرته في تلك اللحظة.', en: 'The crew tells ATC if it cannot comply; only the pilot knows the aircraft\u2019s limits at that moment.' }],
+];
+const THUMB = [['0.01 M', { ar: '≈ 6 عقد', en: '≈ 6 kt' }], ['6 kt', { ar: 'ميل بحري كل 10 دقائق', en: '1 NM in 10 minutes' }], ['30 kt', { ar: 'ميل بحري كل دقيقتين', en: '1 NM in 2 minutes' }], ['60 kt', { ar: 'ميل بحري كل دقيقة', en: '1 NM a minute' }]];
+// typical medium-jet speeds by phase: what the crew normally flies, NOT ATC limits
+const PHASES = [
+  [{ ar: 'الصعود الأول (تحت 10,000 قدم)', en: 'Initial climb (below 10,000 ft)' }, '≤ 250 kt IAS', { ar: 'حد 250 عقدة في فئات المجال الجوي D–G للرحلات IFR (Annex 11) وما تنشره الدولة في AIP.', en: 'The 250 kt limit in airspace classes D–G for IFR (Annex 11) and what the State publishes in its AIP.' }],
+  [{ ar: 'الصعود فوق 10,000 قدم', en: 'Climb above 10,000 ft' }, '280–300 kt → M0.76–0.78', { ar: 'تنتقل الطائرة من IAS إلى ماخ عند ارتفاع التحوّل (crossover).', en: 'The aircraft changes from IAS to Mach at the crossover altitude.' }],
+  [{ ar: 'المسار (cruise)', en: 'Cruise' }, 'M0.76–0.85', { ar: 'حسب الطراز؛ اطلب ماخ، وفي المسار ذاته تكون الطائرة الأسرع خلف الأبطأ مصدر تقارب.', en: 'Depends on type; use Mach. On the same track a faster aircraft behind a slower one closes the gap.' }],
+  [{ ar: 'الهبوط الأول', en: 'Initial descent' }, 'M0.78 → 280–300 kt', { ar: 'التخفيض تحت 250 عقدة يكون بالتنسيق مع الطاقم.', en: 'Below 250 kt only with the crew\u2019s agreement.' }],
+  [{ ar: 'تحت 10,000 قدم', en: 'Below 10,000 ft' }, '≤ 250 kt IAS', { ar: 'تحتاج الطائرة مسافة لتخفيف السرعة؛ لا تطلب هبوطاً حاداً وتخفيضاً معاً.', en: 'The aircraft needs distance to slow down; do not ask for steep descent and slowing together.' }],
+  [{ ar: 'الاقتراب الوسيط', en: 'Intermediate approach' }, '≈ 210–180 kt', { ar: 'تعديلات صغيرة فقط (حتى 20 عقدة)، وغالباً تبدأ القلابات (flaps) هنا.', en: 'Small adjustments only (up to 20 kt); flaps usually start here.' }],
+  [{ ar: 'الاقتراب النهائي', en: 'Final approach' }, '≈ 160 kt → Vapp', { ar: 'لا تحكم بالسرعة بعد 4 أميال بحرية من بداية المدرج.', en: 'No speed control after 4 NM from the threshold.' }],
+];
+const STAB = [
+  [{ ar: 'في المستويات العليا يضيق الهامش', en: 'High up, the margin is narrow' }, { ar: 'كلما ارتفعت الطائرة اقتربت أقل سرعة آمنة (بداية الاهتزاز buffet) من أقصى سرعة MMO. طلب تخفيض كبير في ماخ قرب السقف قد يضعها قرب الحد الأدنى، خاصة إذا كانت ثقيلة.', en: 'The higher the aircraft, the closer its lowest safe speed (buffet onset) comes to its MMO. A large Mach reduction near the ceiling can bring it near the low limit, especially when heavy.' }],
+  [{ ar: 'السرعة المنخفضة تعني تغيير الشكل', en: 'Low speed means configuration change' }, { ar: 'لكي تطير الطائرة أبطأ تحتاج القلابات والشرائح، فيرتفع السحب وتتغير زاوية الأنف واستهلاك الوقود. التخفيض المبكر جداً يجعلها «متسخة» لمسافة طويلة.', en: 'To fly slower the aircraft needs flaps and slats: more drag, a different nose attitude and more fuel. Slowing too early keeps it "dirty" for a long distance.' }],
+  [{ ar: 'الهبوط أو التخفيض: واحد في كل مرة', en: 'Descend or slow down: one at a time' }, { ar: 'الطائرة النفاثة النظيفة لا تستطيع الهبوط بسرعة والتباطؤ في الوقت نفسه بسهولة. اطلب أحدهما، أو تأكد من الطاقم.', en: 'A clean jet cannot easily descend steeply and slow down at the same time. Ask for one, or check with the crew.' }],
+  [{ ar: 'الاضطراب', en: 'Turbulence' }, { ar: 'في الاضطراب يطير الطيار بسرعة الاختراق المناسبة لطائرته؛ زيادة السرعة هناك تكون بالتنسيق.', en: 'In turbulence the pilot flies the right penetration speed for the aircraft; increases there are coordinated.' }],
+  [{ ar: 'القصور الذاتي', en: 'Inertia' }, { ar: 'تحتاج الطائرة دقائق ليظهر أثر تغيير السرعة؛ خطّط مبكراً بدل التعديل المتكرر.', en: 'An aircraft needs minutes before a speed change shows; plan early instead of adjusting often.' }],
+];
+
+function card(a) {
+  const p = PH[a.id];
+  const img = p && p.ok ? `<img src="${esc(p.src)}" alt="${esc(a.name)}" loading="lazy">` : `<span>${p ? L({ ar: 'الصورة غير متاحة', en: 'Photo not available' }) : L({ ar: 'جارٍ تحميل الصورة…', en: 'Loading photo…' })}</span>`;
+  const cr = p && p.ok ? `<div class="cr">${L({ ar: "الصورة: ", en: "Photo: " })}<bdi>${esc(p.author)}</bdi> · <a href="${esc(p.license_url || p.page)}" target="_blank" rel="noopener">${esc(p.license)}</a> · <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.source)}</a></div>` : '';
+  return `<div class="ac" id="ac-${a.id}"><div class="ph">${img}</div>${cr}<div class="bd"><h3>${esc(a.name)}</h3>
+   <div class="tags"><span class="tag code">${esc(a.icao)}</span><span class="tag w">${L({ ar: 'الاضطراب: ', en: 'Wake: ' })}${esc(L(WAKE[a.wake]))}</span></div>
+   <div class="note">${esc(L(a.kind))}</div>
+   <dl><dt>${L({ ar: 'السقف', en: 'Ceiling' })}</dt><dd class="code">${num(a.ceil)} ft · FL${Math.floor(a.ceil / 100)}</dd>
+   ${a.lim ? `<dt>${L({ ar: 'حد السرعة', en: 'Speed limit' })}</dt><dd class="code">${esc(a.lim)}</dd>` : ''}
+   <dt>${L({ ar: 'سرعة المسار', en: 'Cruise' })}</dt><dd class="code">${esc(a.cruise)}</dd></dl>
+   <b style="font-size:14.5px">${L({ ar: 'كيف تعرفها', en: 'How to recognise it' })}</b><ul>${L(a.cues).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></div>`;
+}
+
+let Q = null, SCORE = [0, 0];
+function newQ() {
+  const pool = AC.filter((a) => PH[a.id] && PH[a.id].ok);
+  if (pool.length < 4) { Q = null; return; }
+  const a = pool[Math.floor(Math.random() * pool.length)];
+  const others = AC.filter((x) => x.id !== a.id).sort(() => Math.random() - 0.5).slice(0, 3);
+  Q = { a, opts: [a, ...others].sort(() => Math.random() - 0.5), picked: null };
+}
+function quiz() {
+  const el = $('#qz'); if (!el) return;
+  if (!Q) { el.innerHTML = `<p class="note">${L({ ar: 'يبدأ الاختبار عند تحميل الصور.', en: 'The quiz starts once the photos have loaded.' })}</p>`; return; }
+  const p = PH[Q.a.id];
+  el.innerHTML = `<div class="ac"><div class="ph"><img src="${esc(p.src)}" alt="${L({ ar: 'ما هذه الطائرة؟', en: 'Which aircraft is this?' })}"></div><div class="cr">${L({ ar: "الصورة: ", en: "Photo: " })}<bdi>${esc(p.author)}</bdi> · ${esc(p.license)} · ${esc(p.source)}</div></div>
+   <div class="opts">${Q.opts.map((o) => `<button class="opt${Q.picked ? (o.id === Q.a.id ? ' ok' : o.id === Q.picked ? ' no' : '') : ''}" data-id="${o.id}"${Q.picked ? ' disabled' : ''}>${esc(o.name)}</button>`).join('')}</div>
+   ${Q.picked ? `<p style="margin:10px 0 0"><b>${Q.picked === Q.a.id ? L({ ar: 'صحيح ✓', en: 'Correct ✓' }) : L({ ar: 'الإجابة: ', en: 'Answer: ' }) + esc(Q.a.name)}</b> — ${esc(L(Q.a.cues)[0])}</p>` : ''}
+   <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="btn gold" id="qn">${L({ ar: 'صورة أخرى', en: 'Next photo' })}</button><span class="note">${L({ ar: 'النتيجة: ', en: 'Score: ' })}<b class="code">${SCORE[0]} / ${SCORE[1]}</b></span></div>`;
+  el.querySelectorAll('.opt').forEach((b) => b.onclick = () => { if (Q.picked) return; Q.picked = b.dataset.id; SCORE[1]++; if (Q.picked === Q.a.id) SCORE[0]++; quiz(); });
+  $('#qn').onclick = () => { newQ(); quiz(); };
+}
+
+// ISA: calibrated airspeed and level → Mach and true airspeed
+function isa(cas, ft) {
+  const a0 = 661.4786, p0 = 101325, T0 = 288.15;
+  const T = ft <= 36089 ? T0 - 0.0019812 * ft : 216.65;
+  const p = ft <= 36089 ? p0 * Math.pow(T / T0, 5.25588) : 22632 * Math.exp(-0.0000480634 * (ft - 36089));
+  const qc = p0 * (Math.pow(1 + 0.2 * Math.pow(cas / a0, 2), 3.5) - 1);
+  const M = Math.sqrt(5 * (Math.pow(qc / p + 1, 2 / 7) - 1));
+  return { M, tas: M * a0 * Math.sqrt(T / T0) };
+}
+function calc() {
+  const v = +$('#cv').value || 0, fl = +$('#cf').value || 0, fl2 = +$('#cf2').value || 0;
+  const r = isa(v, fl * 100), r2 = isa(v, fl2 * 100), d = r.tas - r2.tas;
+  $('#co').innerHTML = `<div><b>${Math.round(r.tas)} kt</b><span>TAS @ FL${String(fl).padStart(3, '0')}</span></div><div><b>M${r.M.toFixed(2)}</b><span>Mach @ FL${String(fl).padStart(3, '0')}</span></div>
+    <div><b>${Math.round(r2.tas)} kt</b><span>TAS @ FL${String(fl2).padStart(3, '0')}</span></div><div><b>${d >= 0 ? '+' : ''}${Math.round(d)} kt</b><span>${L({ ar: 'الفرق في السرعة الحقيقية', en: 'Difference in true airspeed' })}</span></div>`;
+  $('#cw').textContent = L({ ar: `بنفس ${v} عقدة IAS، الطائرة على FL${String(fl).padStart(3, '0')} أسرع حقيقياً بنحو ${Math.round(Math.abs(d))} عقدة من التي على FL${String(fl2).padStart(3, '0')}، أي تقارب أو تباعد نحو ميل بحري كل ${d ? (60 / Math.abs(d)).toFixed(1) : '—'} دقيقة على المسار نفسه (بلا رياح، جو قياسي ISA).`, en: `At the same ${v} kt IAS, the aircraft at FL${String(fl).padStart(3, '0')} is about ${Math.round(Math.abs(d))} kt faster in true airspeed than the one at FL${String(fl2).padStart(3, '0')}: about 1 NM every ${d ? (60 / Math.abs(d)).toFixed(1) : '—'} minutes on the same track (no wind, ISA).` });
+}
+
+function render() {
+  const en = LANG === 'en';
+  document.documentElement.lang = LANG; document.documentElement.dir = en ? 'ltr' : 'rtl';
+  $('#lang').textContent = en ? '🌐 عربي' : '🌐 English'; $('#home').textContent = en ? 'Home page' : 'الصفحة الرئيسية'; $('#bn').textContent = en ? 'ATC Training Platform' : 'منصة تدريب المراقبة الجوية';
+  document.title = en ? 'Aircraft for controllers: recognition, performance and speed control — ATC Training Platform' : 'الطائرات للمراقب: التعرف بالصور، الأداء، والتحكم بالسرعة — منصة تدريب المراقبة الجوية';
+  $('#h1').textContent = L({ ar: 'الطائرات للمراقب', en: 'Aircraft for controllers' });
+  $('#intro').textContent = L({ ar: 'تعرّف على الطائرة من صورتها، واعرف رمزها وفئة اضطرابها وسقفها وحدود سرعتها، وما يجوز لك طلبه من سرعة في كل مرحلة وارتفاع ولماذا.', en: 'Recognise the aircraft from its photo, know its designator, wake category, ceiling and speed limits, and what speed you may ask for in each phase and level, and why.' });
+  $('#secnav').innerHTML = [['types', { ar: 'الطائرات', en: 'Aircraft' }], ['quiz', { ar: 'اختبر نفسك', en: 'Test yourself' }], ['speed', { ar: 'التحكم بالسرعة', en: 'Speed control' }], ['phase', { ar: 'حسب المرحلة', en: 'By phase' }], ['stab', { ar: 'أثرها على الطائرة', en: 'Effect on the aircraft' }], ['calc', { ar: 'الحاسبة', en: 'Calculator' }]].map(([id, t]) => `<a href="#${id}">${esc(L(t))}</a>`).join('');
+  const cv = $('#cv') ? [$('#cv').value, $('#cf').value, $('#cf2').value] : [280, 330, 200];
+  $('#main').innerHTML = `
+  <section id="types"><h2>${L({ ar: 'الطائرات الشائعة', en: 'Common aircraft' })}</h2>
+   <p class="lead">${L({ ar: 'الأرقام قيم تقريبية من المُصنّع لأغراض التعليم، وتتغير بالوزن ودرجة الحرارة والنسخة. السقف هو أعلى ارتفاع مُعتمد، وليس ما تستطيع الطائرة الوصول إليه بأي وزن.', en: 'Figures are approximate manufacturer values for teaching and change with mass, temperature and variant. The ceiling is the certified maximum, not what the aircraft can reach at any weight.' })}</p>
+   <div class="grid">${AC.map(card).join('')}</div></section>
+  <section id="quiz"><h2>${L({ ar: 'اختبر نفسك: ما هذه الطائرة؟', en: 'Test yourself: which aircraft is this?' })}</h2><p class="lead">${L({ ar: 'ابدأ بعدد المحركات ومكانها، ثم الجناح، ثم الذيل وأطراف الأجنحة.', en: 'Start with the number and position of the engines, then the wing, then the tail and wingtips.' })}</p><div class="quiz" id="qz"></div></section>
+  <section id="speed"><h2>${L({ ar: 'قواعد التحكم بالسرعة', en: 'Speed control rules' })}</h2>
+   <p class="lead">${L({ ar: 'من إجراءات ICAO (PANS-ATM، Doc 4444) بصياغة المنصة. قد تضيف دولتك أو وحدتك قيوداً أخرى في AIP أو الاتفاقيات المحلية؛ هي المرجع.', en: 'From ICAO procedures (PANS-ATM, Doc 4444), in the platform\u2019s words. Your State or unit may add other limits in the AIP or local agreements; those prevail.' })}</p>
+   <div class="rules">${RULES.map(([t, d]) => `<div class="rule"><b>${esc(L(t))}</b><p>${esc(L(d))}</p></div>`).join('')}</div>
+   <h3>${L({ ar: 'قواعد تقريبية', en: 'Rules of thumb' })}</h3>
+   <div class="tw"><table>${THUMB.map(([a, b]) => `<tr><td class="code">${esc(a)}</td><td>${esc(L(b))}</td></tr>`).join('')}</table></div>
+   <p class="note">${L({ ar: 'المصدر: ', en: 'Source: ' })}<a href="https://skybrary.aero/articles/basic-controller-techniques-speed-control" target="_blank" rel="noopener">SKYbrary — Basic Controller Techniques: Speed Control ↗</a></p></section>
+  <section id="phase"><h2>${L({ ar: 'السرعة حسب المرحلة والارتفاع', en: 'Speed by phase and level' })}</h2>
+   <p class="lead">${L({ ar: 'السرعات المعتادة لطائرة نفاثة متوسطة (مثل A320 أو B737). هذه ما يطيره الطاقم عادة، وليست حدوداً للمراقب؛ تختلف بالطراز والوزن وإجراءات المشغّل.', en: 'Typical speeds for a medium jet (such as an A320 or B737). They are what crews normally fly, not ATC limits; they vary with type, mass and operator procedures.' })}</p>
+   <div class="tw"><table><tr><th>${L({ ar: 'المرحلة', en: 'Phase' })}</th><th>${L({ ar: 'السرعة المعتادة', en: 'Typical speed' })}</th><th>${L({ ar: 'ما يهم المراقب', en: 'What matters to ATC' })}</th></tr>
+   ${PHASES.map(([a, b, c]) => `<tr><td>${esc(L(a))}</td><td class="code">${esc(b)}</td><td>${esc(L(c))}</td></tr>`).join('')}</table></div></section>
+  <section id="stab"><h2>${L({ ar: 'كيف يؤثر طلب السرعة على الطائرة', en: 'How a speed request affects the aircraft' })}</h2>
+   <div class="rules">${STAB.map(([t, d]) => `<div class="rule"><b>${esc(L(t))}</b><p>${esc(L(d))}</p></div>`).join('')}</div></section>
+  <section id="calc"><h2>${L({ ar: 'الحاسبة: IAS وTAS وMach', en: 'Calculator: IAS, TAS and Mach' })}</h2>
+   <p class="lead">${L({ ar: 'طائرتان بنفس السرعة المؤشرة على مستويين مختلفين لا تطيران بالسرعة نفسها. الحساب في الجو القياسي ISA.', en: 'Two aircraft at the same indicated speed on different levels do not fly at the same speed. Calculated in the ISA standard atmosphere.' })}</p>
+   <div class="calc"><div><label for="cv">IAS (kt)</label><input id="cv" type="number" min="60" max="400" step="10" value="${esc(cv[0])}"></div>
+   <div><label for="cf">${L({ ar: 'المستوى الأول (FL)', en: 'First level (FL)' })}</label><input id="cf" type="number" min="0" max="450" step="10" value="${esc(cv[1])}"></div>
+   <div><label for="cf2">${L({ ar: 'المستوى الثاني (FL)', en: 'Second level (FL)' })}</label><input id="cf2" type="number" min="0" max="450" step="10" value="${esc(cv[2])}"></div></div>
+   <div class="out" id="co"></div><div class="warn" id="cw"></div></section>`;
+  $('#foot').innerHTML = `<p>${L({ ar: 'الصور من Wikimedia Commons بتراخيص حرة، ويُذكر تحت كل صورة مصوّرها وترخيصها. الأرقام للتعليم وليست بديلاً عن دليل الطائرة أو تعليمات وحدتك.', en: 'Photos are from Wikimedia Commons under free licences, with the photographer and licence shown under each one. Figures are for learning, not a substitute for the aircraft manual or your unit\u2019s instructions.' })} · <a href="/reference/">${L({ ar: 'مرجع المراقب', en: 'ATC reference' })}</a></p>`;
+  ['#cv', '#cf', '#cf2'].forEach((s) => $(s).oninput = calc); calc(); quiz();
+}
+$('#lang').onclick = () => { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); };
+render();
+let left = AC.length;
+AC.forEach((a) => fetch('/api/public/aircraft-photo/' + a.wiki).then((r) => r.json()).catch(() => ({ ok: false })).then((p) => {
+  PH[a.id] = p; const el = document.getElementById('ac-' + a.id); if (el) el.outerHTML = card(a);
+  if (--left === 0 || (!Q && Object.values(PH).filter((x) => x.ok).length >= 4)) { if (!Q) { newQ(); quiz(); } }
+}));
+if (location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 60);
+</script>
+</body>
+</html>
