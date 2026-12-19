@@ -139,6 +139,7 @@ async function route() {
   // links from the e-mails work whether or not someone is signed in
   if (path === '/verify') return viewVerify(q.get('t'));
   if (path === '/reset') return viewReset(q.get('t'));
+  if (path === '/invite') return viewInvitation(q.get('t'));
   await loadMe(); renderNav();
   if (path === '/welcome' || (!ME && path === '/')) return showLanding();
   if (!ME) return path === '/register' ? viewRegister() : path === '/recover' ? viewRecover() : path === '/forgot' ? viewForgot() : viewLogin(q.get('next'));
@@ -406,6 +407,37 @@ async function viewVerify(t) {
     <a class="btn" href="#/home">${d.signed_in ? tr('ابدأ التعلّم', 'Start learning') : tr('تسجيل الدخول', 'Sign in')}</a></div>`;
   } catch (x) { $app.innerHTML = `<div class="card narrow center"><h1>${tr('تعذّر التفعيل', 'Activation failed')}</h1><div class="msg err">${esc(x.message)}</div><a class="btn ghost" href="#/login">${tr('تسجيل الدخول', 'Sign in')}</a></div>`; }
 }
+// the e-mailed invitation: the person registered by an instructor completes the details and activates the account
+async function viewInvitation(t) {
+  let d;
+  try { d = await api('/invitation?t=' + encodeURIComponent(t || '')); }
+  catch (x) { $app.innerHTML = `<div class="card narrow center"><h1>${tr('تعذّر فتح الدعوة', 'The invitation could not be opened')}</h1><div class="msg err">${esc(x.message)}</div><a class="btn ghost" href="#/login">${tr('تسجيل الدخول', 'Sign in')}</a></div>`; return; }
+  const asT = (r) => r === 'instructor' ? tr('مدرب', 'Instructor') : r === 'chief' ? tr('رئيس مدربين', 'Chief instructor') : tr('متدرب', 'Trainee');
+  const cond = (d.courses.find((c) => c.as === 'trainee' && (c.type === 'OJTI' || c.type === 'OJTIR')) || {}).type;
+  $app.innerHTML = `<div class="card narrow"><h1>${tr('أكمل تسجيلك', 'Complete your registration')}</h1>
+  <div class="msg ok"><b>${tr('مرحباً', 'Hello')} ${esc(d.name)}</b><div class="small" style="margin-top:4px">${d.by ? `${tr('سجّلك', 'You were registered by')} <b>${esc(d.by)}</b> ` : ''}${tr('بصفة', 'as')} <b>${asT(d.role)}</b>.</div>
+    ${d.courses.length ? `<div class="small" style="margin-top:4px">${tr('الدورات:', 'Courses:')} ${d.courses.map((c) => `<b>${esc(c.title)}</b> (${asT(c.as)})`).join('، ')}</div>` : ''}</div>
+  <form id="f"><label>${tr('البريد الإلكتروني', 'E-mail')}</label><input value="${esc(d.email)}" dir="ltr" disabled>
+  <label>${tr('الاسم الكامل', 'Full name')}</label><input name="name" value="${esc(d.name)}" autocomplete="name" required>
+  <label>${tr('الرقم الوظيفي / رقم المتدرب', 'Staff / trainee number')} ${d.role === 'trainee' && !d.emp_id ? `<span class="muted small">${tr('(اختياري)', '(optional)')}</span>` : ''}</label>
+  <input name="emp_id" value="${esc(d.emp_id)}" dir="ltr" ${d.emp_id ? 'readonly' : d.role !== 'trainee' ? 'required' : ''}>
+  ${cond ? condFields(cond) : ''}
+  <label>${tr('كلمة المرور (8 خانات على الأقل)', 'Password (at least 8 characters)')}</label><input name="password" type="password" dir="ltr" autocomplete="new-password" required>
+  <label>${tr('تأكيد كلمة المرور', 'Confirm password')}</label><input name="confirm" type="password" dir="ltr" autocomplete="new-password" required>
+  <label class="small" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="consent" value="1" style="width:auto;margin-top:4px" required>
+  <span>${tr('أوافق على حفظ اسمي وبريدي ونتائج تدريبي لغرض التدريب فقط. لا تُشارك بياناتي مع أي طرف، وتُحفظ كلمة المرور مشفّرة، ويمكنني طلب حذف حسابي. <a href="/privacy/" target="_blank">سياسة الخصوصية</a>', 'I agree that my name, e-mail and training results are kept for training only. My data is not shared, the password is stored encrypted, and I can ask for my account to be deleted. <a href="/privacy/" target="_blank">Privacy policy</a>')}</span></label>
+  <div id="m"></div><button class="btn full">${tr('تفعيل الحساب', 'Activate my account')}</button></form></div>`;
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault(); const b = form(e.target); const m = document.getElementById('m');
+    if (b.password !== b.confirm) return msg(m, tr('كلمتا المرور غير متطابقتين', 'The two passwords do not match'));
+    try {
+      await api('/invitation', { body: { ...b, token: t } }); history.replaceState(null, '', '#/');
+      await loadMe(); renderNav();
+      $app.innerHTML = `<div class="card narrow center"><h1>✓ ${tr('تم تفعيل حسابك', 'Your account is active')}</h1><p class="muted">${tr('اكتملت بياناتك ودخلت إلى حسابك.', 'Your details are complete and you are signed in.')}</p>
+        <a class="btn" href="#/${isStaff() ? 'admin' : 'home'}">${isStaff() ? tr('لوحة الإدارة', 'Admin') : tr('ابدأ التعلّم', 'Start learning')}</a></div>`;
+    } catch (x) { msg(m, x.message); }
+  };
+}
 function viewForgot() {
   $app.innerHTML = `<div class="card narrow"><h1>${tr('نسيت كلمة المرور', 'Forgot your password')}</h1>
   <p class="muted small">${tr('اكتب بريدك المسجّل، وسنرسل إليه رابطاً لاختيار كلمة مرور جديدة. الرابط صالح ساعة واحدة.', 'Enter your registered e-mail and we will send you a link to choose a new password. The link works for one hour.')}</p>
@@ -503,7 +535,7 @@ function viewHome() {
 }
 
 // ---------- instructor ----------
-const TABS = { requests: 'طلبات التسجيل', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب حسب الدورة', pages: 'صفحات التدريب', site: 'الصفحة العامة' };
+const TABS = { requests: 'طلبات التسجيل', invite: 'تسجيل مدرب أو متدرب', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب حسب الدورة', pages: 'صفحات التدريب', site: 'الصفحة العامة' };
 let OV = null;
 async function viewAdmin(tab) {
   OV = await api('/admin/overview');
@@ -512,10 +544,51 @@ async function viewAdmin(tab) {
   if (!tabs.some(([k]) => k === tab)) tab = 'requests';
   $app.innerHTML = `<p class="small muted">${P.chief ? 'رئيس المدربين: كل الدورات والمدربين والصلاحيات.' : `مدرب: دوراتك فقط (${OV.courses.filter((c) => !c.archived).length})${P.transfer ? ' · صلاحية نقل المتدربين' : ''}${P.courses ? ' · صلاحية إنشاء الدورات' : ''}`}</p><div class="tabs">${tabs.map(([k, v]) =>
     `<button class="${k === tab ? 'on' : ''}" onclick="go('/admin?tab=${k}')">${v}${k === 'requests' && n ? ` (${n})` : ''}</button>`).join('')}</div><div id="pane"></div>`;
-  ({ requests: tabRequests, courses: tabCourses, upload: tabUpload, users: tabUsers, staff: tabStaff, log: tabLog, pages: () => viewHomePages(), site: tabSite })[tab]();
+  ({ requests: tabRequests, invite: tabInvite, courses: tabCourses, upload: tabUpload, users: tabUsers, staff: tabStaff, log: tabLog, pages: () => viewHomePages(), site: tabSite })[tab]();
 }
 window.go = go;
 const pane = () => document.getElementById('pane');
+// register an instructor or a trainee by name and e-mail; he completes the rest from the e-mailed link
+async function tabInvite() {
+  const P = OV.perms; const chief = !!P.chief;
+  const open = OV.courses.filter((c) => !c.archived);
+  pane().innerHTML = `<div class="card"><h2>تسجيل مدرب أو متدرب</h2>
+  <p class="small muted">لمن لا يستطيع التسجيل بنفسه: اكتب الاسم والبريد، فتصله رسالة فيها رابط يكمل منه بقية بياناته ويختار كلمة المرور ويفعّل حسابه. الرابط صالح 7 أيام.</p>
+  <form id="fi">
+   ${chief ? `<label>الصفة</label><div class="row" style="gap:16px;margin:4px 0 8px">
+     <label class="small" style="display:flex;gap:6px;align-items:center;margin:0;font-weight:600"><input type="radio" name="role" value="trainee" checked style="width:auto">متدرب</label>
+     <label class="small" style="display:flex;gap:6px;align-items:center;margin:0;font-weight:600"><input type="radio" name="role" value="instructor" style="width:auto">مدرب</label></div>` : '<input type="hidden" name="role" value="trainee"><p class="small muted">يمكنك تسجيل متدربين في دوراتك. تسجيل المدربين من صلاحية رئيس المدربين.</p>'}
+   <div class="grid2"><div><label>الاسم الكامل</label><input name="name" required></div>
+   <div><label>البريد الإلكتروني</label><input name="email" type="email" dir="ltr" required></div></div>
+   <div class="grid2"><div><label>الرقم الوظيفي / رقم المتدرب <span class="muted small">(اختياري)</span></label><input name="emp_id" dir="ltr"></div>
+   <div><label>الدورة <span class="muted small" id="crq">${chief ? '(اختياري)' : ''}</span></label><select name="course_id" ${chief ? '' : 'required'}>${chief ? '<option value="">— بدون دورة —</option>' : ''}${courseOptions('')}</select></div></div>
+   <div id="mi"></div><button class="btn">أرسل الدعوة</button></form></div>
+  <div class="card"><h2>بانتظار إكمال التسجيل</h2><div id="invl"><p class="muted">…</p></div></div>`;
+  if (!open.length && !chief) document.getElementById('fi').innerHTML = '<p class="msg info">لا توجد لديك دورات قائمة.</p>';
+  const f = document.getElementById('fi');
+  if (f.role && f.role.forEach) f.role.forEach((r) => r.onchange = () => { document.getElementById('crq').textContent = '(اختياري)'; });
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = form(f); const m = document.getElementById('mi');
+    try { const d = await api('/admin/people/invite', { body: b }); f.reset(); msg(m, `أُرسلت الدعوة إلى ${d.name} على ${d.email}`, "ok"); m.insertAdjacentHTML('beforeend', devLink(d)); invList(); }
+    catch (x) { msg(m, x.message); }
+  };
+  invList();
+}
+async function invList() {
+  const box = document.getElementById('invl'); if (!box) return;
+  const { invites } = await api('/admin/people/invites');
+  const when2 = (t) => t ? new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  box.innerHTML = invites.length ? `<div class="tw"><table><tr><th>الاسم</th><th>البريد</th><th>الصفة</th><th>الدورة</th><th>أُرسلت</th><th></th></tr>
+   ${invites.map((x) => `<tr><td>${esc(x.name)}${x.emp_id ? `<div class="small muted" dir="ltr">${esc(x.emp_id)}</div>` : ''}</td><td dir="ltr" class="small">${esc(x.email || '—')}</td>
+    <td>${x.role === 'instructor' ? '<span class="badge ok">مدرب</span>' : '<span class="badge">متدرب</span>'}</td><td class="small">${esc(x.courses || '—')}</td>
+    <td class="small">${x.sent_at ? `${when2(x.sent_at)}${x.by_name ? `<div class="muted">${esc(x.by_name)}${x.sent_count > 1 ? ` · ${x.sent_count} مرات` : ''}</div>` : ''}${x.expired ? '<div><span class="badge warn">انتهت مدة الرابط</span></div>' : ''}` : '<span class="muted">لم تُرسل رسالة (أُضيف إلى دورة)</span>'}</td>
+    <td style="white-space:nowrap">${x.email ? `<button class="btn small ghost" onclick="invAct(${x.id},'resend')">${x.sent_at ? 'أعد الإرسال' : 'أرسل الدعوة'}</button> ` : ''}<button class="btn small ghost" onclick="invAct(${x.id},'cancel')">إلغاء</button></td></tr>`).join('')}</table></div>`
+    : '<p class="muted">لا توجد دعوات معلّقة.</p>';
+}
+window.invAct = async (id, act) => {
+  if (act === 'cancel' && !confirm('إلغاء الدعوة وحذف هذا الشخص من الدورات؟ لم يدخل المنصة بعد، فلن يُفقد شيء من بياناته.')) return;
+  try { const d = await api(`/admin/people/invites/${id}/${act}`, { body: {} }); if (d.dev_link) prompt('Test server — e-mail link', d.dev_link); invList(); } catch (x) { alert(errText(x.message)); }
+};
 const courseOptions = (sel) => OV.courses.filter((c) => !c.archived)
   .map((c) => `<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${esc(c.title)} (${c.type})</option>`).join('');
 // visitors' interest (last 30 days): news shown and opened, sample lessons read, share channels, countries
