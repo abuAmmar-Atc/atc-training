@@ -197,3 +197,5 @@ textarea{font:inherit}
 .lp-tbody{padding:20px}.lp-tcues{margin:10px 0 0;padding-inline-start:18px;font-size:14.5px;line-height:1.7}
 @media (max-width:820px){.lp-tgrid,.lp .lp-tac{grid-template-columns:1fr}.lp-tac .lp-tph img{aspect-ratio:16/10;min-height:0}}
 .lp .lp-tcues{color:var(--n)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
+.tw{overflow-x:auto}

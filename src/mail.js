@@ -121,3 +121,17 @@ export function portalMsgMail(name, m, link) {
   };
 }
 
+
+// an instructor registered someone by name and e-mail: the link opens the page to complete the details and activate
+export function inviteMail(name, by, role, courses, link, days) {
+  const ar = role === 'instructor' ? 'مدرباً' : 'متدرباً', en = role === 'instructor' ? 'an instructor' : 'a trainee';
+  const cs = courses.length ? courses.map((c) => `«${esc(c)}»`).join('، ') : '';
+  return {
+    subject: 'دعوة لإكمال تسجيلك | Complete your registration — ATC Training',
+    html: layout('دعوة للتسجيل · Registration invitation', [`مرحباً ${esc(name)}،`,
+      `سجّلك <b>${esc(by)}</b> ${ar} في منصة تدريب المراقبة الجوية${cs ? ` في ${cs}` : ''}. اضغط الزر لإكمال بياناتك واختيار كلمة المرور وتفعيل حسابك.`,
+      EN(`Hello ${esc(name)}, <b>${esc(by)}</b> registered you as ${en} on the ATC Training Platform${courses.length ? ` in ${courses.map((c) => '“' + esc(c) + '”').join(', ')}` : ''}. Press the button to complete your details, choose a password and activate your account.`)],
+      'إكمال التسجيل · Complete registration', link, `الرابط صالح ${days} أيام ولمرة واحدة. إذا لم تكن تتوقع هذه الدعوة فتجاهل الرسالة.<br><span dir="ltr">The link works once, for ${days} days. If you did not expect this invitation, ignore it.</span>`),
+    text: `مرحباً ${name}،\nسجّلك ${by} ${ar} في منصة تدريب المراقبة الجوية${cs ? ' في ' + courses.join('، ') : ''}.\nلإكمال بياناتك وتفعيل حسابك افتح الرابط (صالح ${days} أيام):\n${link}\n\nHello ${name}, ${by} registered you as ${en}. Complete your registration here (valid ${days} days):\n${link}`,
+  };
+}

@@ -2,7 +2,7 @@
 // Storage: Cloudflare D1 (binding DB). Static files: ./public (binding ASSETS).
 import { ojtirTests } from './ojtir-tests.js';
 import { lms, lmsSummary, lmsGuest, PROGRAMS, THEORY_OF } from './lms.js';
-import { BRAND, mailReady, sendMail, verifyMail, resetMail, enrollMail, portalMsgMail } from './mail.js';
+import { BRAND, mailReady, sendMail, verifyMail, resetMail, enrollMail, portalMsgMail, inviteMail } from './mail.js';
 import { messages, inboxSummary } from './messages.js';
 import { site, siteAdmin, sitemap } from './site.js';
 import { runBot } from './bot.js';
@@ -141,6 +141,27 @@ async function takeToken(DB, token, kind) {
   if (!t || t.expires < Date.now()) return null;
   await DB.prepare('DELETE FROM email_tokens WHERE hash=?').bind(h).run();
   return t;
+}
+// registered by an instructor (name and e-mail): who sent it, and the e-mailed link to complete the account
+const INVITE_DAYS = 7;
+async function ensureInvites(DB) {
+  await DB.prepare('CREATE TABLE IF NOT EXISTS invites ( user_id INTEGER PRIMARY KEY, by_user INTEGER NOT NULL, sent_at INTEGER NOT NULL, sent_count INTEGER NOT NULL DEFAULT 1 )').run();
+}
+async function sendInvite(env, url, inv, by) {
+  const DB = env.DB; await ensureInvites(DB);
+  const token = toHex(crypto.getRandomValues(new Uint8Array(24)));
+  await DB.batch([
+    DB.prepare("DELETE FROM email_tokens WHERE expires<? OR (user_id=? AND kind='invite')").bind(Date.now(), inv.id),
+    DB.prepare("INSERT INTO email_tokens(hash,user_id,kind,email,expires,created) VALUES(?,?,'invite',?,?,?)").bind(await sha(token), inv.id, inv.email, Date.now() + INVITE_DAYS * 864e5, Date.now()),
+    DB.prepare('INSERT INTO invites(user_id,by_user,sent_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET by_user=excluded.by_user, sent_at=excluded.sent_at, sent_count=sent_count+1').bind(inv.id, by.id, Date.now()),
+  ]);
+  const cs = (await inviteCourses(DB, inv.id)).map((c) => c.title);
+  const link = `${url.origin}/#/invite?t=${token}`;
+  return sendMail(env, url, inv.email, inviteMail(inv.name, by.name, inv.role, cs, link, INVITE_DAYS), link);
+}
+async function peekToken(DB, token, kind) {
+  const t = await DB.prepare('SELECT * FROM email_tokens WHERE hash=? AND kind=?').bind(await sha(String(token || '')), kind).first();
+  return t && t.expires >= Date.now() ? t : null;
 }
 const mailErr = (e) => (String(e.message).startsWith('MAIL_NOT_CONFIGURED')
   ? err('خدمة البريد غير مهيأة بعد. راجع المدرب.', 503) : err('تعذّر إرسال البريد الآن. حاول لاحقاً.', 502));
@@ -464,6 +485,47 @@ async function api(req, env, url) {
     let sent;
     try { sent = await mailLink(env, url, { id: uid, name: cleanName(b.name) }, 'verify', email); } catch (e) { return mailErr(e); }
     return json({ ok: true, email, course: course && course.title, direct, dev_link: sent.dev_link });
+  }
+  // invitation link: what the instructor entered, for the page that completes the account
+  if (m === 'GET' && p === '/invitation') {
+    const t = await peekToken(DB, url.searchParams.get('t'), 'invite');
+    const inv = t && (await DB.prepare("SELECT * FROM users WHERE id=? AND source='invite'").bind(t.user_id).first());
+    if (!inv) return err('رابط الدعوة غير صالح أو انتهت مدته أو استُخدم من قبل. اطلب من المدرب إرسال دعوة جديدة.', 400);
+    await ensureInvites(DB);
+    const by = await DB.prepare('SELECT u.name FROM invites i JOIN users u ON u.id=i.by_user WHERE i.user_id=?').bind(inv.id).first();
+    const cs = await inviteCourses(DB, inv.id);
+    return json({ name: inv.name, email: t.email, role: inv.role, emp_id: autoId(inv.emp_id) ? '' : inv.emp_id, by: by ? by.name : '',
+      courses: cs.map((c) => ({ title: c.title, type: c.type, as: c.as_role })) });
+  }
+  // the invited person completes the details and activates the account (the e-mailed link proves the address)
+  if (m === 'POST' && p === '/invitation') {
+    const b = await body(req);
+    const t = await peekToken(DB, b.token, 'invite');
+    const inv = t && (await DB.prepare("SELECT * FROM users WHERE id=? AND source='invite'").bind(t.user_id).first());
+    if (!inv) return err('رابط الدعوة غير صالح أو انتهت مدته أو استُخدم من قبل. اطلب من المدرب إرسال دعوة جديدة.', 400);
+    const name = cleanName(b.name) || inv.name;
+    if (name.length < 3) return err('اكتب الاسم كاملاً');
+    if (String(b.password || '').length < 8) return err('كلمة المرور 8 خانات على الأقل');
+    if (!b.consent) return err('وافق على سياسة حماية البيانات للمتابعة');
+    let id = cleanId(b.emp_id);
+    if (id && !validId(id)) return err('الرقم غير صحيح (أرقام أو حروف إنجليزية، من 3 إلى 20 خانة)');
+    if (inv.role !== 'trainee' && !id && autoId(inv.emp_id)) return err('اكتب الرقم الوظيفي');
+    if (id && !autoId(inv.emp_id) && id !== inv.emp_id) return err('الرقم الوظيفي لا يطابق ما سجّله المدرب. راجع المدرب.', 409);
+    if (id && autoId(inv.emp_id) && (await DB.prepare('SELECT 1 FROM users WHERE emp_id=? AND id<>?').bind(id, inv.id).first())) return err('هذا الرقم مسجّل مسبقاً في حساب آخر.', 409);
+    if (await DB.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').bind(t.email, inv.id).first()) return err('هذا البريد صار مستخدماً في حساب آخر. راجع المدرب.', 409);
+    const mine = await inviteCourses(DB, inv.id); const stmts = [];
+    await ensureEnrInfo(DB);
+    for (const c of mine.filter((x) => x.as_role === 'trainee' && (x.type === 'OJTI' || x.type === 'OJTIR'))) {
+      const chk = await joinCheck(env, 0, c, b); if (chk.error) return err(chk.error);
+      stmts.push(DB.prepare('UPDATE enrollments SET info=? WHERE user_id=? AND course_id=?').bind(JSON.stringify(chk.info), inv.id, c.id));
+    }
+    stmts.push(DB.prepare("UPDATE users SET name=?, email=?, email_verified=1, emp_id=?, pw=?, status='active', source='admin', must_change=0, fails=0 WHERE id=?")
+      .bind(name, t.email, id && autoId(inv.emp_id) ? id : inv.emp_id, await hashPw(b.password), inv.id));
+    stmts.push(DB.prepare("DELETE FROM email_tokens WHERE user_id=? AND kind='invite'").bind(inv.id));
+    stmts.push(event(DB, inv.id, null, 'claimed', inv.id));
+    await DB.batch(stmts);
+    if (inv.role === 'trainee') for (const c of mine.filter((x) => x.as_role === 'trainee')) await notifyStaff(env, url, c.id, { name, emp_id: inv.emp_id }, 'claimed');
+    return json({ ok: true, role: inv.role, signed_in: true }, 200, { 'set-cookie': await newSession(env, inv.id, url) });
   }
   // activation link from the e-mail: confirms the address, activates the account and signs in
   if (m === 'POST' && p === '/verify') {
@@ -818,6 +880,73 @@ async function admin(req, env, url, a, u) {
       FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.course_id=?
       ORDER BY CASE e.status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, u.name`).bind(id).all();
     return json({ members: results });
+  }
+  // register someone by name and e-mail; the e-mailed link lets him complete the details and activate.
+  // Chief: instructors and trainees. Instructor: trainees, into one of his own courses.
+  if (m === 'POST' && a === '/people/invite') {
+    const b = await body_(); const role = b.role === 'instructor' ? 'instructor' : 'trainee';
+    if (role === 'instructor' && !isChief(u)) return err('تسجيل المدربين من صلاحية رئيس المدربين', 403);
+    const name = cleanName(b.name), email = cleanEmail(b.email), id = cleanId(b.emp_id), cid = +b.course_id || 0;
+    if (name.length < 3) return err('اكتب الاسم كاملاً');
+    if (!validEmail(email)) return err('البريد الإلكتروني غير صحيح');
+    if (id && !validId(id)) return err('الرقم غير صحيح (أرقام أو حروف إنجليزية، من 3 إلى 20 خانة)');
+    if (!cid && !isChief(u)) return err('اختر دورة من دوراتك');
+    const course = cid ? await DB.prepare('SELECT id,title,archived FROM courses WHERE id=?').bind(cid).first() : null;
+    if (cid && (!course || course.archived)) return err('الدورة غير متاحة');
+    if (cid && !inScope(scope, cid)) return err('ليست من دوراتك', 403);
+    if (!mailReady(env, url)) return err('خدمة البريد غير مهيأة بعد، فلا يمكن إرسال الدعوة.', 503);
+    const byMail = await DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
+    const byId = id ? await DB.prepare('SELECT * FROM users WHERE emp_id=?').bind(id).first() : null;
+    if (byMail && byMail.source !== 'invite') return err('لهذا البريد حساب في المنصة. أضفه إلى الدورة من «الدورات ← الأعضاء».', 409);
+    if (byId && (!byMail || byId.id !== byMail.id)) return err(byId.source === 'invite' ? 'هذا الرقم لدعوة أخرى ببريد مختلف.' : 'هذا الرقم لحساب آخر في المنصة.', 409);
+    let x = byMail;
+    if (x) {
+      if (x.role !== role && !(role === 'instructor' && isChief(u))) return err(x.role === 'trainee' ? 'هذه الدعوة لمتدرب.' : 'هذه الدعوة لمدرب.', 409);
+      await DB.prepare('UPDATE users SET name=?, role=?, emp_id=CASE WHEN ?<>\'\' AND emp_id LIKE \'U%\' AND length(emp_id)=8 THEN ? ELSE emp_id END WHERE id=?').bind(name, role, id, id, x.id).run();
+    } else {
+      let nid = id;
+      if (!nid) for (let i = 0; i < 10 && !nid; i++) { const c = 'U' + rand(7); if (!(await DB.prepare('SELECT 1 FROM users WHERE emp_id=?').bind(c).first())) nid = c; }
+      const r = await DB.prepare("INSERT INTO users(emp_id,name,role,pw,status,source,email,email_verified) VALUES(?,?,?,?,'invited','invite',?,0)")
+        .bind(nid, name, role, await hashPw(rand(24)), email).run();
+      x = { id: r.meta.last_row_id };
+    }
+    x = await DB.prepare('SELECT * FROM users WHERE id=?').bind(x.id).first();
+    if (cid && role === 'trainee') await DB.batch([
+      DB.prepare("INSERT INTO enrollments(user_id,course_id,status) VALUES(?,?,'approved') ON CONFLICT(user_id,course_id) DO UPDATE SET status='approved'").bind(x.id, cid),
+      event(DB, x.id, cid, 'added', u.id)]);
+    if (cid && role === 'instructor') await DB.prepare('INSERT OR IGNORE INTO course_instructors(course_id,user_id) VALUES(?,?)').bind(cid, x.id).run();
+    let sent; try { sent = await sendInvite(env, url, x, u); } catch (e) { return mailErr(e); }
+    return json({ ok: true, name: x.name, email, role, dev_link: sent.dev_link });
+  }
+  // people registered by name who have not completed their account yet
+  if (m === 'GET' && a === '/people/invites') {
+    await ensureInvites(DB);
+    const mineOnly = isChief(u) ? '' : `AND (i.by_user=${Number(u.id)} OR x.id IN (SELECT user_id FROM enrollments WHERE ${sqlScope(scope, 'course_id')}))`;
+    const { results } = await DB.prepare(`SELECT x.id,x.name,x.email,x.role,x.emp_id,x.created_at,i.sent_at,i.sent_count,b.name by_name,
+        (SELECT GROUP_CONCAT(c.title, '، ') FROM courses c WHERE c.id IN (SELECT course_id FROM enrollments WHERE user_id=x.id AND status='approved') OR c.id IN (SELECT course_id FROM course_instructors WHERE user_id=x.id)) courses
+      FROM users x LEFT JOIN invites i ON i.user_id=x.id LEFT JOIN users b ON b.id=i.by_user
+      WHERE x.source='invite' ${mineOnly} ORDER BY COALESCE(i.sent_at,0) DESC, x.id DESC LIMIT 300`).all();
+    return json({ invites: results.map((r) => ({ ...r, emp_id: autoId(r.emp_id) ? '' : r.emp_id, expired: r.sent_at ? Date.now() - r.sent_at > INVITE_DAYS * 864e5 : null })) });
+  }
+  if ((mm = a.match(/^\/people\/invites\/(\d+)\/(resend|cancel)$/)) && m === 'POST') {
+    const x = await DB.prepare("SELECT * FROM users WHERE id=? AND source='invite'").bind(+mm[1]).first();
+    if (!x) return err('لا توجد دعوة معلّقة لهذا الشخص', 404);
+    await ensureInvites(DB);
+    const mine = isChief(u) || (await DB.prepare('SELECT 1 FROM invites WHERE user_id=? AND by_user=?').bind(x.id, u.id).first()) || (x.role === 'trainee' && (await traineeInScope(env, scope, x.id)));
+    if (!mine) return err('ليست من دعواتك', 403);
+    if (mm[2] === 'resend') {
+      if (!x.email) return err('لا يوجد بريد لهذا الشخص. أضفه من «الدورات ← الأعضاء» أو سجّله من جديد.');
+      const last = await DB.prepare('SELECT sent_at FROM invites WHERE user_id=?').bind(x.id).first();
+      if (last && Date.now() - last.sent_at < RESEND_GAP_S * 1000) return err('أُرسلت الدعوة قبل قليل. انتظر دقيقة ونصفاً.', 429);
+      if (!mailReady(env, url)) return err('خدمة البريد غير مهيأة بعد.', 503);
+      let sent; try { sent = await sendInvite(env, url, x, u); } catch (e) { return mailErr(e); }
+      return json({ ok: true, dev_link: sent.dev_link });
+    }
+    // cancel: the person never signed in, so nothing of his is lost
+    await DB.batch([DB.prepare('DELETE FROM enrollments WHERE user_id=?').bind(x.id), DB.prepare('DELETE FROM course_instructors WHERE user_id=?').bind(x.id),
+      DB.prepare('DELETE FROM email_tokens WHERE user_id=?').bind(x.id), DB.prepare('DELETE FROM invites WHERE user_id=?').bind(x.id),
+      event(DB, x.id, null, 'invite_cancelled', u.id), DB.prepare("DELETE FROM users WHERE id=? AND source='invite'").bind(x.id)]);
+    return json({ ok: true });
   }
   // add a trainee or an instructor to a course, whether or not they have an account yet.
   // No account: an invitation is kept; the person completes it on the registration page with the same e-mail or number.
