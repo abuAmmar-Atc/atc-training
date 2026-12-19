@@ -146,20 +146,26 @@
     const auth = signed ? `<a class="lp-btn gold" href="#/home">${t.mine}</a>` : `<a class="lp-btn line" href="#/login">${t.login}</a><a class="lp-btn gold" href="#/register">${t.register}</a>`;
     const rsum = D.rating.n ? `<b>${D.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(D.rating.avg)}</span> <small>${t.rateOf(D.rating.n)}</small>` : `<small>${t.rateFirst}</small>`;
 
+    // the three open resources in the hero, each with its own line
+    const OPEN = [
+      ['/language/', '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>', ['لغة الطيران', 'Aviation Language'], ['الأبجدية والأرقام والفريزولوجي لـ ICAO، مع النطق والتمارين.', 'ICAO alphabet, numbers and phraseology, with pronunciation and exercises.']],
+      ['/reference/', '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6M9 11h6"/></svg>', ['مرجع المراقب', 'ATC reference'], ['آخر تعديلات ICAO، الوثائق، لوائح GACAR، المصطلحات، والحوادث ودروسها.', 'Latest ICAO amendments, documents, GACAR, terminology, accidents and lessons.']],
+      ['/aircraft/', '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7 4v2l-7-2v4.5l2 1.5v1.5L12 20l-3.5 1.5V20l2-1.5V13l-7 2v-2l7-4z"/></svg>', ['الطائرات', 'Aircraft'], ['تعرّف على الطائرات بالصور، وأداؤها، وقواعد التحكم بالسرعة.', 'Recognise aircraft from photos; performance and speed control rules.']],
+    ];
     // "Today": an aircraft, a term and a short lesson, the same for everyone on the same day
     const todaySec = () => {
       if (!window.ATC_AIRCRAFT) return '';
       const a = window.ATC_PICK(window.ATC_AIRCRAFT), tm = window.ATC_PICK(window.ATC_TERMS, 7), tp = window.ATC_PICK(window.ATC_TIPS, 3);
       const d = new Date(); const day = d.toLocaleDateString(en ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
       return `<section id="lp-today" class="lp-sec white"><div class="lp-in"><div class="lp-kick">${esc(day)}</div><h2>${en ? 'Today for the controller' : 'اليوم للمراقب'}</h2>
-<p class="lp-sub">${en ? 'A new aircraft, term and short lesson every day.' : 'طائرة ومصطلح ودرس قصير جديد كل يوم.'}</p><div class="lp-grid3">
-<a class="lp-card lp-today" href="/aircraft/#ac-${a.id}"><div class="lp-tph" id="lp-tph"></div><div class="lp-kick">${en ? 'Aircraft of the day' : 'طائرة اليوم'}</div><h3 dir="ltr" style="text-align:start;margin:0">${esc(a.name)}</h3>
-<p class="lp-tsm">${esc(a.icao)} · ${en ? 'Wake' : 'الاضطراب'} ${esc(a.wake)} · FL${Math.floor(a.ceil / 100)}</p><p class="lp-tsm">${esc((en ? a.cues.en : a.cues.ar)[0])}</p></a>
-<a class="lp-card lp-today" href="/reference/#terms"><div class="lp-kick">${en ? 'Term of the day' : 'مصطلح اليوم'}</div><h3 style="margin:0">${esc(en ? tm[0] : tm[1])}</h3><p class="lp-tsm" dir="${en ? 'rtl' : 'ltr'}">${esc(en ? tm[1] : tm[0])}</p>
+<p class="lp-sub">${en ? 'A new aircraft, term and short lesson every day.' : 'طائرة ومصطلح ودرس قصير جديد كل يوم.'}</p><div class="lp-tgrid">
+<a class="lp-card lp-today lp-tac" href="/aircraft/#ac-${a.id}"><div class="lp-tph" id="lp-tph"></div><div class="lp-tbody"><div class="lp-kick">${en ? 'Aircraft of the day' : 'طائرة اليوم'}</div><h3 dir="ltr" style="text-align:start;margin:0">${esc(a.name)}</h3>
+<p class="lp-tsm">${esc(a.icao)} · ${en ? 'Wake' : 'الاضطراب'} ${esc(a.wake)} · FL${Math.floor(a.ceil / 100)}</p><ul class="lp-tcues">${(en ? a.cues.en : a.cues.ar).map((c) => `<li>${esc(c)}</li>`).join('')}</ul><p class="lp-tsm">${en ? 'All aircraft and the recognition quiz →' : 'كل الطائرات واختبار التعرف ←'}</p></div></a>
+<div class="lp-tcol"><a class="lp-card lp-today" href="/reference/#terms"><div class="lp-kick">${en ? 'Term of the day' : 'مصطلح اليوم'}</div><h3 style="margin:0">${esc(en ? tm[0] : tm[1])}</h3><p class="lp-tsm" dir="${en ? 'rtl' : 'ltr'}">${esc(en ? tm[1] : tm[0])}</p>
 <p>${esc(en ? tm[3] : tm[2])}</p><p class="lp-tsm">${esc(tm[4])}</p></a>
 <a class="lp-card lp-today" href="${esc(tp.link)}"><div class="lp-kick">${en ? 'Lesson of the day' : 'درس اليوم'}</div><h3 style="margin:0">${esc(en ? tp.en : tp.ar)}</h3><p>${esc(en ? tp.ben : tp.bar)}</p>
-<p class="lp-tsm">${en ? 'Read more →' : 'اقرأ المزيد ←'}</p></a></div>
-<div class="lp-row" style="margin-top:16px"><a class="lp-btn line" href="/aircraft/">✈ ${en ? 'Aircraft recognition and speed control' : 'التعرف على الطائرات والتحكم بالسرعة'}</a></div></div></section>`;
+<p class="lp-tsm">${en ? 'Read more →' : 'اقرأ المزيد ←'}</p></a></div></div>
+</div></section>`;
     };
     root.innerHTML = `<div class="lp" dir="${t.dir}">
 <header class="lp-head"><div class="lp-in"><div class="lp-brand"><span class="logo">ATC</span><b>${t.brand}</b></div>
@@ -167,9 +173,10 @@
 <div class="lp-auth"><button type="button" class="lp-btn lang" id="lp-lang" lang="${en ? 'ar' : 'en'}">🌐 ${t.other}</button>${auth}</div></div></header>
 
 <section class="lp-hero"><div class="lp-in lp-flex"><div class="lp-hero-t"><div class="lp-pill">${t.pill}</div><h1>${t.h1}</h1><p>${t.lead}</p>
-<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button><a class="lp-btn line big" href="/language/">🎧 ${en ? 'Aviation Language' : 'لغة الطيران'}</a><a class="lp-btn line big" href="/reference/">📘 ${en ? 'ATC reference' : 'مرجع المراقب'}</a><a class="lp-btn line big" href="/aircraft/">✈ ${en ? 'Aircraft' : 'الطائرات'}</a>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div>
-<p class="lp-langnote">${en ? 'Start here: ICAO alphabet, numbers and phraseology with pronunciation and exercises. Open to everyone, no account needed.' : 'ابدأ من هنا: الأبجدية والأرقام والفريزولوجي لـ ICAO مع النطق والتمارين. مفتوحة للجميع دون تسجيل.'}</p></div>
-<div class="lp-hero-art">${RADAR(t.radar)}</div></div></section>
+<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div></div>
+<div class="lp-hero-art">${RADAR(t.radar)}</div></div>
+<div class="lp-in"><div class="lp-open-h"><span>${en ? 'Open to everyone, no account needed' : 'مفتوحة للجميع دون تسجيل'}</span></div>
+<div class="lp-open">${OPEN.map(([href, ic, ti, ds]) => `<a class="lp-tile" href="${href}"><span class="lp-ic" aria-hidden="true">${ic}</span><span class="lp-tt"><b>${en ? ti[1] : ti[0]}</b><small>${en ? ds[1] : ds[0]}</small></span><span class="lp-go" aria-hidden="true">${en ? '→' : '←'}</span></a>`).join('')}</div></div></section>
 
 <section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>${t.numT}</h2><p class="lp-sub">${t.numS}</p>
 <div class="lp-grid4">${stats}</div><div class="lp-band">${t.band}</div></div></section>
