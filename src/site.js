@@ -73,6 +73,9 @@ export async function site(req, env, url, p, h) {
     const events = (await DB.prepare("SELECT id,title,summary,url,date,place,place_en,source,source_en,title_en,summary_en FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
     return json({ catalog, samples, news, research, events, stats: await statsOf(DB), rating: await rating(DB) });
   }
+  // a real, freely licensed photo of an aircraft type (Wikimedia Commons), with its author and licence; cached 30 days
+  let pm;
+  if (m === 'GET' && (pm = p.match(/^\/aircraft-photo\/([A-Za-z0-9_.()\-]{2,80})$/))) return json(await aircraftPhoto(DB, pm[1]));
   // the ATC reference page (/reference/): published standards updates and investigation reports
   if (m === 'GET' && p === '/reference') {
     const q = (k) => DB.prepare("SELECT id,title,title_en,date,source,source_en FROM site_news WHERE kind=? ORDER BY date DESC, id DESC LIMIT 8").bind(k).all();
@@ -135,10 +138,35 @@ function platformAddress(env) {
 }
 
 // site map for search engines: the public pages and every published research item
+const UA = { 'user-agent': 'ATC-Training-Platform/1.0 (https://atc-training.science; info@atc-training.science)' };
+const plain = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&#39;/g, "'").replace(/\s+/g, ' ').trim().slice(0, 160);
+export async function aircraftPhoto(DB, title) {
+  await DB.prepare('CREATE TABLE IF NOT EXISTS aircraft_photos ( title TEXT PRIMARY KEY, data TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime(\'now\')) )').run();
+  const c = await DB.prepare("SELECT data FROM aircraft_photos WHERE title=? AND at > datetime('now','-30 days')").bind(title).first();
+  if (c) return JSON.parse(c.data);
+  let out = { ok: false };
+  try {
+    // the lead image of the English Wikipedia article for the type
+    const w = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=name&titles=${encodeURIComponent(title)}`, { headers: UA })).json();
+    const pg = Object.values((w.query && w.query.pages) || {})[0] || {};
+    if (pg.pageimage) {
+      const r = await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960&titles=${encodeURIComponent('File:' + pg.pageimage)}`, { headers: UA })).json();
+      const f = Object.values((r.query && r.query.pages) || {})[0] || {}; const ii = (f.imageinfo || [])[0];
+      const md = (ii && ii.extmetadata) || {};
+      const lic = plain(md.LicenseShortName && md.LicenseShortName.value);
+      // only files that are really on Commons with a free licence (no fair-use images)
+      if (ii && ii.thumburl && /^(CC|Public domain|PD|GFDL|Attribution)/i.test(lic))
+        out = { ok: true, src: ii.thumburl, page: ii.descriptionurl, author: plain(md.Artist && md.Artist.value) || 'Wikimedia Commons', license: lic,
+          license_url: (md.LicenseUrl && md.LicenseUrl.value) || '', source: 'Wikimedia Commons' };
+    }
+  } catch { return out; }   // network error: don't cache, try again next time
+  await DB.prepare('INSERT OR REPLACE INTO aircraft_photos(title,data,at) VALUES(?,?,datetime(\'now\'))').bind(title, JSON.stringify(out)).run();
+  return out;
+}
 const KINDS = ['news', 'research', 'standards', 'incidents'];
 export async function sitemap(env) {
   const S = 'https://atc-training.science';
-  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/reference/`, 'weekly', '0.9'], [`${S}/privacy/`, 'yearly', '0.3']];
+  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/reference/`, 'weekly', '0.9'], [`${S}/aircraft/`, 'monthly', '0.9'], [`${S}/privacy/`, 'yearly', '0.3']];
   try { await ensure(env.DB);
     for (const r of (await env.DB.prepare("SELECT id,date FROM site_news WHERE kind IN ('research','standards','incidents') ORDER BY date DESC LIMIT 500").all()).results) urls.push([`${S}/research/?id=${r.id}`, 'monthly', '0.7', r.date]);
   } catch {}

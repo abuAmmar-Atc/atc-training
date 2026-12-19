@@ -146,18 +146,34 @@
     const auth = signed ? `<a class="lp-btn gold" href="#/home">${t.mine}</a>` : `<a class="lp-btn line" href="#/login">${t.login}</a><a class="lp-btn gold" href="#/register">${t.register}</a>`;
     const rsum = D.rating.n ? `<b>${D.rating.avg}</b> <span class="st" aria-hidden="true">${STARS(D.rating.avg)}</span> <small>${t.rateOf(D.rating.n)}</small>` : `<small>${t.rateFirst}</small>`;
 
+    // "Today": an aircraft, a term and a short lesson, the same for everyone on the same day
+    const todaySec = () => {
+      if (!window.ATC_AIRCRAFT) return '';
+      const a = window.ATC_PICK(window.ATC_AIRCRAFT), tm = window.ATC_PICK(window.ATC_TERMS, 7), tp = window.ATC_PICK(window.ATC_TIPS, 3);
+      const d = new Date(); const day = d.toLocaleDateString(en ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+      return `<section id="lp-today" class="lp-sec white"><div class="lp-in"><div class="lp-kick">${esc(day)}</div><h2>${en ? 'Today for the controller' : 'اليوم للمراقب'}</h2>
+<p class="lp-sub">${en ? 'A new aircraft, term and short lesson every day.' : 'طائرة ومصطلح ودرس قصير جديد كل يوم.'}</p><div class="lp-grid3">
+<a class="lp-card lp-today" href="/aircraft/#ac-${a.id}"><div class="lp-tph" id="lp-tph"></div><div class="lp-kick">${en ? 'Aircraft of the day' : 'طائرة اليوم'}</div><h3 dir="ltr" style="text-align:start;margin:0">${esc(a.name)}</h3>
+<p class="lp-tsm">${esc(a.icao)} · ${en ? 'Wake' : 'الاضطراب'} ${esc(a.wake)} · FL${Math.floor(a.ceil / 100)}</p><p class="lp-tsm">${esc((en ? a.cues.en : a.cues.ar)[0])}</p></a>
+<a class="lp-card lp-today" href="/reference/#terms"><div class="lp-kick">${en ? 'Term of the day' : 'مصطلح اليوم'}</div><h3 style="margin:0">${esc(en ? tm[0] : tm[1])}</h3><p class="lp-tsm" dir="${en ? 'rtl' : 'ltr'}">${esc(en ? tm[1] : tm[0])}</p>
+<p>${esc(en ? tm[3] : tm[2])}</p><p class="lp-tsm">${esc(tm[4])}</p></a>
+<a class="lp-card lp-today" href="${esc(tp.link)}"><div class="lp-kick">${en ? 'Lesson of the day' : 'درس اليوم'}</div><h3 style="margin:0">${esc(en ? tp.en : tp.ar)}</h3><p>${esc(en ? tp.ben : tp.bar)}</p>
+<p class="lp-tsm">${en ? 'Read more →' : 'اقرأ المزيد ←'}</p></a></div>
+<div class="lp-row" style="margin-top:16px"><a class="lp-btn line" href="/aircraft/">✈ ${en ? 'Aircraft recognition and speed control' : 'التعرف على الطائرات والتحكم بالسرعة'}</a></div></div></section>`;
+    };
     root.innerHTML = `<div class="lp" dir="${t.dir}">
 <header class="lp-head"><div class="lp-in"><div class="lp-brand"><span class="logo">ATC</span><b>${t.brand}</b></div>
 <nav aria-label="${t.sections}">${t.nav.map(([k, v]) => `<button type="button" data-to="${k}">${v}</button>`).join('')}</nav>
 <div class="lp-auth"><button type="button" class="lp-btn lang" id="lp-lang" lang="${en ? 'ar' : 'en'}">🌐 ${t.other}</button>${auth}</div></div></header>
 
 <section class="lp-hero"><div class="lp-in lp-flex"><div class="lp-hero-t"><div class="lp-pill">${t.pill}</div><h1>${t.h1}</h1><p>${t.lead}</p>
-<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button><a class="lp-btn line big" href="/language/">🎧 ${en ? 'Aviation Language' : 'لغة الطيران'}</a><a class="lp-btn line big" href="/reference/">📘 ${en ? 'ATC reference' : 'مرجع المراقب'}</a>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div>
+<div class="lp-row"><button type="button" class="lp-btn gold big" data-to="learn">${t.learnBtn}</button><a class="lp-btn line big" href="/language/">🎧 ${en ? 'Aviation Language' : 'لغة الطيران'}</a><a class="lp-btn line big" href="/reference/">📘 ${en ? 'ATC reference' : 'مرجع المراقب'}</a><a class="lp-btn line big" href="/aircraft/">✈ ${en ? 'Aircraft' : 'الطائرات'}</a>${signed ? '' : `<a class="lp-btn line big" href="#/register">${t.regBtn}</a>`}</div>
 <p class="lp-langnote">${en ? 'Start here: ICAO alphabet, numbers and phraseology with pronunciation and exercises. Open to everyone, no account needed.' : 'ابدأ من هنا: الأبجدية والأرقام والفريزولوجي لـ ICAO مع النطق والتمارين. مفتوحة للجميع دون تسجيل.'}</p></div>
 <div class="lp-hero-art">${RADAR(t.radar)}</div></div></section>
 
 <section id="lp-numbers" class="lp-sec"><div class="lp-in lp-card lp-lift"><h2>${t.numT}</h2><p class="lp-sub">${t.numS}</p>
 <div class="lp-grid4">${stats}</div><div class="lp-band">${t.band}</div></div></section>
+${todaySec()}
 
 <section id="lp-about" class="lp-sec"><div class="lp-in"><h2>${t.aboutT}</h2><p class="lp-sub wide">${t.aboutS}</p>
 <div class="lp-grid3">${t.units.map(([k, h, p]) => `<div class="lp-card"><div class="k">${k}</div><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>
@@ -193,10 +209,12 @@ ${signed ? '' : `<section class="lp-sec"><div class="lp-in lp-cta"><div class="l
 <div class="lp-qr"><img src="/qr.svg" width="150" height="150" alt="${t.qrT}: atc-training.science"><div><b>${t.qrT}</b><p>${t.qrS}</p>
 <a class="lp-sh copy" href="/qr-atc-training.png" download="atc-training-qr.png">⬇ ${t.qrDl}</a></div></div></div></section>
 
-<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/language/">${en ? 'Aviation Language' : 'لغة الطيران'}</a><a href="/reference/">${en ? 'ATC reference' : 'مرجع المراقب'}</a><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
+<footer class="lp-foot"><div class="lp-in"><span>${t.foot} ${t.notice}</span><span class="lp-links"><a href="/language/">${en ? 'Aviation Language' : 'لغة الطيران'}</a><a href="/reference/">${en ? 'ATC reference' : 'مرجع المراقب'}</a><a href="/aircraft/">${en ? 'Aircraft' : 'الطائرات'}</a><a href="/privacy/">${t.privacy}</a><button type="button" data-to="share">${t.shareT}</button><a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a><button type="button" data-to="contact">${t.conK}</button></span></div></footer></div>`;
 
     // coming back from a research page: go to the research section
     try { const to = sessionStorage.getItem('lp-to'); if (to) { sessionStorage.removeItem('lp-to'); setTimeout(() => { const x = document.getElementById('lp-' + to); if (x) x.scrollIntoView(); }, 50); } } catch {}
+    const tph = document.getElementById('lp-tph');
+    if (tph) { const a = window.ATC_PICK(window.ATC_AIRCRAFT); fetch('/api/public/aircraft-photo/' + a.wiki).then((r) => r.json()).then((p) => { if (p.ok) tph.innerHTML = `<img src="${esc(p.src)}" alt="${esc(a.name)}" loading="lazy"><small><bdi>${esc(p.author)}</bdi> · ${esc(p.license)} · ${esc(p.source)}</small>`; else tph.remove(); }).catch(() => tph.remove()); }
     root.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { const x = document.getElementById('lp-' + b.dataset.to); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     document.getElementById('lp-lang').onclick = () => { setLang(en ? 'ar' : 'en'); const y = scrollY; window.renderLanding(root, me, api).then(() => scrollTo(0, y)); if (window.onLangChange) window.onLangChange(); };
     // stars light up to the one under the pointer, then stay on the chosen one
