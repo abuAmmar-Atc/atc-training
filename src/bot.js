@@ -16,6 +16,12 @@ export const SOURCES = [
   { id: 'ifatca', cat: 'research', name: 'الاتحاد الدولي لجمعيات المراقبين الجويين (IFATCA)', name_en: 'IFATCA', type: 'html', url: 'https://ifatca.org/news/', match: /\/(news|20\d\d)\/[^?#]+/i },
 ];
 // broad sources: keep only items whose title concerns air traffic control
+// investigation reports on the reference page (ATC-related only: filter on)
+SOURCES.push(
+  { id: 'aaib', cat: 'incidents', name: 'فرع التحقيق في حوادث الطيران البريطاني (AAIB)', name_en: 'UK Air Accidents Investigation Branch (AAIB)', type: 'rss', url: 'https://www.gov.uk/aaib-reports.atom', filter: true },
+  { id: 'ntsb', cat: 'incidents', name: 'المجلس الوطني لسلامة النقل الأمريكي (NTSB)', name_en: 'US National Transportation Safety Board (NTSB)', type: 'html', url: 'https://www.ntsb.gov/news/press-releases/Pages/default.aspx', match: /\/press-releases\/Pages\/[^?#]+\.aspx/i, filter: true },
+  { id: 'aib', cat: 'incidents', name: 'مكتب التحقيق في حوادث الطيران (AIB) السعودي', name_en: 'Saudi Aviation Investigation Bureau (AIB)', type: 'html', url: 'https://www.aib.gov.sa', match: /(report|investigation|news|تقرير)/i },
+);
 const ATC_WORDS = /air ?traffic|\batc\b|\batm\b|\bansp|airspace|controller|separation|surveillance|radar|ads-b|navigation|approach|tower|runway incursion|conflict|tcas|acas|stca|rvsm|pbn|flow management|capacity|delay|safety|incident|human factors|fatigue|phraseolog|communication|cpdlc|data ?link|u-?space|drone|uas|remote tower|sector|en.?route|terminal/i;
 const PER_SOURCE = 4;          // new items handled per source per run
 const UA = 'Mozilla/5.0 (compatible; ATC-Training-NewsBot/1.0; +https://atc-training.science)';
@@ -48,6 +54,12 @@ export function parseRss(xml) {
     const it = m[0]; const tag = (t) => { const x = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return x ? strip(x[1]) : ''; };
     const url = tag('link') || tag('guid');
     if (/^https?:\/\//.test(url)) out.push({ url, title: tag('title'), date: isoDate(tag('pubDate') || tag('dc:date')) });
+  }
+  // Atom feeds (e.g. GOV.UK): <entry> with <link href="…">
+  for (const m of String(xml).matchAll(/<entry\b[\s\S]*?<\/entry>/gi)) {
+    const it = m[0]; const tag = (t) => { const x = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return x ? strip(x[1]) : ''; };
+    const href = (it.match(/<link\b[^>]*href\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
+    if (/^https?:\/\//.test(href)) out.push({ url: href, title: tag('title'), date: isoDate(tag('updated') || tag('published')) });
   }
   return out;
 }

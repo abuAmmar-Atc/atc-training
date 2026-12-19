@@ -39,10 +39,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SITE = 'https://atc-training.science';
 const T = {
-  ar: { dir: 'rtl', other: '🌐 English', home: 'الصفحة الرئيسية', brand: 'منصة تدريب المراقبة الجوية', sec: 'أبحاث وتقارير', kind: { research: 'بحث / تقرير', news: 'خبر' },
+  ar: { dir: 'rtl', other: '🌐 English', home: 'الصفحة الرئيسية', brand: 'منصة تدريب المراقبة الجوية', sec: 'أبحاث وتقارير', kind: { research: 'بحث / تقرير', news: 'خبر', standards: 'مستجدات المعايير', incidents: 'تقرير تحقيق' },
     src: 'المصدر', pts: 'أبرز النقاط', full: 'اقرأ النص الكامل في موقع المصدر ↗', srcNote: (s) => `النص الكامل وحقوقه لـ ${s}.`, note: 'الملخص والنقاط بصياغة المنصة لتسهيل الاطلاع، وليست نقلاً حرفياً للمصدر. ارجع إلى المصدر الأصلي للتفاصيل الدقيقة.',
     wa: 'شارك عبر WhatsApp', copy: 'نسخ الرابط', copied: 'نُسخ ✓', more: 'المزيد من الأبحاث والتقارير', loc: 'ar-SA-u-ca-gregory-nu-latn' },
-  en: { dir: 'ltr', other: '🌐 عربي', home: 'Home page', brand: 'ATC Training Platform', sec: 'Research and reports', kind: { research: 'Research / report', news: 'News' },
+  en: { dir: 'ltr', other: '🌐 عربي', home: 'Home page', brand: 'ATC Training Platform', sec: 'Research and reports', kind: { research: 'Research / report', news: 'News', standards: 'Standards update', incidents: 'Investigation report' },
     src: 'Source', pts: 'Key points', full: 'Read the full text on the source website ↗', srcNote: (s) => `The full text and its rights belong to ${s}.`, note: 'The summary and points are written by the platform for easy reading; they are not quoted from the source. See the original for exact details.',
     wa: 'Share on WhatsApp', copy: 'Copy link', copied: 'Copied ✓', more: 'More research and reports', loc: 'en-GB' },
 };

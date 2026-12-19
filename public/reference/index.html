@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرجع المراقب الجوي: المعايير والإجراءات والوثائق والمصطلحات والحوادث — منصة تدريب المراقبة الجوية</title>
+<meta name="description" content="مرجع للمراقبين الجويين: آخر تعديلات معايير ICAO وإجراءاتها (Annex 11، PANS-ATM Doc 4444، Annex 10، Annex 2)، الوثائق والأدلة، لوائح GACAR في السعودية، المصطلحات، والحوادث ودروسها.">
+<link rel="canonical" href="https://atc-training.science/reference/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ATC Training Platform">
+<meta property="og:title" content="مرجع المراقب الجوي | ATC reference">
+<meta property="og:image" content="https://atc-training.science/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working reference desk for controllers: precise, dated, sourced, no hype.
+   IDEA: what governs my position today, and what changes next.
+   COLOUR and TYPE: the portal's navy and gold; IBM Plex Sans Arabic with Inter.
+   LAYOUT: header; a short section bar; amendment tracker first, then documents, Saudi rules, terms, incidents. */
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF;--g:#F2B33D;--bg:#F4F7FB;--ok:#1F7A4D;--okb:#E7F6EE;--wb:#FFF4DE;--w:#8A5A00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--n);font:16.5px/1.85 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif;overflow-x:clip}
+html[dir=ltr] body{font-family:Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.65}
+a{color:var(--b)}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+header{background:var(--n);color:#fff}
+header .in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.hero{background:var(--n);color:#fff;padding:10px 20px 34px}
+.hero .in{max-width:1100px;margin:0 auto}
+.hero h1{font-size:clamp(26px,4.2vw,40px);line-height:1.35;margin:6px 0 10px;text-wrap:balance}
+.hero p{margin:0;max-width:70ch;color:#C9D6E8}
+.asof{display:inline-block;margin-top:14px;background:rgba(242,179,61,.16);color:var(--g);border-radius:999px;padding:3px 14px;font-size:14px;font-weight:600}
+nav.sec{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--ln)}
+nav.sec .in{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto}
+nav.sec a{flex:none;padding:6px 12px;border-radius:999px;background:#EEF3FA;color:var(--n);text-decoration:none;font-size:14px;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+section{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:clamp(16px,3vw,30px);margin-bottom:20px;scroll-margin-top:60px}
+h2{font-size:clamp(21px,3vw,27px);margin:0 0 6px}
+h3{font-size:18px;margin:18px 0 6px}
+.lead{color:var(--mut);margin:0 0 14px;max-width:80ch}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--ln)}
+th{background:#EEF3FA;font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.code{font-family:Inter,system-ui,sans-serif;font-weight:700;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.now{background:var(--okb);color:var(--ok)}.pill.next{background:var(--wb);color:var(--w)}.pill.prop{background:#EEF0F4;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.doc{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;background:#fff}
+.doc b{display:block}.doc .code{color:var(--b)}
+.doc p{margin:4px 0 0;font-size:14.5px;color:var(--mut)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.term{border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.term .en{font-family:Inter,system-ui,sans-serif;font-weight:700;direction:ltr;unicode-bidi:isolate}
+.term .ar{font-weight:700}
+.term p{margin:6px 0 0;font-size:14.5px}
+.term small{color:var(--mut)}
+.search{width:100%;max-width:420px;padding:10px 14px;border:1px solid var(--ln);border-radius:10px;font:inherit;margin-bottom:12px}
+.case{border:1px solid var(--ln);border-radius:14px;padding:14px 16px;margin:10px 0}
+.case h3{margin:0 0 4px}
+.case .meta{color:var(--mut);font-size:14px}
+.case .lesson{background:#EEF3FA;border-radius:10px;padding:10px 12px;margin-top:8px}
+.case .lesson b{color:var(--b)}
+.feed a{display:block;padding:10px 0;border-top:1px solid var(--ln);text-decoration:none;color:var(--n)}
+.feed a:first-child{border-top:0}
+.feed small{display:block;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.gold{background:var(--g);color:var(--n)}.btn.ghost{background:#fff;color:var(--n);border:1px solid var(--ln)}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-size:14px}
+@media (max-width:600px){th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button class="hb" id="lang">🌐 English</button><a class="hb" href="/#/welcome" id="home">الصفحة الرئيسية</a></div></div></header>
+<div class="hero"><div class="in"><h1 id="h1"></h1><p id="intro"></p><span class="asof" id="asof"></span></div></div>
+<nav class="sec" aria-label="sections"><div class="in" id="secnav"></div></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+const L = (o) => (o && typeof o === 'object' ? (LANG === 'en' ? o.en : o.ar) : o);
+const ASOF = '2026-12-19';
+
+const UI = {
+  h1: { ar: 'مرجع المراقب الجوي', en: 'The air traffic controller\u2019s reference' },
+  intro: { ar: 'ما يحكم العمل على الموقع اليوم وما يتغيّر قريباً: آخر تعديلات معايير منظمة الطيران المدني الدولي (ICAO) وإجراءاتها لخدمات الحركة الجوية، والوثائق والأدلة المرتبطة بها، ولوائح الطيران المدني في المملكة العربية السعودية، والمصطلحات، والحوادث ودروسها للمراقب.',
+           en: 'What governs the position today and what changes next: the latest amendments to ICAO Standards and procedures for air traffic services, the related documents and manuals, Saudi civil aviation regulations, terminology, and accidents with their lessons for controllers.' },
+  asof: { ar: 'محدّث حتى 19 ديسمبر 2026', en: 'Up to date as of 19 December 2026' },
+  sec: [['tracker', { ar: 'آخر التعديلات', en: 'Latest amendments' }], ['core', { ar: 'المعايير والإجراءات', en: 'SARPs and PANS' }], ['manuals', { ar: 'الأدلة والوثائق', en: 'Manuals and documents' }],
+    ['saudi', { ar: 'السعودية', en: 'Saudi Arabia' }], ['terms', { ar: 'المصطلحات', en: 'Terminology' }], ['incidents', { ar: 'الحوادث ودروسها', en: 'Accidents and lessons' }], ['updates', { ar: 'المستجدات', en: 'Updates' }]],
+};
+
+// ---------- amendment tracker (checked against ICAO State letters and published amendment records) ----------
+const TRACK = [
+  { doc: 'PANS-ATM (Doc 4444)', ed: { ar: 'الطبعة 16 (2016)', en: '16th edition (2016)' }, rows: [
+    ['Amendment 12', '2024-11-28', 'now', { ar: 'منها الحدود الدنيا للفصل المبنية على نظام المراقبة، وخدمات FF-ICE.', en: 'Includes separation minima based on ATS surveillance systems and FF-ICE services.' }],
+    ['Amendment 13', '2025-11-27', 'now', { ar: '', en: '' }],
+    ['Amendment 14', '2026-11-26', 'now', { ar: 'اعتُمد في أبريل 2026 (خطاب الدول AN 13/2.1-26/19).', en: 'Approved April 2026 (State letter AN 13/2.1-26/19).' }]] },
+  { doc: 'Annex 11 — Air Traffic Services', ed: { ar: 'الطبعة 15 (2018)', en: '15th edition (2018)' }, rows: [
+    ['Amendment 53', '2024-11-28', 'now', { ar: '', en: '' }],
+    ['Amendment 54', '2025-11-27', 'now', { ar: 'تعريف مقدّم خدمة الأرصاد ومواءمة الملاحظات مع PANS-MET (Doc 10157).', en: 'Meteorological service provider definition; notes aligned with PANS-MET (Doc 10157).' }],
+    ['Amendment 55', '2026-11-26', 'now', { ar: 'اعتُمد في 2026.', en: 'Adopted 2026.' }]] },
+  { doc: 'Annex 10, Volume II — Communication Procedures', ed: { ar: '', en: '' }, rows: [
+    ['Amendment 94', '2025-11-27', 'now', { ar: '', en: '' }],
+    ['Amendment 95', '2026-11-26', 'now', { ar: 'اعتُمد في أبريل 2026، ومنه مواءمة إجراءات الاتصال مع PANS-ATM.', en: 'Adopted April 2026; includes alignment of communication procedures with PANS-ATM.' }]] },
+  { doc: 'Annex 2 — Rules of the Air', ed: { ar: 'الطبعة 11 (2024) وتشمل التعديلات حتى 48', en: '11th edition (2024), incorporating Amendments 1–48' }, rows: [
+    ['Amendment 49', '', 'now', { ar: 'صدر في 2026؛ راجع تاريخ التطبيق في سجل التعديلات.', en: 'Issued 2026; check the applicability date in the record of amendments.' }]] },
+  { doc: 'PANS-ABC (Doc 8400)', ed: { ar: 'الاختصارات والرموز', en: 'Abbreviations and codes' }, rows: [
+    ['Amendment 35', '2025-11-27', 'now', { ar: '', en: '' }],
+    ['Amendment 36', '2026-11-26', 'now', { ar: 'اعتُمد في أبريل 2026.', en: 'Approved April 2026.' }]] },
+];
+const PROPOSALS = [
+  { ref: 'SP 52/4-25/85', date: '2025-09-17', t: { ar: 'مقترح تعديل Annexes 4 و11 وPANS-ATM وPANS-OPS (المجلد الثالث) بشأن تصحيح الارتفاع في درجات الحرارة المنخفضة وإدارة تدفق الحركة الجوية (ATFM).', en: 'Proposed amendment to Annexes 4 and 11, PANS-ATM and PANS-OPS Volume III on cold temperature altitude corrections and air traffic flow management (ATFM).' } },
+  { ref: 'AN 13/2.5-26/52', date: '2026-07-09', t: { ar: 'مقترح تعديل PANS-ATM لتحسين الحدود الدنيا لفصل الاضطراب الناتج عن الأعقاب (wake turbulence).', en: 'Proposed amendment to PANS-ATM to improve wake turbulence separation minima.' } },
+];
+
+// ---------- core SARPs and PANS for ATS ----------
+const CORE = [
+  ['Annex 2', { ar: 'قواعد الطيران', en: 'Rules of the Air' }, { ar: 'قواعد الطيران العامة وقواعد VFR وIFR، والاعتراض، والإشارات.', en: 'General flight rules, VFR and IFR, interception, signals.' }],
+  ['Annex 11', { ar: 'خدمات الحركة الجوية', en: 'Air Traffic Services' }, { ar: 'أهداف الخدمة وأقسامها، تصنيف المجال الجوي، الوحدات والمسؤوليات، التنسيق، الطوارئ.', en: 'Objectives and divisions of ATS, airspace classification, units and responsibilities, coordination, contingencies.' }],
+  ['Doc 4444', { ar: 'PANS-ATM: إجراءات إدارة الحركة الجوية', en: 'PANS-ATM: Air Traffic Management' }, { ar: 'طرق الفصل وحدوده الدنيا، المراقبة بالرادار، مراقبة المطار والاقتراب، الطوارئ، والعبارات المعيارية.', en: 'Separation methods and minima, ATS surveillance, aerodrome and approach control, emergencies, standard phraseology.' }],
+  ['Annex 10 Vol II', { ar: 'إجراءات الاتصالات', en: 'Communication Procedures' }, { ar: 'إجراءات الاتصال اللاسلكي الهاتفي، التهجئة، الأرقام، الاستغاثة والطوارئ.', en: 'Radiotelephony procedures, spelling, numbers, distress and urgency.' }],
+  ['Doc 8400', { ar: 'PANS-ABC: الاختصارات والرموز', en: 'PANS-ABC: Abbreviations and Codes' }, { ar: 'الاختصارات والرموز المستخدمة في الرسائل والخدمات.', en: 'Abbreviations and codes used in messages and services.' }],
+  ['Doc 7030', { ar: 'الإجراءات الإقليمية التكميلية', en: 'Regional Supplementary Procedures' }, { ar: 'الإجراءات الخاصة بكل إقليم، ومنها إقليم الشرق الأوسط (MID).', en: 'Procedures specific to each region, including the Middle East (MID).' }],
+  ['Doc 8168', { ar: 'PANS-OPS: عمليات الطائرات', en: 'PANS-OPS: Aircraft Operations' }, { ar: 'إجراءات الطيران وتصميم الإجراءات؛ يحتاجها المراقب لفهم الاقتراب والمغادرة.', en: 'Flight procedures and procedure design; useful for understanding approaches and departures.' }],
+  ['Annex 1', { ar: 'إجازات العاملين', en: 'Personnel Licensing' }, { ar: 'إجازة المراقب الجوي وتأهيلاته، ومتطلبات الكفاءة اللغوية.', en: 'Air traffic controller licence and ratings, language proficiency requirements.' }],
+  ['Doc 9868', { ar: 'PANS-TRG: التدريب', en: 'PANS-TRG: Training' }, { ar: 'التدريب والتقييم المبنيان على الكفاءة، ومنه إطار كفاءات المراقب.', en: 'Competency-based training and assessment, including the ATCO competency framework.' }],
+  ['Annex 13', { ar: 'التحقيق في حوادث الطائرات ووقائعها', en: 'Aircraft Accident and Incident Investigation' }, { ar: 'هدف التحقيق منع التكرار لا اللوم، وتصنيف الحوادث والوقائع الخطيرة.', en: 'Investigation aims to prevent recurrence, not to blame; accidents and serious incidents.' }],
+  ['Annex 19', { ar: 'إدارة السلامة', en: 'Safety Management' }, { ar: 'برنامج السلامة الوطني ونظام إدارة السلامة لدى مقدمي الخدمة.', en: 'State safety programme and service providers\u2019 safety management systems.' }],
+  ['Annex 12', { ar: 'البحث والإنقاذ', en: 'Search and Rescue' }, { ar: 'مراحل الطوارئ ودور وحدات الحركة الجوية في التنبيه.', en: 'Emergency phases and the alerting role of ATS units.' }],
+];
+
+// ---------- manuals and guidance (titles only; editions change, check the ICAO store) ----------
+const MANUALS = [
+  ['Doc 9432', { ar: 'دليل الاتصال اللاسلكي الهاتفي', en: 'Manual of Radiotelephony' }, { ar: 'أمثلة العبارات المعيارية؛ الطبعة الرابعة (2007)، ويجري تطوير صيغته.', en: 'Examples of standard phraseology; 4th edition (2007), with a revised format in development.' }],
+  ['Doc 9835', { ar: 'دليل تطبيق متطلبات الكفاءة اللغوية', en: 'Language Proficiency Requirements' }, { ar: 'مستويات ICAO اللغوية ولغة الاتصال الجوي.', en: 'ICAO rating scale and aviation language.' }],
+  ['Doc 10056', { ar: 'تدريب المراقب الجوي وتقييمه المبني على الكفاءة', en: 'ATCO Competency-based Training and Assessment' }, { ar: 'تطبيق إطار الكفاءات في تدريب المراقبين ومدربيهم (OJTI).', en: 'Applying the competency framework to controllers and their instructors (OJTI).' }],
+  ['Doc 9426', { ar: 'دليل تخطيط خدمات الحركة الجوية', en: 'ATS Planning Manual' }, { ar: 'تخطيط المجال الجوي والقطاعات والسعة والتوظيف.', en: 'Planning airspace, sectors, capacity and staffing.' }],
+  ['Doc 9613', { ar: 'دليل الملاحة المبنية على الأداء (PBN)', en: 'Performance-based Navigation (PBN) Manual' }, { ar: 'مواصفات RNAV وRNP.', en: 'RNAV and RNP specifications.' }],
+  ['Doc 9971', { ar: 'دليل إدارة تدفق الحركة الجوية التعاونية', en: 'Manual on Collaborative ATFM' }, { ar: 'موازنة الطلب مع السعة.', en: 'Balancing demand and capacity.' }],
+  ['Doc 9870', { ar: 'دليل منع التوغل في المدرج', en: 'Manual on the Prevention of Runway Incursions' }, { ar: 'أسباب التوغل وأفضل الممارسات للمراقب والطيار.', en: 'Causes of runway incursions and best practice for controllers and pilots.' }],
+  ['Doc 9859', { ar: 'دليل إدارة السلامة', en: 'Safety Management Manual' }, { ar: 'إدارة المخاطر وثقافة الإبلاغ.', en: 'Risk management and reporting culture.' }],
+  ['Doc 9966', { ar: 'دليل الإشراف على إدارة الإرهاق', en: 'Manual for the Oversight of Fatigue Management Approaches' }, { ar: 'ومنه إرهاق المراقبين الجويين.', en: 'Including fatigue of air traffic controllers.' }],
+  ['Doc 9683', { ar: 'دليل التدريب على العوامل البشرية', en: 'Human Factors Training Manual' }, { ar: 'الأداء البشري والأخطاء والعمل الجماعي.', en: 'Human performance, error and teamwork.' }],
+  ['Doc 9758', { ar: 'إرشادات العوامل البشرية لأنظمة إدارة الحركة الجوية', en: 'Human Factors Guidelines for ATM Systems' }, { ar: 'تصميم الأنظمة والواجهات من منظور المراقب.', en: 'System and interface design from the controller\u2019s view.' }],
+  ['Doc 10037', { ar: 'دليل ربط البيانات التشغيلي العالمي (GOLD)', en: 'Global Operational Data Link (GOLD) Manual' }, { ar: 'CPDLC وADS-C.', en: 'CPDLC and ADS-C.' }],
+  ['Doc 9554', { ar: 'تدابير السلامة للأنشطة العسكرية', en: 'Safety Measures Relating to Military Activities' }, { ar: 'التنسيق المدني العسكري.', en: 'Civil–military coordination.' }],
+  ['Doc 9433', { ar: 'دليل اعتراض الطائرات المدنية', en: 'Manual Concerning Interception of Civil Aircraft' }, { ar: 'إجراءات الاعتراض ودور الحركة الجوية.', en: 'Interception procedures and the role of ATS.' }],
+];
+
+// ---------- Saudi Arabia ----------
+const SAUDI = [
+  ['GACAR Part 171', { ar: 'خدمات الحركة الجوية', en: 'Air Traffic Services' }, { ar: 'مقدمو الخدمة، الدليل التشغيلي ودليل الإجراءات، إجازات المراقبين أثناء العمل، المرافق والمعدات.', en: 'ATS providers, operations and procedures manuals, controller licences on duty, facilities and equipment.' }],
+  ['GACAR Part 64', { ar: 'إجازات العاملين في خدمات الحركة الجوية وتأهيلاتهم', en: 'Air Traffic Services Personnel Licensing and Ratings' }, { ar: 'إجازة المراقب الجوي وتأهيلاته ومتطلباتها.', en: 'Controller licence, ratings and their requirements.' }],
+  ['GACAR Part 71', { ar: 'المجال الجوي والمسارات', en: 'Airspace and routes' }, { ar: 'تصنيف المجال الجوي وتحديد مسارات خدمات الحركة الجوية.', en: 'Airspace classification and designation of ATS routes.' }],
+  ['GACAR Part 170', { ar: 'شهادات مقدمي خدمات الملاحة الجوية', en: 'Certification of Air Navigation Service Providers' }, { ar: '', en: '' }],
+  ['GACAR Parts 172 · 173 · 175 · 177', { ar: 'إجراءات الطيران الآلي، الاتصالات، المعلومات الملاحية، البحث والإنقاذ', en: 'Instrument flight procedures, telecommunications, aeronautical information, search and rescue' }, { ar: '', en: '' }],
+  ['GACAR Part 99', { ar: 'الرقابة الأمنية على الحركة الجوية', en: 'Security Control of Air Traffic' }, { ar: 'منطقة تحديد الهوية (ADIZ) وقواعد SCATANA.', en: 'ADIZ and SCATANA rules.' }],
+];
+const SAUDI_LINKS = [
+  ['https://gaca.gov.sa/web/en-gb/page/gacar-safety-regulations-chapter-index', { ar: 'لوائح GACAR (الهيئة العامة للطيران المدني)', en: 'GACAR safety regulations (GACA)' }],
+  ['https://www.sans.com.sa', { ar: 'خدمات الملاحة الجوية السعودية (SANS): النشرة الملاحية AIP', en: 'Saudi Air Navigation Services (SANS): the AIP' }],
+  ['https://www.aib.gov.sa', { ar: 'مكتب التحقيق في حوادث الطيران (AIB)', en: 'Aviation Investigation Bureau (AIB)' }],
+];
+
+// ---------- terminology (explained in the platform's own words; the exact definitions are in the documents shown) ----------
+const TERMS = [
+  ['Air traffic control clearance', 'تصريح المراقبة الجوية', 'إذن من وحدة المراقبة للطائرة بأن تتصرف وفق شروط تحددها الوحدة.', 'Permission from an ATC unit for an aircraft to proceed under the conditions the unit states.', 'Doc 4444'],
+  ['Separation minimum', 'الحد الأدنى للفصل', 'أقل مسافة أو ارتفاع أو زمن مسموح بين طائرتين وفق الطريقة المستخدمة.', 'The least distance, height or time allowed between two aircraft for the method in use.', 'Doc 4444'],
+  ['Loss of separation', 'فقدان الفصل', 'وقوع المسافة بين طائرتين تحت الحد الأدنى المطبّق.', 'Two aircraft come closer than the applicable minimum.', 'Doc 4444'],
+  ['AIRPROX', 'اقتراب خطِر', 'الرمز المستخدم في بلاغ واقعة حركة جوية حين يرى الطيار أو المراقب أن سلامة الطائرات تعرّضت للخطر بسبب تقاربها.', 'The code word in an air traffic incident report when a pilot or controller considers aircraft safety was compromised by proximity.', 'Doc 4444'],
+  ['Runway incursion', 'التوغّل في المدرج', 'وجود غير صحيح لطائرة أو مركبة أو شخص في المنطقة المحمية المخصصة للهبوط والإقلاع.', 'The incorrect presence of an aircraft, vehicle or person on the protected area for landing and take-off.', 'Doc 4444, Doc 9870'],
+  ['Read-back', 'تكرار التعليمات', 'إعادة الطيار عناصر التصريح أو التعليمات للتأكد من فهمها، ومسؤولية المراقب الاستماع وتصحيح الخطأ.', 'The pilot repeats the elements of a clearance or instruction; the controller listens and corrects any error.', 'Annex 11, Doc 4444'],
+  ['Runway-holding position', 'موقع الانتظار قبل المدرج', 'موقع محدد لحماية المدرج تتوقف عنده الطائرات والمركبات ما لم يُصرَّح لها.', 'A designated position protecting the runway where aircraft and vehicles stop unless cleared.', 'Annex 14, Doc 4444'],
+  ['Controlled airspace', 'المجال الجوي المراقب', 'مجال جوي محدد تُقدَّم فيه خدمة المراقبة الجوية وفق تصنيفه.', 'Defined airspace where air traffic control service is provided according to its classification.', 'Annex 11'],
+  ['Airspace classes A–G', 'فئات المجال الجوي A إلى G', 'تحدد نوع الرحلات المسموح بها والخدمة المقدمة ومتطلبات الفصل في كل فئة.', 'Each class sets the flights allowed, the service provided and the separation applied.', 'Annex 11'],
+  ['Flight information region (FIR)', 'إقليم معلومات الطيران', 'مجال جوي محدد تُقدَّم فيه خدمة معلومات الطيران وخدمة التنبيه.', 'Defined airspace where flight information and alerting services are provided.', 'Annex 11'],
+  ['Control zone (CTR)', 'منطقة المراقبة', 'مجال جوي مراقب يمتد من سطح الأرض إلى حد علوي محدد حول المطار.', 'Controlled airspace from the surface to a specified upper limit around an aerodrome.', 'Annex 11'],
+  ['Terminal control area (TMA)', 'منطقة المراقبة الطرفية', 'منطقة مراقبة عند ملتقى مسارات خدمات الحركة الجوية قرب مطار أو أكثر.', 'A control area where ATS routes meet near one or more major aerodromes.', 'Annex 11'],
+  ['Transition altitude / level', 'ارتفاع / مستوى الانتقال', 'الحد الذي تتغير عنده طريقة ضبط مقياس الارتفاع بين QNH والضغط المعياري.', 'Where altimeter setting changes between QNH and standard pressure.', 'Doc 8168, Doc 4444'],
+  ['Expected approach time (EAT)', 'الوقت المتوقع للاقتراب', 'الوقت الذي يتوقع فيه المراقب أن تغادر الطائرة المتأخرة نقطة الانتظار لتبدأ الاقتراب.', 'When ATC expects a delayed aircraft to leave the holding fix to start its approach.', 'Doc 4444'],
+  ['Vectoring', 'التوجيه بالمسار', 'إعطاء الطائرة اتجاهات محددة بناءً على نظام المراقبة.', 'Providing an aircraft with specific headings based on the ATS surveillance system.', 'Doc 4444'],
+  ['Traffic information', 'معلومات الحركة', 'معلومات من المراقب لتنبيه الطيار إلى حركة قريبة قد تكون في مساره.', 'Information from ATC alerting a pilot to nearby traffic that may be in conflict.', 'Doc 4444'],
+  ['Essential traffic', 'الحركة الأساسية', 'حركة مراقبة لا يتوفر بينها وبين الطائرة الفصل المطلوب، فتُبلَّغ بها.', 'Controlled traffic not separated from the aircraft by the required minimum, so it is passed on.', 'Doc 4444'],
+  ['Wake turbulence category', 'فئة الاضطراب الناتج عن الأعقاب', 'تصنيف الطائرات حسب ما تولده من اضطراب، لتطبيق حدود الفصل المناسبة.', 'Aircraft grouped by the wake they generate, to apply the right separation.', 'Doc 4444'],
+  ['ACAS resolution advisory (RA)', 'إرشاد الحل من نظام تجنب التصادم', 'أمر رأسي من نظام تجنب التصادم المحمول يتبعه الطيار، ويُبلغ المراقب به.', 'A vertical manoeuvre advice from the airborne collision avoidance system that the pilot follows and reports to ATC.', 'Doc 4444, Doc 8168'],
+  ['STCA / MSAW / APW', 'إنذارات السلامة الأرضية', 'تنبيهات النظام للمراقب: تعارض قصير المدى، وارتفاع أدنى من الآمن، واقتراب من منطقة محظورة.', 'System alerts to the controller: short-term conflict, minimum safe altitude, area proximity.', 'Doc 4444'],
+  ['RVSM', 'تقليل الفصل الرأسي الأدنى', 'تطبيق فصل رأسي 1,000 قدم بين FL290 وFL410 للطائرات المعتمدة.', '1,000 ft vertical separation between FL290 and FL410 for approved aircraft.', 'Annex 2, Doc 4444'],
+  ['Performance-based navigation (PBN)', 'الملاحة المبنية على الأداء', 'ملاحة تحددها متطلبات الأداء (RNAV وRNP) بدل الاعتماد على محطات أرضية بعينها.', 'Navigation set by performance requirements (RNAV, RNP) rather than specific ground aids.', 'Doc 9613'],
+  ['Air traffic flow management (ATFM)', 'إدارة تدفق الحركة الجوية', 'موازنة الطلب مع سعة المجال الجوي والمطارات لتجنب الازدحام.', 'Balancing demand with airspace and aerodrome capacity to avoid congestion.', 'Annex 11, Doc 9971'],
+  ['Alerting service', 'خدمة التنبيه', 'إبلاغ الجهات المختصة بالطائرات المحتاجة للبحث والإنقاذ ومساندتها، بمراحلها الثلاث.', 'Notifying and assisting the organisations concerned with aircraft needing search and rescue, in three phases.', 'Annex 11, Annex 12'],
+  ['Hand-off / transfer of control', 'نقل المراقبة', 'نقل مسؤولية المراقبة على الطائرة من وحدة أو قطاع إلى آخر بعد التنسيق.', 'Passing control responsibility for an aircraft from one unit or sector to another after coordination.', 'Doc 4444'],
+];
+
+// ---------- accidents and their lessons for controllers (summaries in the platform's own words) ----------
+const CASES = [
+  { y: '1977', t: { ar: 'تصادم مدرج تينيريفي (KLM 4805 وPan Am 1736)', en: 'Tenerife runway collision (KLM 4805 and Pan Am 1736)' }, m: { ar: 'تينيريفي، إسبانيا · 27 مارس 1977 · 583 ضحية', en: 'Tenerife, Spain · 27 March 1977 · 583 killed' },
+    s: { ar: 'في ضباب كثيف بدأت طائرة الإقلاع دون تصريح بالإقلاع بينما كانت الأخرى على المدرج، بعد اتصالات غامضة وإرسال متزامن حجب جزءاً منها.', en: 'In thick fog one aircraft began its take-off without a take-off clearance while the other was still on the runway, after ambiguous calls and a simultaneous transmission that blocked part of them.' },
+    l: { ar: 'كلمة «take-off» لا تُستخدم إلا في تصريح الإقلاع نفسه، والعبارات المعيارية والتكرار الكامل ليست شكلية.', en: 'The word "take-off" is used only in the take-off clearance itself; standard phrases and full read-backs are not formalities.' } },
+  { y: '1996', t: { ar: 'تصادم شرخي دادري (الخطوط السعودية 763 وكازاخستان 1907)', en: 'Charkhi Dadri midair (Saudia 763 and Kazakhstan Airlines 1907)' }, m: { ar: 'قرب دلهي، الهند · 12 نوفمبر 1996 · 349 ضحية', en: 'Near Delhi, India · 12 November 1996 · 349 killed' },
+    s: { ar: 'هبطت إحدى الطائرتين تحت مستواها المصرح به في ممر جوي مشترك للوصول والمغادرة، مع صعوبات لغوية وغياب الرادار الثانوي ونظام تجنب التصادم.', en: 'One aircraft descended below its cleared level in a corridor shared by arrivals and departures, with language difficulties and no secondary radar or collision avoidance system.' },
+    l: { ar: 'تأكيد المستوى المصرح به والتحقق منه، والكفاءة اللغوية للطرفين، وقيمة شبكات الأمان مثل ACAS.', en: 'Confirm and monitor the cleared level; language proficiency on both sides; the value of safety nets such as ACAS.' } },
+  { y: '2001', t: { ar: 'تصادم مطار لينات (SAS 686 وCessna Citation)', en: 'Linate runway collision (SAS 686 and a Cessna Citation)' }, m: { ar: 'ميلانو، إيطاليا · 8 أكتوبر 2001 · 118 ضحية · ANSV', en: 'Milan, Italy · 8 October 2001 · 118 killed · ANSV' },
+    s: { ar: 'في الضباب سلكت طائرة صغيرة ممر سير خاطئاً ودخلت المدرج النشط أثناء إقلاع طائرة ركاب، مع علامات أرضية غير واضحة وعدم توفر رادار حركة أرضية عامل.', en: 'In fog a small aircraft took the wrong taxiway and entered the active runway during an airliner\u2019s take-off, with unclear ground markings and no working ground movement radar.' },
+    l: { ar: 'في ضعف الرؤية: تحقّق من موقع الطائرة على الأرض، واستخدم عبارات معيارية بلغة واحدة، ولا تفترض أن الطيار يعرف مكانه.', en: 'In low visibility: verify the aircraft\u2019s position on the ground, use standard phrases in one language, and never assume the pilot knows where he is.' } },
+  { y: '2002', t: { ar: 'تصادم أوبرلينغن (Bashkirian 2937 وDHL 611)', en: 'Überlingen midair (Bashkirian 2937 and DHL 611)' }, m: { ar: 'جنوب ألمانيا · 1 يوليو 2002 · 71 ضحية · BFU', en: 'Southern Germany · 1 July 2002 · 71 killed · BFU' },
+    s: { ar: 'مراقب وحيد على قطاعين مع أعمال صيانة أضعفت الأنظمة، وأعطى تعليمات هبوط تعارضت مع إرشاد نظام تجنب التصادم لإحدى الطائرتين.', en: 'A lone controller working two positions during maintenance that degraded the systems gave a descent instruction that contradicted one aircraft\u2019s ACAS advisory.' },
+    l: { ar: 'يتبع الطيار إرشاد RA حتى لو خالف المراقب، ولا يعطي المراقب تعليمات مخالفة بعد علمه به. والتوظيف وإدارة الصيانة جزء من السلامة.', en: 'Pilots follow the RA even against ATC, and controllers do not issue contrary instructions once informed. Staffing and maintenance management are part of safety.' } },
+  { y: '2006', t: { ar: 'تصادم Gol 1907 وEmbraer Legacy', en: 'Gol 1907 and Embraer Legacy midair' }, m: { ar: 'الأمازون، البرازيل · 29 سبتمبر 2006 · 154 ضحية · CENIPA', en: 'Amazon, Brazil · 29 September 2006 · 154 killed · CENIPA' },
+    s: { ar: 'طارت إحداهما على مستوى لا يتوافق مع اتجاهها وفق خطة الطيران وجهاز الإرسال المستجيب غير فعال، وانقطع الاتصال، فلم ينتبه أحد للتعارض.', en: 'One aircraft flew at a level that did not fit its direction in the flight plan, with its transponder not working and communications lost, so nobody saw the conflict.' },
+    l: { ar: 'فقدان بيانات الارتفاع من الرادار أو الاتصال علامة خطر تستوجب إجراءً فورياً، لا انتظاراً.', en: 'Losing Mode C or radio contact is a warning that needs action at once, not waiting.' } },
+  { y: '2024', t: { ar: 'تصادم مدرج هانيدا (JAL 516 وطائرة خفر السواحل)', en: 'Haneda runway collision (JAL 516 and a Coast Guard aircraft)' }, m: { ar: 'طوكيو، اليابان · 2 يناير 2024 · 5 ضحايا من 6 في طائرة خفر السواحل، ونجا ركاب JAL الـ379 · JTSB', en: 'Tokyo, Japan · 2 January 2024 · 5 of 6 on the Coast Guard aircraft killed; all 379 on JAL survived · JTSB' },
+    s: { ar: 'فهم طاقم خفر السواحل تعليمة التوجه إلى نقطة الانتظار مع إبلاغه بأنه الأول في الترتيب على أنها إذن بدخول المدرج، ولم يُلاحَظ التنبيه بوجود طائرة على المدرج. نشر مجلس JTSB تقارير مرحلية ومشروع التقرير في 17 ديسمبر 2026.', en: 'The Coast Guard crew took an instruction to taxi to the holding point, given with its departure sequence, as permission to enter the runway, and the runway occupancy alert was not noticed. JTSB published interim reports and a draft report on 17 December 2026.' },
+    l: { ar: 'معلومات الترتيب («number one») قد تُفهم إذناً؛ اجعل «hold short» صريحة، وتحقّق من التكرار، وراقب المدرج وتنبيهاته.', en: 'Sequence information ("number one") can be heard as a clearance; make "hold short" explicit, check the read-back, and watch the runway and its alerts.' },
+    link: 'https://jtsb.mlit.go.jp/eng-air_report/interim20241225-JA722A_JA13XJ.pdf' },
+  { y: '2025', t: { ar: 'تصادم واشنطن ريغان (PSA/American 5342 ومروحية Black Hawk)', en: 'Washington National midair (PSA/American 5342 and a Black Hawk)' }, m: { ar: 'واشنطن، الولايات المتحدة · 29 يناير 2025 · 67 ضحية · NTSB', en: 'Washington DC, USA · 29 January 2025 · 67 killed · NTSB' },
+    s: { ar: 'اصطدمت مروحية عسكرية على مسار مروحيات بطائرة ركاب في الاقتراب النهائي. ذكر التقرير النهائي للـNTSB تصميم مسارات المروحيات قرب مسار الاقتراب، والاعتماد على الفصل البصري، وعبء عمل المراقب، وعدم الاستفادة من بيانات السلامة.', en: 'A military helicopter on a helicopter route struck an airliner on final approach. The NTSB final report cites helicopter route design close to the approach path, reliance on visual separation, controller workload and unused safety data.' },
+    l: { ar: 'الفصل البصري الذي يطبقه الطيار ليس بديلاً عن تخطيط المراقب، وبيانات الوقائع المتكررة إنذار يجب التصرف عليه.', en: 'Pilot-applied visual separation is no substitute for controller planning, and repeated occurrence data is a warning to act on.' },
+    link: 'https://www.ntsb.gov/investigations/Pages/DCA25MA108.aspx' },
+];
+const INV = [
+  ['https://www.aib.gov.sa', 'AIB · Saudi Arabia'], ['https://www.ntsb.gov', 'NTSB · USA'], ['https://www.gov.uk/aaib-reports', 'AAIB · UK'],
+  ['https://bea.aero/en/', 'BEA · France'], ['https://www.atsb.gov.au', 'ATSB · Australia'], ['https://jtsb.mlit.go.jp/eng/', 'JTSB · Japan'], ['https://skybrary.aero', 'SKYbrary'],
+];
+
+let FEED = { standards: [], incidents: [] };
+const fmt = (d) => { if (!d) return ''; try { return new Date(d + 'T12:00:00').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d; } };
+const st = (s) => s === 'now' ? `<span class="pill now">${L({ ar: 'مطبّق', en: 'Applicable' })}</span>` : s === 'next' ? `<span class="pill next">${L({ ar: 'قادم', en: 'Coming' })}</span>` : `<span class="pill prop">${L({ ar: 'مقترح', en: 'Proposal' })}</span>`;
+
+function feedList(items, empty) {
+  return items.length ? `<div class="feed">${items.map((x) => `<a href="/research/?id=${x.id}"><b>${esc(LANG === 'en' && x.title_en ? x.title_en : x.title)}</b><small>${esc(LANG === 'en' && x.source_en ? x.source_en : x.source || '')} · ${fmt(x.date)}</small></a>`).join('')}</div>` : `<p class="note">${L(empty)}</p>`;
+}
+function render() {
+  const en = LANG === 'en';
+  document.documentElement.lang = LANG; document.documentElement.dir = en ? 'ltr' : 'rtl';
+  $('#lang').textContent = en ? '🌐 عربي' : '🌐 English'; $('#home').textContent = en ? 'Home page' : 'الصفحة الرئيسية'; $('#bn').textContent = en ? 'ATC Training Platform' : 'منصة تدريب المراقبة الجوية';
+  document.title = en ? 'The air traffic controller\u2019s reference: standards, procedures, documents, terms and accidents — ATC Training Platform' : 'مرجع المراقب الجوي: المعايير والإجراءات والوثائق والمصطلحات والحوادث — منصة تدريب المراقبة الجوية';
+  $('#h1').textContent = L(UI.h1); $('#intro').textContent = L(UI.intro); $('#asof').textContent = L(UI.asof);
+  $('#secnav').innerHTML = UI.sec.map(([id, t]) => `<a href="#${id}">${esc(L(t))}</a>`).join('');
+  const q = ($('#tq') && $('#tq').value) || '';
+  $('#main').innerHTML = `
+  <section id="tracker"><h2>${L({ ar: 'آخر تعديلات المعايير والإجراءات', en: 'Latest amendments to Standards and procedures' })}</h2>
+   <p class="lead">${L({ ar: 'تصدر ICAO تعديلاتها عادة في نوفمبر من كل عام بتاريخ تطبيق موحّد. آخر تاريخ تطبيق: 26 نوفمبر 2026. تأكد دائماً من تطبيق دولتك وأي اختلافات منشورة في النشرة الملاحية (AIP).', en: 'ICAO amendments usually become applicable together each November. The latest common applicability date was 26 November 2026. Always check your State\u2019s implementation and any differences published in its AIP.' })}</p>
+   <div class="tw"><table><tr><th>${L({ ar: 'الوثيقة', en: 'Document' })}</th><th>${L({ ar: 'التعديل', en: 'Amendment' })}</th><th>${L({ ar: 'تاريخ التطبيق', en: 'Applicable' })}</th><th>${L({ ar: 'الحالة', en: 'Status' })}</th><th>${L({ ar: 'ملاحظات', en: 'Notes' })}</th></tr>
+   ${TRACK.map((d) => d.rows.map((r, i) => `<tr>${i === 0 ? `<td rowspan="${d.rows.length}"><span class="code">${esc(d.doc)}</span>${L(d.ed) ? `<div class="note">${esc(L(d.ed))}</div>` : ''}</td>` : ''}<td><span class="code">${esc(r[0])}</span></td><td>${r[1] ? fmt(r[1]) : '—'}</td><td>${st(r[2])}</td><td>${esc(L(r[3]))}</td></tr>`).join('')).join('')}</table></div>
+   <h3>${L({ ar: 'مقترحات أُرسلت إلى الدول للتعليق', en: 'Proposals sent to States for comment' })}</h3>
+   <div class="tw"><table><tr><th>${L({ ar: 'المرجع', en: 'Reference' })}</th><th>${L({ ar: 'التاريخ', en: 'Date' })}</th><th>${L({ ar: 'الموضوع', en: 'Subject' })}</th></tr>
+   ${PROPOSALS.map((p) => `<tr><td><span class="code">${esc(p.ref)}</span></td><td>${fmt(p.date)}</td><td>${esc(L(p.t))} ${st('prop')}</td></tr>`).join('')}</table></div>
+   <p class="note">${L({ ar: 'المصادر: خطابات ICAO إلى الدول، وسجلات التعديلات المنشورة، وقائمة منشورات ICAO. نصوص الوثائق محفوظة الحقوق لـ ICAO وتُطلب من متجرها أو من جهة عملك.', en: 'Sources: ICAO State letters, published amendment records and the ICAO publications list. The documents are copyright ICAO and are obtained from the ICAO store or your employer.' })}
+   <a href="https://www.icao.int/publications/doc-series" target="_blank" rel="noopener">ICAO Doc Series ↗</a> · <a href="https://store.icao.int" target="_blank" rel="noopener">ICAO Store ↗</a></p></section>
+
+  <section id="core"><h2>${L({ ar: 'المعايير والإجراءات الأساسية للمراقب', en: 'Core SARPs and PANS for controllers' })}</h2>
+   <p class="lead">${L({ ar: 'الملاحق (Annexes) تحتوي المعايير والممارسات الموصى بها (SARPs)، ووثائق PANS تحتوي الإجراءات التفصيلية. هذه أهمها لعمل المراقبة الجوية.', en: 'Annexes contain the Standards and Recommended Practices (SARPs); PANS documents contain the detailed procedures. These matter most for ATC.' })}</p>
+   <div class="grid">${CORE.map(([c, t, d]) => `<div class="doc"><span class="code">${esc(c)}</span><b>${esc(L(t))}</b><p>${esc(L(d))}</p></div>`).join('')}</div></section>
+
+  <section id="manuals"><h2>${L({ ar: 'الأدلة والوثائق المرتبطة', en: 'Related manuals and documents' })}</h2>
+   <p class="lead">${L({ ar: 'أدلة إرشادية تشرح تطبيق المعايير. تتغير الطبعات، فتحقق من الطبعة الحالية في قائمة منشورات ICAO.', en: 'Guidance manuals that explain how to apply the Standards. Editions change: check the current one in the ICAO publications list.' })}</p>
+   <div class="grid">${MANUALS.map(([c, t, d]) => `<div class="doc"><span class="code">${esc(c)}</span><b>${esc(L(t))}</b><p>${esc(L(d))}</p></div>`).join('')}</div></section>
+
+  <section id="saudi"><h2>${L({ ar: 'المملكة العربية السعودية', en: 'Saudi Arabia' })}</h2>
+   <p class="lead">${L({ ar: 'تطبّق المملكة معايير ICAO من خلال لوائح الطيران المدني (GACAR) الصادرة عن الهيئة العامة للطيران المدني. ارجع دائماً إلى النسخة الحالية في موقع الهيئة.', en: 'Saudi Arabia applies ICAO Standards through the GACA civil aviation regulations (GACAR). Always use the current version on the GACA website.' })}</p>
+   <div class="grid">${SAUDI.map(([c, t, d]) => `<div class="doc"><span class="code">${esc(c)}</span><b>${esc(L(t))}</b>${L(d) ? `<p>${esc(L(d))}</p>` : ''}</div>`).join('')}</div>
+   <div class="cta">${SAUDI_LINKS.map(([u, t]) => `<a class="btn ghost" href="${u}" target="_blank" rel="noopener">${esc(L(t))} ↗</a>`).join('')}</div></section>
+
+  <section id="terms"><h2>${L({ ar: 'المصطلحات', en: 'Terminology' })}</h2>
+   <p class="lead">${L({ ar: 'شرح مختصر بصياغة المنصة، مع الوثيقة التي فيها التعريف الرسمي. للتدرب على العبارات والنطق: صفحة لغة الطيران.', en: 'Short explanations in the platform\u2019s words, with the document holding the official definition. To practise phrases and pronunciation, see the Aviation Language page.' })} <a href="/language/">${L({ ar: 'لغة الطيران ←', en: 'Aviation language →' })}</a></p>
+   <input class="search" id="tq" type="search" placeholder="${L({ ar: 'ابحث في المصطلحات', en: 'Search the terms' })}" value="${esc(q)}">
+   <div class="terms" id="tl"></div></section>
+
+  <section id="incidents"><h2>${L({ ar: 'الحوادث ودروسها للمراقب', en: 'Accidents and their lessons for controllers' })}</h2>
+   <p class="lead">${L({ ar: 'حوادث غيّرت إجراءات المراقبة الجوية. الملخص والدرس بصياغة المنصة؛ التقرير الرسمي عند جهة التحقيق. الهدف التعلم ومنع التكرار، لا اللوم.', en: 'Accidents that changed ATC procedures. Summary and lesson in the platform\u2019s words; the official report is with the investigating body. The aim is learning and prevention, not blame.' })}</p>
+   ${CASES.map((c) => `<div class="case"><h3>${esc(L(c.t))}</h3><div class="meta">${esc(L(c.m))}</div><p style="margin:6px 0 0">${esc(L(c.s))}</p>
+     <div class="lesson"><b>${L({ ar: 'الدرس للمراقب: ', en: 'Lesson for the controller: ' })}</b>${esc(L(c.l))}</div>${c.link ? `<p style="margin:8px 0 0"><a href="${c.link}" target="_blank" rel="noopener">${L({ ar: 'تقرير جهة التحقيق ↗', en: 'Investigation report ↗' })}</a></p>` : ''}</div>`).join('')}
+   <h3>${L({ ar: 'أحدث تقارير التحقيق', en: 'Latest investigation reports' })}</h3>
+   ${feedList(FEED.incidents, { ar: 'تُضاف هنا تقارير جهات التحقيق بعد مراجعتها.', en: 'Investigation reports appear here after review.' })}
+   <h3>${L({ ar: 'جهات التحقيق', en: 'Investigation bodies' })}</h3>
+   <div class="cta">${INV.map(([u, t]) => `<a class="btn ghost" href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}</div></section>
+
+  <section id="updates"><h2>${L({ ar: 'المستجدات', en: 'Updates' })}</h2>
+   <p class="lead">${L({ ar: 'أخبار المعايير والإجراءات وتطبيقها، تجمعها المنصة من المصادر الرسمية وتُنشر بعد مراجعة المدرب.', en: 'News on Standards, procedures and their implementation, gathered from official sources and published after an instructor\u2019s review.' })}</p>
+   ${feedList(FEED.standards, { ar: 'لا توجد مستجدات منشورة بعد.', en: 'No published updates yet.' })}
+   <div class="cta"><a class="btn gold" href="/#/welcome">${L({ ar: 'الأخبار والأبحاث في الصفحة الرئيسية', en: 'News and research on the home page' })}</a></div></section>`;
+  $('#foot').innerHTML = `<p>${L({ ar: 'هذه الصفحة مرجع تعليمي وليست بديلاً عن الوثائق الرسمية ولا عن تعليمات وحدتك. أي تعارض: الوثيقة الرسمية والنشرة الملاحية لدولتك هي المرجع. لاقتراح تحديث أو تصحيح:', en: 'This page is a learning reference, not a substitute for the official documents or your unit\u2019s instructions. In any conflict, the official document and your State\u2019s AIP prevail. To suggest an update or a correction:' })} <a href="mailto:info@atc-training.science">info@atc-training.science</a></p>`;
+  const tq = $('#tq'); tq.oninput = () => terms(tq.value); terms(q);
+}
+function terms(q) {
+  const s = q.trim().toLowerCase();
+  const list = TERMS.filter((t) => !s || t.some((x) => String(x).toLowerCase().includes(s)));
+  $('#tl').innerHTML = list.map(([en, ar, dar, den, ref]) => `<div class="term">${LANG === 'en' ? `<div class="en">${esc(en)}</div><div class="ar" dir="rtl">${esc(ar)}</div><p>${esc(den)}</p>` : `<div class="ar">${esc(ar)}</div><div class="en">${esc(en)}</div><p>${esc(dar)}</p>`}<small>${L({ ar: 'المرجع: ', en: 'Reference: ' })}<span class="code">${esc(ref)}</span></small></div>`).join('') || `<p class="note">${L({ ar: 'لا نتائج.', en: 'No results.' })}</p>`;
+}
+$('#lang').onclick = () => { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); };
+render();
+fetch('/api/public/reference').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { FEED = d; render(); } }).catch(() => {});
+if (location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 50);
+</script>
+</body>
+</html>
