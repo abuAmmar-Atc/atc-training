@@ -535,19 +535,61 @@ function viewHome() {
 }
 
 // ---------- instructor ----------
-const TABS = { requests: 'طلبات التسجيل', invite: 'تسجيل مدرب أو متدرب', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب حسب الدورة', pages: 'صفحات التدريب', site: 'الصفحة العامة' };
+const TABS = { requests: 'طلبات التسجيل', invite: 'تسجيل مدرب أو متدرب', courses: 'الدورات', upload: 'رفع قائمة متدربين', users: 'المتدربون وسجلاتهم', staff: 'المدربون والصلاحيات', log: 'سجل التدريب حسب الدورة', pages: 'صفحات التدريب', site: 'الصفحة العامة', listen: 'استمع للمراقبة' };
 let OV = null;
 async function viewAdmin(tab) {
   OV = await api('/admin/overview');
   const n = OV.requests.length; const P = OV.perms;
-  const tabs = Object.entries(TABS).filter(([k]) => ((k !== 'staff' && k !== 'site') || P.chief) && (k !== 'upload' || P.roster));
+  const tabs = Object.entries(TABS).filter(([k]) => ((k !== 'staff' && k !== 'site' && k !== 'listen') || P.chief) && (k !== 'upload' || P.roster));
   if (!tabs.some(([k]) => k === tab)) tab = 'requests';
   $app.innerHTML = `<p class="small muted">${P.chief ? 'رئيس المدربين: كل الدورات والمدربين والصلاحيات.' : `مدرب: دوراتك فقط (${OV.courses.filter((c) => !c.archived).length})${P.transfer ? ' · صلاحية نقل المتدربين' : ''}${P.courses ? ' · صلاحية إنشاء الدورات' : ''}`}</p><div class="tabs">${tabs.map(([k, v]) =>
     `<button class="${k === tab ? 'on' : ''}" onclick="go('/admin?tab=${k}')">${v}${k === 'requests' && n ? ` (${n})` : ''}</button>`).join('')}</div><div id="pane"></div>`;
-  ({ requests: tabRequests, invite: tabInvite, courses: tabCourses, upload: tabUpload, users: tabUsers, staff: tabStaff, log: tabLog, pages: () => viewHomePages(), site: tabSite })[tab]();
+  ({ requests: tabRequests, invite: tabInvite, courses: tabCourses, upload: tabUpload, users: tabUsers, staff: tabStaff, log: tabLog, pages: () => viewHomePages(), site: tabSite, listen: tabListen })[tab]();
 }
 window.go = go;
 const pane = () => document.getElementById('pane');
+// "Listen to ATC": YouTube videos chosen by the chief instructor, with listening questions
+const LCATS = [['twr', 'البرج'], ['app', 'الاقتراب'], ['acc', 'المنطقة'], ['emerg', 'الطوارئ'], ['lessons', 'حوادث ودروس'], ['phrase', 'العبارات المعيارية']];
+let LEDIT = null;
+async function tabListen() {
+  const { videos } = await api('/admin/site/listen');
+  const v = LEDIT ? videos.find((x) => x.id === LEDIT) : null;
+  const qLines = v ? v.questions.map((q) => q.q + (q.a ? ' | ' + q.a : '')).join('\n') : '';
+  pane().innerHTML = `<div class="card"><h2>${v ? 'تعديل تسجيل' : 'إضافة تسجيل من يوتيوب'}</h2>
+  <p class="small muted">الصق رابط الفيديو، فتظهر المعاينة والعنوان والقناة. يُعرض بمشغّل يوتيوب ولا يُنزَّل. الفيديو الذي منع صاحبه تشغيله خارج يوتيوب لا يُقبل. لبدء الفيديو من دقيقة معيّنة استخدم رابطاً فيه <span dir="ltr">?t=</span>.</p>
+  <form id="fl"><label>رابط يوتيوب</label><input name="url" dir="ltr" required placeholder="https://www.youtube.com/watch?v=…" value="${v ? `https://www.youtube.com/watch?v=${v.yt}${v.start ? '&t=' + v.start + 's' : ''}` : ''}">
+   <div id="lprev" class="small muted" style="margin:6px 0"></div>
+   <div class="grid2"><div><label>التصنيف</label><select name="cat">${LCATS.map(([k, t]) => `<option value="${k}" ${v && v.cat === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+   <div><label>القناة</label><input name="channel" value="${esc(v ? v.channel || '' : '')}"></div></div>
+   <div class="grid2"><div><label>العنوان (عربي)</label><input name="title" value="${esc(v ? v.title : '')}"></div><div><label>Title (English) <span class="muted small">(اختياري)</span></label><input name="title_en" dir="ltr" value="${esc(v ? v.title_en || '' : '')}"></div></div>
+   <div class="grid2"><div><label>ملاحظة للمتدرب <span class="muted small">(اختياري)</span></label><textarea name="note" rows="2">${esc(v ? v.note || '' : '')}</textarea></div><div><label>Note (English)</label><textarea name="note_en" rows="2" dir="ltr">${esc(v ? v.note_en || '' : '')}</textarea></div></div>
+   <label>أسئلة الاستماع <span class="muted small">— سؤال في كل سطر، والإجابة بعد العلامة |</span></label>
+   <textarea name="qs" rows="5" placeholder="ما المستوى المصرّح به للطائرة؟ | FL240&#10;هل كان تكرار الطيار صحيحاً؟ | لا، كرر 220 فصحّحه المراقب">${esc(qLines)}</textarea>
+   <div id="ml"></div><div class="row" style="gap:8px"><button class="btn">${v ? 'حفظ التعديل' : 'أضف التسجيل'}</button>${v ? '<button type="button" class="btn ghost" id="lcancel">إلغاء التعديل</button>' : ''}</div></form></div>
+  <div class="card"><h2>التسجيلات المنشورة (${videos.length})</h2><p class="small"><a href="/listen/" target="_blank">افتح الصفحة العامة ↗</a></p>
+  ${videos.length ? `<div class="tw"><table><tr><th></th><th>العنوان</th><th>التصنيف</th><th>الأسئلة</th><th></th></tr>${videos.map((x) => `<tr><td><img src="https://i.ytimg.com/vi/${x.yt}/default.jpg" alt="" width="80" style="border-radius:6px;display:block"></td>
+   <td>${esc(x.title)}<div class="small muted">${esc(x.channel || '')}</div></td><td>${(LCATS.find(([k]) => k === x.cat) || ['', x.cat])[1]}</td><td>${x.questions.length}</td>
+   <td style="white-space:nowrap"><button class="btn small ghost" onclick="lEdit(${x.id})">تعديل</button> <button class="btn small ghost" onclick="lDel(${x.id})">حذف</button></td></tr>`).join('')}</table></div>` : '<p class="muted">لا توجد تسجيلات بعد.</p>'}</div>`;
+  const f = document.getElementById('fl'); const prev = document.getElementById('lprev'); let tm;
+  const check = () => { clearTimeout(tm); tm = setTimeout(async () => {
+    if (!f.url.value.trim()) { prev.innerHTML = ''; return; }
+    try { const d = await api('/admin/site/listen/check', { body: { url: f.url.value } });
+      prev.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><img src="https://i.ytimg.com/vi/${d.yt}/mqdefault.jpg" alt="" width="160" style="border-radius:8px"><div>${d.embeddable === false ? '<span class="badge bad">صاحب الفيديو منع تشغيله خارج يوتيوب</span>' : d.embeddable ? '<span class="badge ok">يمكن عرضه في المنصة</span>' : '<span class="badge">تعذّر التحقق الآن</span>'}${d.start ? ` · يبدأ من الثانية ${d.start}` : ''}<div>${esc(d.title || '')}</div><div class="muted">${esc(d.channel || '')}</div></div></div>`;
+      if (d.title && !f.title.value.trim()) f.title.value = d.title; if (d.channel && !f.channel.value.trim()) f.channel.value = d.channel;
+    } catch (x) { prev.innerHTML = `<span class="badge bad">${esc(x.message)}</span>`; }
+  }, 500); };
+  f.url.oninput = check; if (v) check();
+  if (v) document.getElementById('lcancel').onclick = () => { LEDIT = null; tabListen(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = form(f); const m = document.getElementById('ml');
+    b.questions = String(b.qs || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.indexOf('|'); return i < 0 ? { q: l, a: '' } : { q: l.slice(0, i).trim(), a: l.slice(i + 1).trim() }; });
+    delete b.qs;
+    try { await api('/admin/site/listen' + (v ? '/' + v.id : ''), { method: v ? 'PUT' : 'POST', body: b }); LEDIT = null; await tabListen(); msg(document.getElementById('ml'), v ? 'حُفظ التعديل.' : 'أُضيف التسجيل إلى الصفحة.', 'ok'); }
+    catch (x) { msg(m, x.message); }
+  };
+}
+window.lEdit = (id) => { LEDIT = id; tabListen(); window.scrollTo(0, 0); };
+window.lDel = async (id) => { if (!confirm('حذف هذا التسجيل من الصفحة؟')) return; try { await api('/admin/site/listen/' + id, { method: 'DELETE' }); tabListen(); } catch (x) { alert(errText(x.message)); } };
 // register an instructor or a trainee by name and e-mail; he completes the rest from the e-mailed link
 async function tabInvite() {
   const P = OV.perms; const chief = !!P.chief;
