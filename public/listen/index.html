@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استمع للمراقبة الجوية — منصة تدريب المراقبة الجوية</title>
+<meta name="description" content="استمع لاتصالات المراقبة الجوية الحقيقية: تسجيلات مختارة من يوتيوب مع أسئلة استماع، وروابط البث الحي من LiveATC لمطارات العالم مرتبة حسب البرج والاقتراب والمنطقة.">
+<link rel="canonical" href="https://atc-training.science/listen/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ATC Training Platform">
+<meta property="og:title" content="استمع للمراقبة الجوية | Listen to ATC">
+<meta property="og:image" content="https://atc-training.science/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a listening lab for controllers: practical, focused, sourced.
+   IDEA: hear real exchanges, then check what you heard.
+   COLOUR and TYPE: the portal's navy and gold; IBM Plex Sans Arabic with Inter.
+   LAYOUT: header; section bar; how to listen; videos by category with questions; live feeds by airport. */
+:root{--n:#0B2545;--b:#1557C0;--mut:#4A5D78;--ln:#DCE4EF;--g:#F2B33D;--bg:#F4F7FB;--ok:#1F7A4D;--okb:#E7F6EE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--n);font:16.5px/1.85 'IBM Plex Sans Arabic',Inter,system-ui,sans-serif;overflow-x:clip}
+html[dir=ltr] body{font-family:Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.65}
+a{color:var(--b)}:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+header{background:var(--n);color:#fff}header .in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.logo{background:#fff;color:var(--n);border-radius:8px;padding:4px 9px;letter-spacing:1px}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.hero{background:var(--n);color:#fff;padding:10px 20px 34px}.hero .in{max-width:1100px;margin:0 auto}
+.hero h1{font-size:clamp(26px,4.2vw,40px);line-height:1.35;margin:6px 0 10px;text-wrap:balance}.hero p{margin:0;max-width:70ch;color:#C9D6E8}
+nav.sec{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--ln)}
+nav.sec .in{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto}
+nav.sec a{flex:none;padding:6px 12px;border-radius:999px;background:#EEF3FA;color:var(--n);text-decoration:none;font-size:14px;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+section{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:clamp(16px,3vw,30px);margin-bottom:20px;scroll-margin-top:60px}
+h2{font-size:clamp(21px,3vw,27px);margin:0 0 6px}h3{font-size:18px;margin:0}
+.lead{color:var(--mut);margin:0 0 14px;max-width:80ch}.note{font-size:14px;color:var(--mut)}
+.code{font-family:Inter,system-ui,sans-serif;font-weight:700;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tip{border:1px solid var(--ln);border-radius:12px;padding:12px 14px}.tip b{display:block}.tip p{margin:4px 0 0;font-size:14.5px}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.cat{border:1px solid var(--ln);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--n)}
+.cat.on{background:var(--n);color:#fff;border-color:var(--n)}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.vid{border:1px solid var(--ln);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.player{position:relative;aspect-ratio:16/9;background:#000}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.poster{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:#000 center/cover no-repeat}
+.poster span{position:absolute;inset:0;margin:auto;width:68px;height:48px;border-radius:12px;background:rgba(11,37,69,.88);display:flex;align-items:center;justify-content:center}
+.poster span::after{content:"";border-style:solid;border-width:11px 0 11px 18px;border-color:transparent transparent transparent #fff;margin-left:4px}
+.poster:hover span{background:var(--g)}
+.vb{padding:12px 14px 14px}
+.by{font-size:13px;color:var(--mut);margin-top:2px}
+.tag{display:inline-block;background:#EEF3FA;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:600;margin-bottom:6px}
+details{border-top:1px solid var(--ln);margin-top:10px;padding-top:8px}
+details summary{cursor:pointer;font-weight:700;font-size:14.5px}
+.q{margin:8px 0;font-size:14.5px}.q .a{background:var(--okb);color:var(--ok);border-radius:8px;padding:6px 10px;margin-top:4px}
+.q button{font:inherit;font-size:13px;border:1px solid var(--ln);background:#fff;border-radius:8px;padding:2px 10px;cursor:pointer;margin-top:4px}
+.feeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.feed{display:block;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--n)}
+.feed:hover{border-color:var(--b)}
+.feed b{display:block}.feed small{color:var(--mut);font-size:13.5px;display:block;line-height:1.6}
+.credit{background:#EEF3FA;border-radius:12px;padding:10px 14px;margin-top:14px;font-size:14px}
+.empty{background:#EEF3FA;border-radius:12px;padding:14px;color:var(--mut)}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="/"><span class="logo">ATC</span><span id="bn">منصة تدريب المراقبة الجوية</span></a>
+<div style="display:flex;gap:8px"><button class="hb" id="lang">🌐 English</button><a class="hb" href="/#/welcome" id="home">الصفحة الرئيسية</a></div></div></header>
+<div class="hero"><div class="in"><h1 id="h1"></h1><p id="intro"></p></div></div>
+<nav class="sec" aria-label="sections"><div class="in" id="secnav"></div></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let LANG = (() => { try { return localStorage.getItem('b051-lang') === 'en' ? 'en' : 'ar'; } catch { return 'ar'; } })();
+const L = (o) => (o && typeof o === 'object' ? (LANG === 'en' ? o.en : o.ar) : o);
+const CATS = [['all', { ar: 'الكل', en: 'All' }], ['twr', { ar: 'البرج', en: 'Tower' }], ['app', { ar: 'الاقتراب', en: 'Approach' }], ['acc', { ar: 'المنطقة', en: 'Area' }],
+  ['emerg', { ar: 'الطوارئ', en: 'Emergencies' }], ['lessons', { ar: 'حوادث ودروس', en: 'Incidents and lessons' }], ['phrase', { ar: 'العبارات المعيارية', en: 'Phraseology' }]];
+const TIPS = [
+  [{ ar: 'اعرف من يتكلم', en: 'Know who is speaking' }, { ar: 'كل نداء يبدأ بنداء الطائرة أو الوحدة. حدّد أولاً: المراقب أم الطيار؟', en: 'Each call starts with the aircraft or unit call sign. First decide: controller or pilot?' }],
+  [{ ar: 'التقط التصريح', en: 'Catch the clearance' }, { ar: 'اكتب العناصر كما تسمعها: المستوى، الاتجاه، السرعة، المدرج، الرمز.', en: 'Write the elements as you hear them: level, heading, speed, runway, squawk.' }],
+  [{ ar: 'تابع التكرار', en: 'Follow the read-back' }, { ar: 'قارن ما قاله الطيار بما قاله المراقب. هل صُحّح الخطأ إن وُجد؟', en: 'Compare what the pilot said with what the controller said. Was any error corrected?' }],
+  [{ ar: 'لاحظ غير المعياري', en: 'Spot the non-standard' }, { ar: 'عبارات خارج PANS-ATM وDoc 9432، وأثرها على الفهم.', en: 'Phrases outside PANS-ATM and Doc 9432, and how they affect understanding.' }],
+];
+// LiveATC airport listings (links only: their live streams may not be played on other sites)
+const FEEDS = [
+  ['KJFK', { ar: 'نيويورك جون كينيدي', en: 'New York JFK' }, { ar: 'برج مقسّم حسب المدارج، وأرض، وتصريح، واقتراب نيويورك.', en: 'Tower split by runway, ground, clearance, New York Approach.' }],
+  ['KATL', { ar: 'أتلانتا', en: 'Atlanta' }, { ar: 'من أكثر مطارات العالم حركة: برج واقتراب مزدحمان.', en: 'One of the busiest airports: busy tower and approach.' }],
+  ['KORD', { ar: 'شيكاغو أوهير', en: 'Chicago O\u2019Hare' }, { ar: 'مدارج متعددة ومتوازية، وتسلسل كثيف للقادمين.', en: 'Many parallel runways and dense arrival sequencing.' }],
+  ['KLAX', { ar: 'لوس أنجلوس', en: 'Los Angeles' }, { ar: 'برج وأرض واقتراب SoCal.', en: 'Tower, ground and SoCal Approach.' }],
+  ['KSFO', { ar: 'سان فرانسيسكو', en: 'San Francisco' }, { ar: 'اقترابات متوازية متقاربة والاقتراب البصري.', en: 'Closely spaced parallel and visual approaches.' }],
+  ['CYYZ', { ar: 'تورنتو', en: 'Toronto' }, { ar: 'برج واقتراب بلهجة كندية.', en: 'Tower and approach, Canadian accent.' }],
+  ['EHAM', { ar: 'أمستردام سخيبول', en: 'Amsterdam Schiphol' }, { ar: 'لغة إنجليزية من غير الناطقين بها، وإجراءات أوروبية.', en: 'English from non-native speakers; European procedures.' }],
+  ['RJTT', { ar: 'طوكيو هانيدا', en: 'Tokyo Haneda' }, { ar: 'أرض وتصريح وبرج، ومركز طوكيو.', en: 'Ground, clearance, tower and Tokyo Control.' }],
+  ['YSSY', { ar: 'سيدني', en: 'Sydney' }, { ar: 'برج واقتراب بالمصطلحات الأسترالية.', en: 'Tower and approach with Australian usage.' }],
+];
+let VIDS = [], CAT = 'all', PLAY = {};
+
+function vid(v) {
+  const t = LANG === 'en' && v.title_en ? v.title_en : v.title;
+  const note = LANG === 'en' && v.note_en ? v.note_en : v.note;
+  const src = `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&rel=0${v.start ? '&start=' + v.start : ''}`;
+  const cat = CATS.find(([k]) => k === v.cat);
+  return `<div class="vid"><div class="player">${PLAY[v.id] ? `<iframe src="${src}" title="${esc(t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+    : `<button class="poster" data-play="${v.id}" style="background-image:url('https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg')" aria-label="${L({ ar: 'تشغيل', en: 'Play' })}: ${esc(t)}"><span></span></button>`}</div>
+   <div class="vb">${cat ? `<span class="tag">${esc(L(cat[1]))}</span>` : ''}<h3 dir="auto">${esc(t)}</h3>
+   <div class="by">${L({ ar: 'يوتيوب · القناة: ', en: 'YouTube · channel: ' })}${v.channel_url ? `<a href="${esc(v.channel_url)}" target="_blank" rel="noopener"><bdi>${esc(v.channel || '')}</bdi></a>` : `<bdi>${esc(v.channel || '')}</bdi>`} · <a href="https://www.youtube.com/watch?v=${v.yt}${v.start ? '&t=' + v.start + 's' : ''}" target="_blank" rel="noopener">${L({ ar: 'افتح في يوتيوب ↗', en: 'Open on YouTube ↗' })}</a></div>
+   ${note ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(note)}</p>` : ''}
+   ${v.questions && v.questions.length ? `<details><summary>${L({ ar: 'أسئلة الاستماع', en: 'Listening questions' })} (${v.questions.length})</summary>
+     ${v.questions.map((q, i) => `<div class="q"><div dir="auto"><b>${i + 1}.</b> ${esc(q.q)}</div>${q.a ? `<button data-ans="${v.id}-${i}">${L({ ar: 'أظهر الإجابة', en: 'Show the answer' })}</button><div class="a" id="ans-${v.id}-${i}" hidden dir="auto">${esc(q.a)}</div>` : ''}</div>`).join('')}</details>` : ''}
+   </div></div>`;
+}
+function renderVids() {
+  const box = $('#vl'); if (!box) return;
+  const list = VIDS.filter((v) => CAT === 'all' || v.cat === CAT);
+  box.innerHTML = list.length ? `<div class="vids">${list.map(vid).join('')}</div>` : `<div class="empty">${VIDS.length ? L({ ar: 'لا توجد تسجيلات في هذا التصنيف بعد.', en: 'No recordings in this category yet.' }) : L({ ar: 'يختار المدرب التسجيلات ويضيفها هنا قريباً. إلى ذلك الحين استمع للبث الحي أدناه.', en: 'The instructor is choosing recordings to add here soon. Meanwhile, listen to the live feeds below.' })}</div>`;
+  box.querySelectorAll('[data-play]').forEach((b) => b.onclick = () => { PLAY = { [b.dataset.play]: 1 }; renderVids(); });
+  box.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => { const a = document.getElementById('ans-' + b.dataset.ans); a.hidden = !a.hidden; b.textContent = a.hidden ? L({ ar: 'أظهر الإجابة', en: 'Show the answer' }) : L({ ar: 'أخفِ الإجابة', en: 'Hide the answer' }); });
+  document.querySelectorAll('.cat').forEach((c) => c.classList.toggle('on', c.dataset.cat === CAT));
+}
+function render() {
+  const en = LANG === 'en';
+  document.documentElement.lang = LANG; document.documentElement.dir = en ? 'ltr' : 'rtl';
+  $('#lang').textContent = en ? '🌐 عربي' : '🌐 English'; $('#home').textContent = en ? 'Home page' : 'الصفحة الرئيسية'; $('#bn').textContent = en ? 'ATC Training Platform' : 'منصة تدريب المراقبة الجوية';
+  document.title = en ? 'Listen to ATC — ATC Training Platform' : 'استمع للمراقبة الجوية — منصة تدريب المراقبة الجوية';
+  $('#h1').textContent = L({ ar: 'استمع للمراقبة الجوية', en: 'Listen to ATC' });
+  $('#intro').textContent = L({ ar: 'اتصالات حقيقية بين المراقبين والطيارين: تسجيلات يختارها المدرب مع أسئلة استماع، وروابط البث الحي لمطارات من حول العالم.', en: 'Real exchanges between controllers and pilots: recordings chosen by the instructor with listening questions, and live feeds from airports around the world.' });
+  $('#secnav').innerHTML = [['how', { ar: 'كيف تستمع', en: 'How to listen' }], ['videos', { ar: 'التسجيلات', en: 'Recordings' }], ['live', { ar: 'البث الحي', en: 'Live feeds' }]].map(([id, t]) => `<a href="#${id}">${esc(L(t))}</a>`).join('');
+  $('#main').innerHTML = `
+  <section id="how"><h2>${L({ ar: 'كيف تستمع كمراقب', en: 'How to listen like a controller' })}</h2>
+   <p class="lead">${L({ ar: 'الاستماع النشط مهارة: لا تكتفِ بالسماع، بل اكتب وقارن واسأل.', en: 'Active listening is a skill: do not just hear, write, compare and question.' })}</p>
+   <div class="tips">${TIPS.map(([t, d]) => `<div class="tip"><b>${esc(L(t))}</b><p>${esc(L(d))}</p></div>`).join('')}</div>
+   <p class="note" style="margin-top:10px">${L({ ar: 'للتدرّب على الأبجدية والأرقام والعبارات قبل الاستماع: ', en: 'To practise the alphabet, numbers and phrases before listening: ' })}<a href="/language/">${L({ ar: 'لغة الطيران', en: 'Aviation Language' })}</a></p></section>
+  <section id="videos"><h2>${L({ ar: 'تسجيلات مختارة', en: 'Selected recordings' })}</h2>
+   <p class="lead">${L({ ar: 'فيديوهات من يوتيوب يختارها المدرب، تُعرض بمشغّل يوتيوب وتبقى لدى أصحابها. اضغط للتشغيل، ثم أجب عن أسئلة الاستماع.', en: 'YouTube videos chosen by the instructor, played with YouTube\u2019s player and kept by their owners. Press play, then answer the listening questions.' })}</p>
+   <div class="cats">${CATS.map(([k, t]) => `<button class="cat" data-cat="${k}">${esc(L(t))}</button>`).join('')}</div><div id="vl"><p class="note">…</p></div></section>
+  <section id="live"><h2>${L({ ar: 'البث الحي من LiveATC', en: 'Live feeds from LiveATC' })}</h2>
+   <p class="lead">${L({ ar: 'يفتح كل رابط صفحة المطار في LiveATC، وفيها ترددات البرج والأرض والاقتراب والمركز. الصمت الطويل طبيعي عندما لا توجد حركة؛ جرّب مطاراً مزدحماً في وقت ذروته.', en: 'Each link opens the airport\u2019s page on LiveATC, with its tower, ground, approach and centre feeds. Long silence is normal when there is no traffic; try a busy airport at its peak.' })}</p>
+   <div class="feeds">${FEEDS.map(([c, n, d]) => `<a class="feed" href="https://www.liveatc.net/search/?icao=${c.toLowerCase()}" target="_blank" rel="noopener"><b><span class="code">${c}</span> · ${esc(L(n))}</b><small>${esc(L(d))}</small></a>`).join('')}
+   <a class="feed" href="https://www.liveatc.net/hf/" target="_blank" rel="noopener"><b>${L({ ar: 'المحيطات (HF)', en: 'Oceanic (HF)' })}</b><small>${L({ ar: 'تقارير الموقع والاتصال عالي التردد فوق المحيطات.', en: 'Position reports and HF communication over the oceans.' })}</small></a>
+   <a class="feed" href="https://www.liveatc.net/topfeeds.php" target="_blank" rel="noopener"><b>${L({ ar: 'الأكثر استماعاً', en: 'Top feeds' })}</b><small>${L({ ar: 'أكثر 50 بثاً استماعاً الآن.', en: 'The 50 most listened feeds right now.' })}</small></a></div>
+   <div class="credit">${L({ ar: 'الصوت من <a href="https://www.liveatc.net" target="_blank" rel="noopener"><b>LiveATC.net</b></a>، شبكة مستقبلات يشغّلها متطوعون، وخدمتها للاستخدام الشخصي غير التجاري. لا تعرض المنصة البث ولا تسجّله، وتربط بصفحاته فقط.', en: 'Audio by <a href="https://www.liveatc.net" target="_blank" rel="noopener"><b>LiveATC.net</b></a>, a network of volunteer receivers, for personal non-commercial use. This platform neither plays nor records the streams; it only links to them.' })}</div>
+   <p class="note">${L({ ar: 'قوانين الاستماع لاتصالات الطيران وتسجيلها تختلف من دولة لأخرى؛ تأكد من الأنظمة في بلدك.', en: 'Laws on listening to and recording aviation communications differ between countries; check the rules where you are.' })}</p></section>`;
+  $('#foot').innerHTML = `<p>${L({ ar: 'المنصة لا ترفع تسجيلات اتصالات جوية؛ الفيديوهات تُعرض من يوتيوب وتبقى لدى أصحابها، والبث الحي في موقع LiveATC.', en: 'The platform does not upload ATC recordings; videos play from YouTube and stay with their owners, and live feeds are on LiveATC.' })} · <a href="/reference/">${L({ ar: 'مرجع المراقب', en: 'ATC reference' })}</a> · <a href="/aircraft/">${L({ ar: 'الطائرات', en: 'Aircraft' })}</a></p>`;
+  document.querySelectorAll('.cat').forEach((c) => c.onclick = () => { CAT = c.dataset.cat; renderVids(); });
+  renderVids();
+}
+$('#lang').onclick = () => { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setItem('b051-lang', LANG); } catch {} render(); };
+render();
+fetch('/api/public/listen').then((r) => (r.ok ? r.json() : { videos: [] })).catch(() => ({ videos: [] })).then((d) => { VIDS = d.videos || []; renderVids(); });
+if (location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 60);
+</script>
+</body>
+</html>

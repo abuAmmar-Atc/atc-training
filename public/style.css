@@ -199,3 +199,6 @@ textarea{font:inherit}
 .lp .lp-tcues{color:var(--n)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
 .tw{overflow-x:auto}
+
+@media (min-width:900px){.lp-open{grid-template-columns:repeat(4,minmax(0,1fr))}.lp-tile{flex-direction:column;align-items:flex-start;text-align:start}.lp-go{display:none}}
+#fl textarea{width:100%}

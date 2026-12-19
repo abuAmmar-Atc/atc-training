@@ -76,6 +76,12 @@ export async function site(req, env, url, p, h) {
   // a real, freely licensed photo of an aircraft type (Wikimedia Commons), with its author and licence; cached 30 days
   let pm;
   if (m === 'GET' && (pm = p.match(/^\/aircraft-photo\/([A-Za-z0-9_.()\-]{2,80})$/))) return json(await aircraftPhoto(DB, pm[1]));
+  // "Listen to ATC": videos chosen by the chief instructor (YouTube player; nothing is downloaded)
+  if (m === 'GET' && p === '/listen') {
+    await ensureListen(DB);
+    const { results } = await DB.prepare('SELECT id,yt,start,cat,title,title_en,channel,channel_url,note,note_en,questions FROM listen_videos ORDER BY sort, id DESC').all();
+    return json({ videos: results.map((v) => ({ ...v, questions: JSON.parse(v.questions || '[]') })) }, 200, { 'cache-control': 'public, max-age=300' });
+  }
   // the ATC reference page (/reference/): published standards updates and investigation reports
   if (m === 'GET' && p === '/reference') {
     const q = (k) => DB.prepare("SELECT id,title,title_en,date,source,source_en FROM site_news WHERE kind=? ORDER BY date DESC, id DESC LIMIT 8").bind(k).all();
@@ -163,10 +169,38 @@ export async function aircraftPhoto(DB, title) {
   await DB.prepare('INSERT OR REPLACE INTO aircraft_photos(title,data,at) VALUES(?,?,datetime(\'now\'))').bind(title, JSON.stringify(out)).run();
   return out;
 }
+const LISTEN_CATS = ['twr', 'app', 'acc', 'emerg', 'lessons', 'phrase'];
+async function ensureListen(DB) {
+  await DB.prepare("CREATE TABLE IF NOT EXISTS listen_videos ( id INTEGER PRIMARY KEY AUTOINCREMENT, yt TEXT NOT NULL, start INTEGER NOT NULL DEFAULT 0, cat TEXT NOT NULL, title TEXT NOT NULL, title_en TEXT, channel TEXT, channel_url TEXT, note TEXT, note_en TEXT, questions TEXT, sort INTEGER NOT NULL DEFAULT 0, added_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')) )").run();
+}
+// YouTube link → video id and start second
+export function ytParse(u) {
+  let x; try { x = new URL(String(u || '').trim()); } catch { return null; }
+  const h = x.hostname.replace(/^www\.|^m\./, ''); let id = '';
+  if (h === 'youtu.be') id = x.pathname.slice(1).split('/')[0];
+  else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+    id = x.searchParams.get('v') || ((x.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/?#]+)/) || [])[1] || '');
+  }
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  const t = x.searchParams.get('t') || x.searchParams.get('start') || '';
+  let start = 0; const mt = String(t).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  if (mt) start = (+mt[1] || 0) * 3600 + (+mt[2] || 0) * 60 + (+mt[3] || 0);
+  return { yt: id, start: Math.min(start, 86400) };
+}
+// title and channel from YouTube's oEmbed; 401/403 there means the owner does not allow playing it on other sites
+async function ytInfo(id) {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`);
+    if (r.status === 401 || r.status === 403) return { embeddable: false };
+    if (!r.ok) return {};
+    const d = await r.json();
+    return { embeddable: true, title: clip(d.title, 160), channel: clip(d.author_name, 120), channel_url: okUrl(d.author_url) || null };
+  } catch { return {}; }
+}
 const KINDS = ['news', 'research', 'standards', 'incidents'];
 export async function sitemap(env) {
   const S = 'https://atc-training.science';
-  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/reference/`, 'weekly', '0.9'], [`${S}/aircraft/`, 'monthly', '0.9'], [`${S}/privacy/`, 'yearly', '0.3']];
+  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/reference/`, 'weekly', '0.9'], [`${S}/aircraft/`, 'monthly', '0.9'], [`${S}/listen/`, 'weekly', '0.8'], [`${S}/privacy/`, 'yearly', '0.3']];
   try { await ensure(env.DB);
     for (const r of (await env.DB.prepare("SELECT id,date FROM site_news WHERE kind IN ('research','standards','incidents') ORDER BY date DESC LIMIT 500").all()).results) urls.push([`${S}/research/?id=${r.id}`, 'monthly', '0.7', r.date]);
   } catch {}
@@ -180,6 +214,31 @@ export async function siteAdmin(req, env, url, a, u, h) {
   const { json, err, body, isChief } = h; const DB = env.DB; const m = req.method; let mm;
   if (!isChief(u)) return err('من صلاحية رئيس المدربين', 403);
   await ensure(DB);
+  // listening videos
+  if (a === '/listen' || a.startsWith('/listen/')) {
+    await ensureListen(DB);
+    if (m === 'GET' && a === '/listen') return json({ videos: (await DB.prepare('SELECT * FROM listen_videos ORDER BY sort, id DESC').all()).results.map((v) => ({ ...v, questions: JSON.parse(v.questions || '[]') })) });
+    if (m === 'POST' && a === '/listen/check') {   // title, channel and whether it may be played outside YouTube
+      const b = await body(req); const y = ytParse(b.url); if (!y) return err('رابط يوتيوب غير صحيح');
+      return json({ ...y, ...(await ytInfo(y.yt)) });
+    }
+    if ((m === 'POST' && a === '/listen') || (m === 'PUT' && (mm = a.match(/^\/listen\/(\d+)$/)))) {
+      const b = await body(req); const y = ytParse(b.url); if (!y) return err('رابط يوتيوب غير صحيح');
+      const cat = LISTEN_CATS.includes(b.cat) ? b.cat : 'twr';
+      const info = await ytInfo(y.yt);
+      if (info.embeddable === false) return err('صاحب هذا الفيديو منع تشغيله خارج يوتيوب. اختر فيديو آخر.');
+      const title = clip(b.title, 160) || info.title || '';
+      if (title.length < 3) return err('اكتب عنوان الفيديو');
+      const qs = (Array.isArray(b.questions) ? b.questions : []).map((q) => ({ q: clip(q.q, 300), a: clip(q.a, 500) })).filter((q) => q.q).slice(0, 12);
+      const vals = [y.yt, y.start, cat, title, clip(b.title_en, 160) || null, clip(b.channel, 120) || info.channel || null, okUrl(b.channel_url) || info.channel_url || null,
+        clip(b.note, 400) || null, clip(b.note_en, 400) || null, JSON.stringify(qs)];
+      if (m === 'POST') await DB.prepare('INSERT INTO listen_videos(yt,start,cat,title,title_en,channel,channel_url,note,note_en,questions,added_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(...vals, u.id).run();
+      else await DB.prepare('UPDATE listen_videos SET yt=?,start=?,cat=?,title=?,title_en=?,channel=?,channel_url=?,note=?,note_en=?,questions=? WHERE id=?').bind(...vals, +mm[1]).run();
+      return json({ ok: true });
+    }
+    if (m === 'DELETE' && (mm = a.match(/^\/listen\/(\d+)$/))) { await DB.prepare('DELETE FROM listen_videos WHERE id=?').bind(+mm[1]).run(); return json({ ok: true }); }
+    return err('Not found', 404);
+  }
   if (m === 'GET' && a === '/news') return json({ items: (await DB.prepare('SELECT * FROM site_news ORDER BY date DESC, id DESC LIMIT 200').all()).results });
   if (m === 'POST' && a === '/news') {
     const b = await body(req); const kind = ['event', 'research'].includes(b.kind) ? b.kind : 'news';
