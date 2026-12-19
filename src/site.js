@@ -73,9 +73,14 @@ export async function site(req, env, url, p, h) {
     const events = (await DB.prepare("SELECT id,title,summary,url,date,place,place_en,source,source_en,title_en,summary_en FROM site_news WHERE kind='event' AND date >= date('now','-1 day') ORDER BY date LIMIT 6").all()).results;
     return json({ catalog, samples, news, research, events, stats: await statsOf(DB), rating: await rating(DB) });
   }
+  // the ATC reference page (/reference/): published standards updates and investigation reports
+  if (m === 'GET' && p === '/reference') {
+    const q = (k) => DB.prepare("SELECT id,title,title_en,date,source,source_en FROM site_news WHERE kind=? ORDER BY date DESC, id DESC LIMIT 8").bind(k).all();
+    return json({ standards: (await q('standards')).results, incidents: (await q('incidents')).results });
+  }
   // one published research item or report, for its own page (/research/?id=…)
   if (m === 'GET' && p === '/item') {
-    const x = await DB.prepare("SELECT id,kind,title,summary,points,title_en,summary_en,points_en,url,date,source,source_en FROM site_news WHERE id=? AND kind IN ('research','news')").bind(+url.searchParams.get('id') || 0).first();
+    const x = await DB.prepare("SELECT id,kind,title,summary,points,title_en,summary_en,points_en,url,date,source,source_en FROM site_news WHERE id=? AND kind IN ('research','news','standards','incidents')").bind(+url.searchParams.get('id') || 0).first();
     if (!x) return err('غير موجود', 404);
     const more = (await DB.prepare("SELECT id,title,title_en,date,source,source_en FROM site_news WHERE kind=? AND id<>? ORDER BY date DESC, id DESC LIMIT 4").bind(x.kind, x.id).all()).results;
     return json({ item: x, more });
@@ -130,11 +135,12 @@ function platformAddress(env) {
 }
 
 // site map for search engines: the public pages and every published research item
+const KINDS = ['news', 'research', 'standards', 'incidents'];
 export async function sitemap(env) {
   const S = 'https://atc-training.science';
-  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/privacy/`, 'yearly', '0.3']];
+  const urls = [[`${S}/`, 'weekly', '1.0'], ...Object.keys(PROGRAMS).sort().map((p) => [`${S}/course/?p=${p}`, 'monthly', '0.8']), ...SAMPLES.map(([p, l]) => [`${S}/sample/?p=${p}&amp;l=${l}`, 'monthly', '0.8']), [`${S}/language/`, 'monthly', '0.9'], [`${S}/reference/`, 'weekly', '0.9'], [`${S}/privacy/`, 'yearly', '0.3']];
   try { await ensure(env.DB);
-    for (const r of (await env.DB.prepare("SELECT id,date FROM site_news WHERE kind='research' ORDER BY date DESC LIMIT 500").all()).results) urls.push([`${S}/research/?id=${r.id}`, 'monthly', '0.7', r.date]);
+    for (const r of (await env.DB.prepare("SELECT id,date FROM site_news WHERE kind IN ('research','standards','incidents') ORDER BY date DESC LIMIT 500").all()).results) urls.push([`${S}/research/?id=${r.id}`, 'monthly', '0.7', r.date]);
   } catch {}
   const body = urls.map(([u, f, pr, d]) => `  <url><loc>${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}<changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n');
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`,
@@ -182,7 +188,7 @@ export async function siteAdmin(req, env, url, a, u, h) {
   if (m === 'GET' && a === '/visits') return json(await visitStats(env));
   if (m === 'GET' && a === '/interest') {
     const r = await interestStats(env);
-    const news = (await DB.prepare("SELECT id,kind,title,date,source FROM site_news WHERE kind IN ('news','research') ORDER BY date DESC, id DESC LIMIT 80").all()).results;
+    const news = (await DB.prepare("SELECT id,kind,title,date,source FROM site_news WHERE kind IN ('news','research','standards','incidents') ORDER BY date DESC, id DESC LIMIT 80").all()).results;
     return json({ ...r, news });
   }
   // ----- statistics cards -----
@@ -225,7 +231,7 @@ export async function siteAdmin(req, env, url, a, u, h) {
       const b = await body(req); const src = SOURCES.find((x) => x.id === it.source);
       const title = clip(b.title || it.title_ar, 160); if (title.length < 3) return err('اكتب العنوان');
       await DB.prepare("INSERT INTO site_news(kind,title,summary,url,date,source,title_en,summary_en,source_en,points,points_en,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(it.cat === 'research' ? 'research' : 'news', title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source,
+        .bind(KINDS.includes(b.kind) ? b.kind : KINDS.includes(it.cat) ? it.cat : 'news', title, clip(b.summary ?? it.summary_ar, 400) || null, it.url, okDate(it.date) || new Date().toISOString().slice(0, 10), src ? src.name : it.source,
           clip(b.title_en ?? it.title_en, 160) || null, clip(b.summary_en ?? it.summary_en, 400) || null, src ? src.name_en : it.source,
           clip(b.points ?? it.points_ar, 2000) || null, clip(b.points_en ?? it.points_en, 2000) || null, u.id).run();
     }
